@@ -18,6 +18,7 @@ import {
   SimulatedCommandResult,
 } from '../utils/terminalSimulator';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { usePageSEO } from '../utils/seo';
 
 type TrainerCategory =
@@ -152,11 +153,17 @@ export const CommandsPage: React.FC = () => {
   const terminalRef = useRef<HTMLDivElement>(null);
   const { progress, practiceCommand } = useLearningProgress();
 
+  const breadcrumbs = [
+    { name: 'Home', item: '/' },
+    { name: 'Commands Trainer', item: '/commands' },
+  ];
+
   usePageSEO({
     title: 'Visual IT Commands Trainer & CLI Library — IT SUPPORT',
     description:
       'Beginner-friendly Windows CMD, Networking CMD, Windows Administration, PowerShell, Active Directory, and Linux commands trainer with a safe simulated practice terminal.',
     canonicalPath: '/commands',
+    breadcrumbs,
   });
 
   const runInSimulator = (cmdText: string) => {
@@ -211,14 +218,16 @@ export const CommandsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
-      <header className="border-b border-[#181e31] pb-8">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#27d3f0]">
+      <BreadcrumbNav items={breadcrumbs} />
+
+      <header className="border-b border-slate-200 dark:border-[#181e31] pb-8">
+        <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
           VISUAL IT COMMANDS TRAINER · BEGINNER TO SYSADMIN CLI GUIDE
         </p>
-        <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-white">
+        <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
           Visual IT Commands Trainer &amp; Practice Terminal
         </h1>
-        <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-400">
+        <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
           Every command below explains what it does, why engineers use it, when to run it, and what every output field means—plus a 100% safe simulated practice terminal.
         </p>
       </header>
@@ -227,7 +236,7 @@ export const CommandsPage: React.FC = () => {
       <section
         ref={terminalRef}
         aria-label="Interactive Simulated Practice Terminal"
-        className="rounded-2xl border border-[#242e4e] bg-[#0b0e1a] overflow-hidden"
+        className="rounded-2xl border border-slate-300 dark:border-[#242e4e] bg-[#0b0e1a] overflow-hidden shadow-sm dark:shadow-none"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1a223b] bg-[#101528] px-5 py-4">
           <div>
@@ -392,8 +401,8 @@ export const CommandsPage: React.FC = () => {
               onClick={() => setCategory(cat)}
               className={`rounded-lg border px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 category === cat
-                  ? 'border-[#8b6cff] bg-[#8b6cff]/15 text-white'
-                  : 'border-[#1d2338] bg-[#0d101b] text-slate-400 hover:text-white'
+                  ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:border-[#8b6cff] dark:bg-[#8b6cff]/15 dark:text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               {cat}
@@ -412,14 +421,14 @@ export const CommandsPage: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search ipconfig, DISM, Get-ADUser, df -h..."
-            className="w-full rounded-lg border border-[#242c46] bg-[#0d101b] pl-10 pr-4 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8b6cff] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#0d101b] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#8b6cff]"
           />
         </div>
       </div>
 
-      <p className="text-xs text-slate-400">
-        Showing <strong className="text-white tabular-nums">{filteredCommands.length}</strong>{' '}
-        commands in <strong className="text-[#27d3f0]">{category}</strong>
+      <p className="text-xs text-slate-600 dark:text-slate-400">
+        Showing <strong className="text-slate-900 dark:text-white tabular-nums">{filteredCommands.length}</strong>{' '}
+        commands in <strong className="text-sky-700 dark:text-[#27d3f0]">{category}</strong>
       </p>
 
       {/* Beginner-Friendly Command Cards (All 7 Required Fields) */}
@@ -429,21 +438,21 @@ export const CommandsPage: React.FC = () => {
           return (
             <article
               key={cmd.id}
-              className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 flex flex-col justify-between space-y-4"
+              className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 flex flex-col justify-between space-y-4 shadow-xs dark:shadow-none"
             >
               <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <span className="font-semibold text-[#27d3f0]">{cmd.platform}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-sky-700 dark:text-[#27d3f0]">{cmd.platform}</span>
                       <span>·</span>
-                      <span className="inline-flex items-center gap-1 text-slate-300">
-                        <Shield className="h-3.5 w-3.5 text-[#8b6cff]" />
+                      <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                        <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-[#8b6cff]" />
                         {cmd.permissions}
                       </span>
                     </div>
-                    <h2 className="mt-1.5 font-mono text-lg font-bold text-white flex items-center gap-2">
-                      <Terminal className="h-4 w-4 text-[#8b6cff] shrink-0" />
+                    <h2 className="mt-1.5 font-mono text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Terminal className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff] shrink-0" />
                       <span>{cmd.command}</span>
                     </h2>
                   </div>
@@ -451,7 +460,7 @@ export const CommandsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => scrollAndRun(cmd.command.split(' ')[0])}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#263154] bg-[#12172a] px-2.5 py-1.5 text-xs font-medium text-[#27d3f0] hover:border-[#27d3f0] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 hover:border-sky-600 dark:border-[#263154] dark:bg-[#12172a] dark:text-[#27d3f0] dark:hover:border-[#27d3f0] cursor-pointer"
                     >
                       <Play className="h-3 w-3" />
                       <span>Simulate</span>
@@ -461,22 +470,22 @@ export const CommandsPage: React.FC = () => {
                 </div>
 
                 {/* 1. What does it do? / 2. Why engineers use it? / 3. When should it be used? */}
-                <div className="space-y-2 rounded-lg border border-[#1a223a] bg-[#090c17] p-3.5 text-xs sm:text-sm">
-                  <p className="text-slate-200 leading-relaxed">
-                    <strong className="text-white">What does it do?</strong> {cmd.purpose}
+                <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 dark:border-[#1a223a] dark:bg-[#090c17] p-3.5 text-xs sm:text-sm">
+                  <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                    <strong className="text-slate-900 dark:text-white">What does it do?</strong> {cmd.purpose}
                   </p>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong className="text-[#27d3f0]">Why do engineers use it?</strong>{' '}
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <strong className="text-sky-700 dark:text-[#27d3f0]">Why do engineers use it?</strong>{' '}
                     {guidance.whyEngineersUseIt}
                   </p>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong className="text-[#8b6cff]">When should it be used?</strong>{' '}
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <strong className="text-indigo-700 dark:text-[#8b6cff]">When should it be used?</strong>{' '}
                     {guidance.whenToUseIt}
                   </p>
                 </div>
 
                 {/* 4. Example */}
-                <div className="rounded-lg border border-[#1c243d] bg-[#070911] p-3.5">
+                <div className="rounded-lg border border-slate-200 bg-slate-900 dark:border-[#1c243d] dark:bg-[#070911] p-3.5">
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                     Example Command
                   </span>
@@ -486,18 +495,18 @@ export const CommandsPage: React.FC = () => {
                 </div>
 
                 {/* 5. Expected Output */}
-                <div className="rounded-lg border border-[#181f34] bg-[#090c16] p-3.5">
+                <div className="rounded-lg border border-slate-200 bg-slate-900 dark:border-[#181f34] dark:bg-[#090c16] p-3.5">
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                     Expected Output
                   </span>
-                  <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-slate-300 leading-relaxed">
+                  <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-slate-200 leading-relaxed">
                     <code>{cmd.expectedOutput}</code>
                   </pre>
                 </div>
 
                 {/* 6. What does the output mean? */}
-                <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
-                  <strong className="text-white">What does the output mean?</strong>{' '}
+                <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  <strong className="text-slate-900 dark:text-white">What does the output mean?</strong>{' '}
                   {cmd.explanation}
                 </p>
               </div>
@@ -506,17 +515,25 @@ export const CommandsPage: React.FC = () => {
               <div
                 className={`rounded-lg border px-3.5 py-2.5 text-xs flex items-start gap-2 ${
                   cmd.safetyWarning
-                    ? 'border-amber-500/35 bg-amber-500/10 text-amber-200'
-                    : 'border-emerald-500/25 bg-emerald-500/5 text-emerald-200/90'
+                    ? 'border-amber-500/40 bg-amber-50 text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200'
+                    : 'border-emerald-500/30 bg-emerald-50 text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-500/5 dark:text-emerald-200/90'
                 }`}
               >
                 <AlertTriangle
                   className={`h-4 w-4 shrink-0 mt-0.5 ${
-                    cmd.safetyWarning ? 'text-amber-400' : 'text-emerald-400'
+                    cmd.safetyWarning
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
                   }`}
                 />
                 <span>
-                  <strong className={cmd.safetyWarning ? 'text-amber-300' : 'text-emerald-300'}>
+                  <strong
+                    className={
+                      cmd.safetyWarning
+                        ? 'text-amber-800 dark:text-amber-300'
+                        : 'text-emerald-800 dark:text-emerald-300'
+                    }
+                  >
                     Safety Note:
                   </strong>{' '}
                   {cmd.safetyWarning ||

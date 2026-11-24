@@ -5,6 +5,7 @@ import {
   INTERVIEW_TRACKS,
 } from '../data/interviewAndRoadmapData';
 import { DifficultyLevel, InterviewTrack } from '../types';
+import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { usePageSEO } from '../utils/seo';
 
 export const InterviewPage: React.FC = () => {
@@ -12,11 +13,17 @@ export const InterviewPage: React.FC = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | DifficultyLevel>('All');
   const [query, setQuery] = useState('');
 
+  const breadcrumbs = [
+    { name: 'Home', item: '/' },
+    { name: 'Interview Questions', item: '/interview-questions' },
+  ];
+
   usePageSEO({
     title: 'IT Interview Questions & Scenario-Based Answers (L1 to SysAdmin)',
     description:
       'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
     canonicalPath: '/interview-questions',
+    breadcrumbs,
   });
 
   const filteredQuestions = useMemo(() => {
@@ -37,14 +44,16 @@ export const InterviewPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <header className="border-b border-[#181e31] pb-8">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#27d3f0]">
+      <BreadcrumbNav items={breadcrumbs} className="mb-4" />
+
+      <header className="border-b border-slate-200 dark:border-[#181e31] pb-8">
+        <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
           Career &amp; Technical Hiring Prep
         </p>
-        <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-white">
+        <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
           IT Support &amp; SysAdmin Interview Questions
         </h1>
-        <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-400">
+        <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
           Concise technical answers and real production examples across 11 hiring tracks—from L1 Helpdesk to Azure Cloud &amp; Scenario-Based Troubleshooting.
         </p>
       </header>
@@ -61,8 +70,8 @@ export const InterviewPage: React.FC = () => {
             onClick={() => setSelectedTrack('All')}
             className={`rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
               selectedTrack === 'All'
-                ? 'border-[#8b6cff] bg-[#8b6cff]/15 text-white'
-                : 'border-[#1d2338] bg-[#0d101b] text-slate-400 hover:text-white'
+                ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:border-[#8b6cff] dark:bg-[#8b6cff]/15 dark:text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             All 11 Tracks ({INTERVIEW_QUESTIONS.length})
@@ -74,8 +83,8 @@ export const InterviewPage: React.FC = () => {
               onClick={() => setSelectedTrack(track)}
               className={`rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 selectedTrack === track
-                  ? 'border-[#27d3f0] bg-[#27d3f0]/15 text-[#27d3f0]'
-                  : 'border-[#1d2338] bg-[#0d101b] text-slate-400 hover:text-white'
+                  ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-[#27d3f0] dark:bg-[#27d3f0]/15 dark:text-[#27d3f0]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               {track}
@@ -96,7 +105,7 @@ export const InterviewPage: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search DHCP DORA, FSMO, 169.254, SELinux, BEC..."
-              className="w-full rounded-lg border border-[#242c46] bg-[#0d101b] pl-10 pr-4 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8b6cff] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#0d101b] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#8b6cff]"
             />
           </div>
 
@@ -112,8 +121,8 @@ export const InterviewPage: React.FC = () => {
                 onClick={() => setSelectedDifficulty(diff)}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                   selectedDifficulty === diff
-                    ? 'border-[#8b6cff] bg-[#8b6cff] text-[#06070d] font-semibold'
-                    : 'border-[#1d2338] bg-[#0d101b] text-slate-400 hover:text-white'
+                    ? 'border-indigo-600 bg-indigo-600 text-white dark:border-[#8b6cff] dark:bg-[#8b6cff] dark:text-[#06070d] font-semibold'
+                    : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 {diff}
@@ -123,8 +132,8 @@ export const InterviewPage: React.FC = () => {
         </div>
       </div>
 
-      <p className="mt-5 text-xs text-slate-400">
-        Showing <strong className="text-white tabular-nums">{filteredQuestions.length}</strong>{' '}
+      <p className="mt-5 text-xs text-slate-600 dark:text-slate-400">
+        Showing <strong className="text-slate-900 dark:text-white tabular-nums">{filteredQuestions.length}</strong>{' '}
         interview questions
       </p>
 
@@ -133,45 +142,45 @@ export const InterviewPage: React.FC = () => {
         {filteredQuestions.map((q, index) => {
           const diffColor =
             q.difficulty === 'Beginner'
-              ? 'text-emerald-400'
+              ? 'text-emerald-700 dark:text-emerald-400'
               : q.difficulty === 'Intermediate'
-              ? 'text-[#27d3f0]'
-              : 'text-[#8b6cff]';
+              ? 'text-sky-700 dark:text-[#27d3f0]'
+              : 'text-indigo-700 dark:text-[#8b6cff]';
 
           return (
             <article
               key={q.id}
-              className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 space-y-4"
+              className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-4 shadow-xs dark:shadow-none"
             >
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-mono text-slate-500">Q{index + 1}</span>
                 <span>·</span>
-                <span className="font-semibold text-slate-200">{q.track}</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{q.track}</span>
                 <span>·</span>
                 <span className={`font-semibold ${diffColor}`}>{q.difficulty}</span>
               </div>
 
-              <h2 className="font-['Sora',sans-serif] text-base sm:text-lg font-bold text-white leading-snug">
+              <h2 className="font-['Sora',sans-serif] text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
                 {q.question}
               </h2>
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 pt-1">
-                <div className="rounded-lg border border-[#1b2238] bg-[#080a12] p-4">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#27d3f0]">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 dark:border-[#1b2238] dark:bg-[#080a12] p-4">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                     <BookOpen className="h-3.5 w-3.5" />
                     Direct Technical Answer
                   </span>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                  <p className="mt-2 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
                     {q.shortAnswer}
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-[#1b2238] bg-[#080a12] p-4">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8b6cff]">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 dark:border-[#1b2238] dark:bg-[#080a12] p-4">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                     <Terminal className="h-3.5 w-3.5" />
                     Real-World Production Example
                   </span>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                  <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                     {q.practicalExample}
                   </p>
                 </div>

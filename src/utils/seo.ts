@@ -69,6 +69,90 @@ export function buildBreadcrumbSchema(items: BreadcrumbItem[]) {
   };
 }
 
+export function buildFaqSchema(faqs: { question: string; answer: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  };
+}
+
+export function buildHowToSchema(params: {
+  name: string;
+  description: string;
+  steps: string[];
+  estimatedTime?: string;
+  url: string;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: params.name,
+    description: params.description,
+    url: params.url,
+    step: params.steps.map((text, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      name: `Step ${index + 1}`,
+      text,
+    })),
+  };
+}
+
+export function buildCourseSchema(params: {
+  name: string;
+  description: string;
+  url: string;
+  courseCode?: string;
+  educationalLevel?: string;
+  modules?: { name: string; description: string }[];
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: params.name,
+    description: params.description,
+    url: params.url,
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+    ...(params.courseCode ? { courseCode: params.courseCode } : {}),
+    ...(params.educationalLevel ? { educationalLevel: params.educationalLevel } : {}),
+    provider: {
+      '@type': 'Organization',
+      name: 'IT SUPPORT',
+      sameAs: `${CANONICAL_SITE_ORIGIN}/`,
+    },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      category: 'Free Public IT Education',
+    },
+    ...(params.modules && params.modules.length > 0
+      ? {
+          hasCourseInstance: {
+            '@type': 'CourseInstance',
+            courseMode: 'online',
+            courseWorkload: 'PT12H',
+          },
+          syllabusSections: params.modules.map((m) => ({
+            '@type': 'Syllabus',
+            name: m.name,
+            description: m.description,
+          })),
+        }
+      : {}),
+  };
+}
+
 export function usePageSEO({
   title,
   description,

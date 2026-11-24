@@ -22,8 +22,10 @@ import {
   BADGE_CATALOG,
   createInitialProgressState,
   getLevelInfo,
+  recordBookmarkToggled,
   recordCommandPracticed,
   recordLessonCompleted,
+  recordProfileUpdated,
   recordQuizCompleted,
   recordScenarioSolved,
   updateStreakForDate,
@@ -131,7 +133,7 @@ describe('Interactive Learning Upgrade Datasets & Engines', () => {
     let state = createInitialProgressState();
     assert.equal(state.xp, 0);
     assert.equal(state.earnedBadgeIds.length, 0, 'Zero badges may be pre-awarded at start');
-    assert.equal(BADGE_CATALOG.length, 6);
+    assert.equal(BADGE_CATALOG.length, 8);
 
     // First lesson unlocks First Step
     const step1 = recordLessonCompleted(state, 'what-is-a-computer', '2026-10-30');
@@ -424,9 +426,56 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/windows-troubleshooting</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/issues/windows-update-failed-with-error-0x80070005-access-denied</loc>'));
 
-    // Count URLs in sitemap
+    assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/profile</loc>'));
+    assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/roadmap/help-desk-engineer</loc>'));
+
+    // Count URLs in sitemap (30 static routes + 325 issues = 355)
     const urlMatches = xml.match(/<loc>/g);
-    assert.equal(urlMatches?.length, 348, `Expected 348 URLs in sitemap, found ${urlMatches?.length}`);
+    assert.equal(urlMatches?.length, 355, `Expected 355 URLs in sitemap, found ${urlMatches?.length}`);
+  });
+
+  it('validates user bookmarks, 6 dedicated career roadmaps, reading time, auto-internal linking, and video guides', async () => {
+    const { CAREER_ROADMAPS } = await import('../data/careerRoadmapsData');
+    const {
+      calculateIssueReadingTime,
+      extractAutoInternalLinks,
+      getRelatedTroubleshootingVideos,
+    } = await import('./articleEnhancements');
+
+    assert.equal(CAREER_ROADMAPS.length, 6);
+    for (const track of CAREER_ROADMAPS) {
+      assert.ok(track.phases.length >= 4, `Roadmap ${track.id} needs >= 4 phases`);
+      assert.ok(track.faqs.length >= 2, `Roadmap ${track.id} needs >= 2 FAQs`);
+    }
+
+    // Bookmarks & local profile updates
+    let bmState = createInitialProgressState();
+    for (let i = 0; i < 5; i++) {
+      bmState = recordBookmarkToggled(bmState, ALL_ISSUES[i].id, '2026-11-23').nextState;
+    }
+    assert.equal(bmState.bookmarkedIssueIds?.length, 5);
+    assert.ok(bmState.earnedBadgeIds.includes('bookmark-curator'));
+
+    const renamed = recordProfileUpdated(bmState, {
+      profileName: 'Alex Support',
+      targetRoadmapId: 'networking',
+    });
+    assert.equal(renamed.profileName, 'Alex Support');
+    assert.equal(renamed.targetRoadmapId, 'networking');
+
+    // Reading time, internal links, and related videos on sample issue
+    const sample = ALL_ISSUES[0];
+    const rt = calculateIssueReadingTime(sample);
+    assert.ok(rt.wordCount > 40);
+    assert.ok(rt.minutes >= 2 && rt.minutes <= 12);
+    assert.match(rt.label, /\d+ min read/);
+
+    const links = extractAutoInternalLinks(sample);
+    assert.ok(links.length >= 3);
+
+    const videos = getRelatedTroubleshootingVideos(sample);
+    assert.equal(videos.length, 3);
+    assert.ok(videos[0].chapters.length >= 3);
   });
 
   it('safely handles GA4 analytics initialization without crashing and redacts PII', async () => {

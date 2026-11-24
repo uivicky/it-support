@@ -48,56 +48,56 @@ export const AboutDeveloperSection: React.FC<{ className?: string }> = ({
   className = 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8',
 }) => (
   <section aria-labelledby="about-developer-heading" className={className}>
-    <div className="rounded-2xl border border-[#253052] bg-gradient-to-br from-[#14182b] via-[#0d101b] to-[#080b14] p-6 sm:p-8 lg:p-10">
+    <div className="rounded-2xl border border-slate-200 bg-white dark:border-[#253052] dark:bg-gradient-to-br dark:from-[#14182b] dark:via-[#0d101b] dark:to-[#080b14] p-6 sm:p-8 lg:p-10">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
         {/* Left Story & Engineering Craft */}
         <div className="lg:col-span-7 space-y-6">
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#27d3f0]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
               About the Developer
             </p>
             <h2
               id="about-developer-heading"
-              className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-[#e9ebf7] [text-wrap:balance]"
+              className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#e9ebf7] [text-wrap:balance]"
             >
               Crafted for Clarity, Speed &amp; Real-World IT Problem Solving
             </h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              <strong className="text-white">IT SUPPORT</strong> was designed and engineered by{' '}
-              <strong className="text-white">{DEVELOPER_BRANDING.name}</strong> under the{' '}
-              <strong className="text-[#27d3f0]">{DEVELOPER_BRANDING.brandName}</strong> digital
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+              <strong className="text-slate-900 dark:text-white">IT SUPPORT</strong> was designed and engineered by{' '}
+              <strong className="text-slate-900 dark:text-white">{DEVELOPER_BRANDING.name}</strong> under the{' '}
+              <strong className="text-sky-700 dark:text-[#27d3f0]">{DEVELOPER_BRANDING.brandName}</strong> digital
               brand to make technical troubleshooting accessible to everyone—from complete
               beginners to production System &amp; Network Engineers.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-5 border-t border-[#1e2642]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-5 border-t border-slate-200 dark:border-[#1e2642]">
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#8b6cff]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                 <Code2 className="h-4 w-4 shrink-0" />
                 <span>Full-Stack Engineering</span>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Responsive React &amp; TypeScript architecture with 325+ structured runbooks.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#27d3f0]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                 <Layers className="h-4 w-4 shrink-0" />
                 <span>Modern UI/UX Systems</span>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                High-contrast dark purple-cyan interface built for mobile and desktop speed.
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                High-contrast adaptive Light &amp; Dark interface built for mobile and desktop speed.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#8b6cff]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                 <Sparkles className="h-4 w-4 shrink-0" />
                 <span>Direct Collaboration</span>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Connect directly on WhatsApp for custom websites, SaaS tools, and web apps.
               </p>
             </div>
@@ -105,19 +105,19 @@ export const AboutDeveloperSection: React.FC<{ className?: string }> = ({
         </div>
 
         {/* Right Official Developer Credit Column */}
-        <div className="lg:col-span-5 border-t border-[#1e2642] pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10 flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-5 border-t border-slate-200 dark:border-[#1e2642] pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10 flex flex-col justify-between space-y-6">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-slate-400">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
               {DEVELOPER_BRANDING.creditHeading}
             </p>
-            <p className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-[#8b6cff] via-[#6fa8ff] to-[#27d3f0] bg-clip-text text-transparent">
+            <p className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-[#6d4aff] via-[#2563eb] to-[#0284c7] dark:from-[#8b6cff] dark:via-[#6fa8ff] dark:to-[#27d3f0] bg-clip-text text-transparent">
               {DEVELOPER_BRANDING.fullCreditName}
             </p>
-            <p className="text-sm sm:text-base font-semibold text-[#e9ebf7]">
+            <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-[#e9ebf7]">
               {DEVELOPER_BRANDING.role}
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <div className="pt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
               <span>Name: {DEVELOPER_BRANDING.name}</span>
               <span aria-hidden="true">·</span>
               <span>Brand: {DEVELOPER_BRANDING.brandName}</span>
@@ -128,7 +128,7 @@ export const AboutDeveloperSection: React.FC<{ className?: string }> = ({
 
           <div className="space-y-2.5">
             <WhatsAppContactButton className="w-full sm:w-auto lg:w-full" />
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Instant connection via official WhatsApp link (opens in a new tab).
             </p>
           </div>
@@ -139,15 +139,15 @@ export const AboutDeveloperSection: React.FC<{ className?: string }> = ({
 );
 
 export const FooterDeveloperBanner: React.FC = () => (
-  <div className="mt-10 border-t border-[#181e31] pt-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+  <div className="mt-10 border-t border-slate-200 dark:border-[#181e31] pt-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
     <div className="space-y-1">
-      <p className="text-xs font-medium text-slate-400">
+      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
         {DEVELOPER_BRANDING.creditHeading}
       </p>
-      <p className="font-['Sora',sans-serif] text-xl font-extrabold tracking-tight bg-gradient-to-r from-[#8b6cff] to-[#27d3f0] bg-clip-text text-transparent">
+      <p className="font-['Sora',sans-serif] text-xl font-extrabold tracking-tight bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] bg-clip-text text-transparent">
         {DEVELOPER_BRANDING.fullCreditName}
       </p>
-      <p className="text-xs sm:text-sm font-medium text-slate-300">
+      <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300">
         {DEVELOPER_BRANDING.role}
       </p>
     </div>

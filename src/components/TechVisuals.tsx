@@ -355,14 +355,14 @@ export const IssueCategorySchematic: React.FC<{
   mode: 'beginner' | 'engineer';
 }> = ({ category, difficulty, mode }) => {
   return (
-    <div className="rounded-xl border border-[#222c4c] bg-gradient-to-r from-[#12172d] via-[#0d1222] to-[#090d19] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="rounded-xl border border-slate-200 dark:border-[#222c4c] bg-gradient-to-r from-indigo-50/70 via-white to-sky-50/70 dark:from-[#12172d] dark:via-[#0d1222] dark:to-[#090d19] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div className="space-y-1">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#27d3f0]">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
           {mode === 'beginner'
             ? 'Beginner Visual Walkthrough · Plain English Mode'
             : 'Engineer Diagnostic Schematic · Technical Runbook Mode'}
         </span>
-        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-xl">
           {mode === 'beginner'
             ? `We broke this ${category} issue into simple, safe steps anyone can follow. Tick off your symptoms and complete one step at a time!`
             : `Structured ${difficulty}-level isolation workflow for ${category}. Verify symptoms first, execute non-destructive read checks, then apply remediation.`}

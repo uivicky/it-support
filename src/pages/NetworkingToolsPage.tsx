@@ -29,6 +29,7 @@ import {
   subnetMaskToCidr,
 } from '../utils/networkCalc';
 import { CopyButton } from '../components/CopyButton';
+import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { usePageSEO } from '../utils/seo';
 
 type ToolSection =
@@ -55,11 +56,17 @@ export const NetworkingToolsPage: React.FC = () => {
   const [portQuery, setPortQuery] = useState('');
   const [selectedOsiLayer, setSelectedOsiLayer] = useState<number>(7);
 
+  const breadcrumbs = [
+    { name: 'Home', item: '/' },
+    { name: 'Networking Studio & IPv4 Tools', item: '/networking-tools' },
+  ];
+
   usePageSEO({
     title: 'Interactive Networking Learning & Subnet Calculator — IP, DNS, DHCP, OSI & Ports',
     description:
       'Learn 13 core networking concepts visually (IP Address, Subnet Mask, Default Gateway, DNS, DHCP, MAC, TCP, UDP, Ports, OSI & TCP/IP) with an interactive IPv4 Subnet Calculator and clickable OSI layers.',
     canonicalPath: '/networking-tools',
+    breadcrumbs,
   });
 
   const selectedLesson = useMemo(
@@ -124,15 +131,17 @@ export const NetworkingToolsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <header className="border-b border-[#181e31] pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <BreadcrumbNav items={breadcrumbs} className="mb-4" />
+
+      <header className="border-b border-slate-200 dark:border-[#181e31] pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold tracking-wide text-[#27d3f0]">
+          <p className="text-xs font-semibold tracking-wide text-sky-700 dark:text-[#27d3f0]">
             Interactive Networking Learning &amp; Engineering Calculators
           </p>
-          <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-white">
+          <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
             Visual Networking Studio &amp; IPv4 Tools
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-400">
+          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
             Master all 13 essential networking concepts with animated packet flows, inspect 32-bit IPv4 subnet boundaries visually, explore clickable OSI layers, and look up DNS &amp; ports.
           </p>
         </div>
@@ -140,10 +149,10 @@ export const NetworkingToolsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             to="/challenges?mode=networking"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#263154] bg-[#151827] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:border-[#8b6cff] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#263154] bg-white dark:bg-[#151827] px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 dark:text-white hover:border-indigo-500 dark:hover:border-[#8b6cff] whitespace-nowrap shrink-0"
           >
             <span>Take Networking Quiz</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#27d3f0]" />
+            <ArrowRight className="h-3.5 w-3.5 text-sky-600 dark:text-[#27d3f0]" />
           </Link>
         </div>
       </header>
@@ -173,8 +182,8 @@ export const NetworkingToolsPage: React.FC = () => {
               onClick={() => setActiveTab(tab.id as ToolSection)}
               className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 active
-                  ? 'border-[#27d3f0] bg-[#27d3f0]/15 text-[#27d3f0]'
-                  : 'border-[#1d2338] bg-[#0d101b] text-slate-300 hover:border-[#8b6cff]/50 hover:text-white'
+                  ? 'border-sky-600 dark:border-[#27d3f0] bg-sky-50 dark:bg-[#27d3f0]/15 text-sky-700 dark:text-[#27d3f0]'
+                  : 'border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] text-slate-700 dark:text-slate-300 hover:border-indigo-400 dark:hover:border-[#8b6cff]/50 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -188,12 +197,12 @@ export const NetworkingToolsPage: React.FC = () => {
       {activeTab === 'visual-lessons' && (
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Selector: All 13 Concepts */}
-          <aside className="lg:col-span-4 rounded-xl border border-[#1d2338] bg-[#0d101b] p-4 space-y-2">
-            <div className="flex items-center justify-between px-2 pb-2 border-b border-[#181e31]">
-              <h2 className="font-['Sora',sans-serif] text-sm font-bold text-white">
+          <aside className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-4 space-y-2 shadow-sm dark:shadow-none">
+            <div className="flex items-center justify-between px-2 pb-2 border-b border-slate-200 dark:border-[#181e31]">
+              <h2 className="font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
                 13 Core Networking Concepts
               </h2>
-              <span className="font-mono text-xs text-[#27d3f0] tabular-nums">
+              <span className="font-mono text-xs text-sky-700 dark:text-[#27d3f0] tabular-nums">
                 {NETWORKING_VISUAL_LESSONS.findIndex((l) => l.id === selectedLesson.id) + 1}/13
               </span>
             </div>
@@ -211,19 +220,19 @@ export const NetworkingToolsPage: React.FC = () => {
                     }}
                     className={`w-full rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isSelected
-                        ? 'border-[#27d3f0] bg-[#131d36] text-white'
-                        : 'border-transparent bg-[#090c16] text-slate-300 hover:border-[#242e4e] hover:text-white'
+                        ? 'border-sky-600 dark:border-[#27d3f0] bg-sky-50 dark:bg-[#131d36] text-slate-900 dark:text-white'
+                        : 'border-transparent bg-slate-50 dark:bg-[#090c16] text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-[#242e4e] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <span className="truncate text-xs sm:text-sm font-medium">
-                      <span className="font-mono text-xs text-[#8b6cff] mr-2 tabular-nums">
+                      <span className="font-mono text-xs text-indigo-600 dark:text-[#8b6cff] mr-2 tabular-nums">
                         {String(idx + 1).padStart(2, '0')}.
                       </span>
                       {lesson.title}
                     </span>
                     <ArrowRight
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        isSelected ? 'text-[#27d3f0]' : 'text-slate-600'
+                        isSelected ? 'text-sky-600 dark:text-[#27d3f0]' : 'text-slate-400 dark:text-slate-600'
                       }`}
                     />
                   </button>
@@ -233,13 +242,13 @@ export const NetworkingToolsPage: React.FC = () => {
           </aside>
 
           {/* Right Stage: Visual Animated Packet Flow + Simple Analogy + Check Question */}
-          <section className="lg:col-span-8 rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 sm:p-7 space-y-6">
-            <div className="border-b border-[#181e31] pb-4 flex flex-wrap items-start justify-between gap-3">
+          <section className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-6 shadow-sm dark:shadow-none">
+            <div className="border-b border-slate-200 dark:border-[#181e31] pb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-[#27d3f0] font-medium">
+                <p className="text-xs text-sky-700 dark:text-[#27d3f0] font-medium">
                   Concept {NETWORKING_VISUAL_LESSONS.findIndex((l) => l.id === selectedLesson.id) + 1} of 13 · {selectedLesson.tagline}
                 </p>
-                <h2 className="mt-1 font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-white">
+                <h2 className="mt-1 font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                   {selectedLesson.title}
                 </h2>
               </div>
@@ -248,7 +257,7 @@ export const NetworkingToolsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('calculators')}
-                  className="rounded-lg border border-[#27d3f0]/50 bg-[#111c30] px-3.5 py-2 text-xs font-semibold text-[#27d3f0] hover:bg-[#162540] cursor-pointer whitespace-nowrap shrink-0"
+                  className="rounded-lg border border-sky-300 dark:border-[#27d3f0]/50 bg-sky-50 dark:bg-[#111c30] px-3.5 py-2 text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:bg-sky-100 dark:hover:bg-[#162540] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Try in Visual Subnet Calculator →
                 </button>
@@ -256,7 +265,7 @@ export const NetworkingToolsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('models')}
-                  className="rounded-lg border border-[#8b6cff]/50 bg-[#171330] px-3.5 py-2 text-xs font-semibold text-[#e9ebf7] hover:border-[#8b6cff] cursor-pointer whitespace-nowrap shrink-0"
+                  className="rounded-lg border border-indigo-300 dark:border-[#8b6cff]/50 bg-indigo-50 dark:bg-[#171330] px-3.5 py-2 text-xs font-semibold text-indigo-700 dark:text-[#e9ebf7] hover:border-indigo-500 dark:hover:border-[#8b6cff] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Open Clickable OSI Layers →
                 </button>
@@ -387,48 +396,48 @@ export const NetworkingToolsPage: React.FC = () => {
 
             {/* Simple Explanation & Real-Life Analogy */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-[#1d2540] bg-[#080b14] p-4 space-y-1.5">
-                <span className="text-xs font-semibold text-[#27d3f0]">
+              <div className="rounded-xl border border-slate-200 dark:border-[#1d2540] bg-slate-50 dark:bg-[#080b14] p-4 space-y-1.5">
+                <span className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                   Simple Plain-English Explanation
                 </span>
-                <p className="text-sm text-slate-200 leading-relaxed">
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                   {selectedLesson.simpleExplanation}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#1d2540] bg-[#080b14] p-4 space-y-1.5">
-                <span className="text-xs font-semibold text-[#8b6cff]">
+              <div className="rounded-xl border border-slate-200 dark:border-[#1d2540] bg-slate-50 dark:bg-[#080b14] p-4 space-y-1.5">
+                <span className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                   Real-Life Everyday Analogy
                 </span>
-                <p className="text-sm text-slate-200 leading-relaxed">
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                   {selectedLesson.realLifeAnalogy}
                 </p>
               </div>
             </div>
 
             {/* Engineer Troubleshooting Tip */}
-            <div className="rounded-xl border border-[#1d2540] bg-[#080b14] p-4 flex items-start gap-3">
-              <Terminal className="h-5 w-5 text-[#27d3f0] shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-slate-200 dark:border-[#1d2540] bg-slate-50 dark:bg-[#080b14] p-4 flex items-start gap-3">
+              <Terminal className="h-5 w-5 text-sky-600 dark:text-[#27d3f0] shrink-0 mt-0.5" />
               <div>
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">
                   How IT Support Engineers Use This on Real Tickets
                 </span>
-                <p className="mt-1 text-sm text-slate-300 leading-relaxed">
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {selectedLesson.engineerExample}
                 </p>
               </div>
             </div>
 
             {/* Quick Interactive Self-Check */}
-            <div className="rounded-xl border border-[#263258] bg-[#101528] p-4 sm:p-5 space-y-3">
+            <div className="rounded-xl border border-indigo-200 dark:border-[#263258] bg-indigo-50/60 dark:bg-[#101528] p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <HelpCircle className="h-5 w-5 text-[#27d3f0] shrink-0 mt-0.5" />
+                  <HelpCircle className="h-5 w-5 text-sky-600 dark:text-[#27d3f0] shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold text-[#27d3f0]">
+                    <span className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                       Quick Concept Check
                     </span>
-                    <p className="mt-0.5 text-sm font-semibold text-white">
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
                       {selectedLesson.quickQuestion}
                     </p>
                   </div>
@@ -441,15 +450,15 @@ export const NetworkingToolsPage: React.FC = () => {
                       [selectedLesson.id]: !prev[selectedLesson.id],
                     }))
                   }
-                  className="rounded-lg border border-[#2c3963] bg-[#090c17] px-3 py-1.5 text-xs font-semibold text-[#27d3f0] hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
+                  className="rounded-lg border border-sky-300 dark:border-[#2c3963] bg-white dark:bg-[#090c17] px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:border-sky-600 dark:hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {revealedAnswerIds[selectedLesson.id] ? 'Hide Answer' : 'Reveal Answer'}
                 </button>
               </div>
 
               {revealedAnswerIds[selectedLesson.id] && (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200 flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span>{selectedLesson.quickAnswer}</span>
                 </div>
               )}
@@ -463,15 +472,15 @@ export const NetworkingToolsPage: React.FC = () => {
         <div className="mt-8 space-y-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Calculator Inputs */}
-            <section className="lg:col-span-5 rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 space-y-5">
-              <h2 className="font-['Sora',sans-serif] text-lg font-bold text-white">
+            <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 space-y-5 shadow-sm dark:shadow-none">
+              <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
                 Subnet, CIDR &amp; Mask Inputs
               </h2>
 
               <div>
                 <label
                   htmlFor="ipv4-address-input"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   IPv4 Address
                 </label>
@@ -481,16 +490,16 @@ export const NetworkingToolsPage: React.FC = () => {
                   value={ipInput}
                   onChange={(e) => setIpInput(e.target.value)}
                   placeholder="e.g., 192.168.10.45"
-                  className="w-full rounded-lg border border-[#242c46] bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-white focus:border-[#27d3f0] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#242c46] bg-slate-50 dark:bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-slate-900 dark:text-white focus:border-sky-600 dark:focus:border-[#27d3f0] focus:outline-none"
                 />
               </div>
 
               <div>
-                <div className="flex items-center justify-between text-xs font-medium text-slate-300 mb-1.5">
+                <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                   <label htmlFor="cidr-prefix-select">
                     CIDR Prefix Length: /{cidrInput}
                   </label>
-                  <span className="font-mono text-[#27d3f0] tabular-nums">
+                  <span className="font-mono text-sky-700 dark:text-[#27d3f0] tabular-nums">
                     {cidrInput} Network bits · {32 - cidrInput} Host bits
                   </span>
                 </div>
@@ -501,13 +510,13 @@ export const NetworkingToolsPage: React.FC = () => {
                   value={cidrInput}
                   aria-label="Adjust CIDR prefix slider"
                   onChange={(e) => handleCidrChange(Number(e.target.value))}
-                  className="w-full accent-[#27d3f0] mb-2 cursor-pointer"
+                  className="w-full accent-[#0284c7] dark:accent-[#27d3f0] mb-2 cursor-pointer"
                 />
                 <select
                   id="cidr-prefix-select"
                   value={cidrInput}
                   onChange={(e) => handleCidrChange(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#242c46] bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-white focus:border-[#27d3f0] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#242c46] bg-slate-50 dark:bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-slate-900 dark:text-white focus:border-sky-600 dark:focus:border-[#27d3f0] focus:outline-none"
                 >
                   {Array.from({ length: 33 }, (_, idx) => 32 - idx).map((prefix) => (
                     <option key={prefix} value={prefix}>
@@ -520,7 +529,7 @@ export const NetworkingToolsPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="subnet-mask-input"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Subnet Mask Converter (Bidirectional)
                 </label>
@@ -530,16 +539,16 @@ export const NetworkingToolsPage: React.FC = () => {
                   value={maskInput}
                   onChange={(e) => handleMaskChange(e.target.value)}
                   placeholder="e.g., 255.255.255.192"
-                  className="w-full rounded-lg border border-[#242c46] bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-white focus:border-[#8b6cff] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#242c46] bg-slate-50 dark:bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-slate-900 dark:text-white focus:border-indigo-500 dark:focus:border-[#8b6cff] focus:outline-none"
                 />
                 {maskError && (
-                  <p className="mt-1.5 text-xs text-amber-400">{maskError}</p>
+                  <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">{maskError}</p>
                 )}
               </div>
 
               {/* Quick Presets */}
-              <div className="pt-2 border-t border-[#181e31]">
-                <span className="block text-xs text-slate-400 mb-2">
+              <div className="pt-2 border-t border-slate-200 dark:border-[#181e31]">
+                <span className="block text-xs text-slate-500 dark:text-slate-400 mb-2">
                   Quick Network Presets:
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -557,7 +566,7 @@ export const NetworkingToolsPage: React.FC = () => {
                         setIpInput(preset.ip);
                         handleCidrChange(preset.cidr);
                       }}
-                      className="rounded-md border border-[#242c46] bg-[#121728] px-2.5 py-1 font-mono text-xs text-slate-300 hover:border-[#27d3f0] hover:text-white cursor-pointer"
+                      className="rounded-md border border-slate-300 dark:border-[#242c46] bg-slate-50 dark:bg-[#121728] px-2.5 py-1 font-mono text-xs text-slate-700 dark:text-slate-300 hover:border-sky-600 dark:hover:border-[#27d3f0] hover:text-slate-900 dark:hover:text-white cursor-pointer"
                     >
                       {preset.label}
                     </button>
@@ -567,9 +576,9 @@ export const NetworkingToolsPage: React.FC = () => {
             </section>
 
             {/* Live Calculation Output + Visual 32-Bit IP Breakdown */}
-            <section className="lg:col-span-7 rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#181e31] pb-4">
-                <h2 className="font-['Sora',sans-serif] text-lg font-bold text-white">
+            <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 shadow-sm dark:shadow-none">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
+                <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
                   Visual IP Breakdown &amp; Calculated Subnet Range
                 </h2>
                 {subnetResult.valid && (
@@ -583,39 +592,39 @@ export const NetworkingToolsPage: React.FC = () => {
               {!subnetResult.valid ? (
                 <div
                   role="alert"
-                  className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200 flex items-center gap-3"
+                  className="mt-6 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200 flex items-center gap-3"
                 >
-                  <AlertCircle className="h-5 w-5 shrink-0 text-amber-400" />
+                  <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>{subnetResult.error}</span>
                 </div>
               ) : (
                 <div className="mt-5 space-y-5">
                   {/* Visual 32-Bit Network vs Host Boundary Bar */}
-                  <div className="rounded-xl border border-[#212b4a] bg-[#070a13] p-4 space-y-3">
+                  <div className="rounded-xl border border-slate-200 dark:border-[#212b4a] bg-slate-50 dark:bg-[#070a13] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-slate-900 dark:text-white">
                         Visual 32-Bit IPv4 Boundary (/{cidrInput})
                       </span>
                       <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
-                        <span className="text-[#8b6cff]">
+                        <span className="text-indigo-700 dark:text-[#8b6cff]">
                           ■ Network Prefix ({cidrInput} bits)
                         </span>
-                        <span className="text-[#27d3f0]">
+                        <span className="text-sky-700 dark:text-[#27d3f0]">
                           ■ Host Portion ({32 - cidrInput} bits)
                         </span>
                       </div>
                     </div>
 
                     {/* Proportional Split Bar */}
-                    <div className="flex h-3.5 w-full overflow-hidden rounded-md border border-[#1e2744] bg-[#0c1020]">
+                    <div className="flex h-3.5 w-full overflow-hidden rounded-md border border-slate-300 dark:border-[#1e2744] bg-slate-200 dark:bg-[#0c1020]">
                       <div
                         style={{ width: `${(cidrInput / 32) * 100}%` }}
-                        className="bg-[#8b6cff] transition-all duration-200"
+                        className="bg-indigo-600 dark:bg-[#8b6cff] transition-all duration-200"
                         title={`Network Portion: ${cidrInput} bits`}
                       />
                       <div
                         style={{ width: `${((32 - cidrInput) / 32) * 100}%` }}
-                        className="bg-[#27d3f0] transition-all duration-200"
+                        className="bg-sky-500 dark:bg-[#27d3f0] transition-all duration-200"
                         title={`Host Portion: ${32 - cidrInput} bits`}
                       />
                     </div>
@@ -632,11 +641,11 @@ export const NetworkingToolsPage: React.FC = () => {
                         return (
                           <div
                             key={octetIdx}
-                            className="rounded-lg border border-[#1a223a] bg-[#0b0f1d] p-2.5 text-center"
+                            className="rounded-lg border border-slate-200 dark:border-[#1a223a] bg-white dark:bg-[#0b0f1d] p-2.5 text-center"
                           >
-                            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                            <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
                               <span>Octet {octetIdx + 1}</span>
-                              <span className="text-white font-bold tabular-nums">{ipOctet}</span>
+                              <span className="text-slate-900 dark:text-white font-bold tabular-nums">{ipOctet}</span>
                             </div>
                             <div className="mt-1.5 font-mono text-xs tracking-wider">
                               {octetBits.split('').map((bit, bitOffset) => {
@@ -647,8 +656,8 @@ export const NetworkingToolsPage: React.FC = () => {
                                     key={bitOffset}
                                     className={
                                       isNetworkBit
-                                        ? 'text-[#8b6cff] font-bold'
-                                        : 'text-[#27d3f0] font-bold'
+                                        ? 'text-indigo-700 dark:text-[#8b6cff] font-bold'
+                                        : 'text-sky-700 dark:text-[#27d3f0] font-bold'
                                     }
                                   >
                                     {bit}
@@ -656,7 +665,7 @@ export const NetworkingToolsPage: React.FC = () => {
                                 );
                               })}
                             </div>
-                            <span className="mt-1 block font-mono text-[10px] text-slate-400 tabular-nums">
+                            <span className="mt-1 block font-mono text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                               Mask: {maskOctet}
                             </span>
                           </div>
@@ -666,39 +675,39 @@ export const NetworkingToolsPage: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-lg border border-[#1c243c] bg-[#080a12] p-3.5">
-                      <span className="text-xs text-slate-400">Network Address (CIDR)</span>
-                      <p className="mt-1 font-mono text-base font-bold text-[#27d3f0] tabular-nums">
+                    <div className="rounded-lg border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-3.5">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Network Address (CIDR)</span>
+                      <p className="mt-1 font-mono text-base font-bold text-sky-700 dark:text-[#27d3f0] tabular-nums">
                         {subnetResult.cidrNotation}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#1c243c] bg-[#080a12] p-3.5">
-                      <span className="text-xs text-slate-400">Broadcast Address</span>
-                      <p className="mt-1 font-mono text-base font-bold text-white tabular-nums">
+                    <div className="rounded-lg border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-3.5">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Broadcast Address</span>
+                      <p className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white tabular-nums">
                         {subnetResult.broadcastAddress}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#1c243c] bg-[#080a12] p-3.5">
-                      <span className="text-xs text-slate-400">Usable Host IP Range</span>
-                      <p className="mt-1 font-mono text-sm font-semibold text-emerald-400 tabular-nums">
+                    <div className="rounded-lg border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-3.5">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Usable Host IP Range</span>
+                      <p className="mt-1 font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {subnetResult.firstUsableHost} – {subnetResult.lastUsableHost}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#1c243c] bg-[#080a12] p-3.5">
-                      <span className="text-xs text-slate-400">Usable Hosts / Total IPs</span>
-                      <p className="mt-1 font-mono text-sm font-semibold text-white tabular-nums">
+                    <div className="rounded-lg border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-3.5">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Usable Hosts / Total IPs</span>
+                      <p className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                         {subnetResult.usableHosts.toLocaleString()} usable ({subnetResult.totalAddresses.toLocaleString()} total)
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#1c243c] bg-[#080a12] p-3.5">
-                      <span className="text-xs text-slate-400">Subnet Mask / Wildcard</span>
-                      <p className="mt-1 font-mono text-sm text-slate-200 tabular-nums">
-                        {subnetResult.subnetMask} · <span className="text-slate-400">{subnetResult.wildcardMask}</span>
+                    <div className="rounded-lg border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-3.5">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Subnet Mask / Wildcard</span>
+                      <p className="mt-1 font-mono text-sm text-slate-800 dark:text-slate-200 tabular-nums">
+                        {subnetResult.subnetMask} · <span className="text-slate-500 dark:text-slate-400">{subnetResult.wildcardMask}</span>
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#1c243c] bg-[#080a12] p-3.5">
-                      <span className="text-xs text-slate-400">IP Class &amp; Routing Scope</span>
-                      <p className="mt-1 text-xs sm:text-sm font-medium text-[#8b6cff]">
+                    <div className="rounded-lg border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-3.5">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">IP Class &amp; Routing Scope</span>
+                      <p className="mt-1 text-xs sm:text-sm font-medium text-indigo-700 dark:text-[#8b6cff]">
                         {subnetResult.ipClass} · {subnetResult.scopeType}
                       </p>
                     </div>
@@ -709,15 +718,15 @@ export const NetworkingToolsPage: React.FC = () => {
           </div>
 
           {/* Quick CIDR Reference Table */}
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] overflow-hidden">
-            <div className="border-b border-[#181e31] px-6 py-4">
-              <h2 className="font-['Sora',sans-serif] text-base font-bold text-white">
+          <section className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] overflow-hidden shadow-sm dark:shadow-none">
+            <div className="border-b border-slate-200 dark:border-[#181e31] px-6 py-4">
+              <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white">
                 CIDR &amp; Subnet Mask Cheat Sheet (Click any row to load calculator)
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="border-b border-[#181e31] bg-[#090c16] text-xs uppercase text-slate-400">
+                <thead className="border-b border-slate-200 dark:border-[#181e31] bg-slate-50 dark:bg-[#090c16] text-xs uppercase text-slate-600 dark:text-slate-400">
                   <tr>
                     <th className="px-5 py-3">CIDR</th>
                     <th className="px-5 py-3">Subnet Mask</th>
@@ -726,20 +735,20 @@ export const NetworkingToolsPage: React.FC = () => {
                     <th className="px-5 py-3 text-right">Usable Hosts</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#161c2e] font-mono tabular-nums">
+                <tbody className="divide-y divide-slate-200 dark:divide-[#161c2e] font-mono tabular-nums">
                   {cidrTable.map((row) => (
                     <tr
                       key={row.cidr}
                       onClick={() => handleCidrChange(row.cidr)}
-                      className={`cursor-pointer transition-colors hover:bg-[#13182a] ${
-                        row.cidr === cidrInput ? 'bg-[#8b6cff]/12 text-[#27d3f0]' : 'text-slate-300'
+                      className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-[#13182a] ${
+                        row.cidr === cidrInput ? 'bg-indigo-50 dark:bg-[#8b6cff]/12 text-sky-700 dark:text-[#27d3f0]' : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       <td className="px-5 py-2.5 font-semibold">/{row.cidr}</td>
                       <td className="px-5 py-2.5">{row.subnetMask}</td>
-                      <td className="px-5 py-2.5 text-slate-400">{row.wildcardMask}</td>
+                      <td className="px-5 py-2.5 text-slate-500 dark:text-slate-400">{row.wildcardMask}</td>
                       <td className="px-5 py-2.5 text-right">{row.totalAddresses.toLocaleString()}</td>
-                      <td className="px-5 py-2.5 text-right text-emerald-400">
+                      <td className="px-5 py-2.5 text-right text-emerald-700 dark:text-emerald-400">
                         {row.usableHosts.toLocaleString()}
                       </td>
                     </tr>
@@ -756,12 +765,12 @@ export const NetworkingToolsPage: React.FC = () => {
         <div className="mt-8 space-y-10">
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Clickable 7-Layer Stack */}
-            <div className="lg:col-span-5 rounded-xl border border-[#1d2338] bg-[#0d101b] p-5 space-y-2.5">
-              <div className="pb-2 border-b border-[#181e31]">
-                <h2 className="font-['Sora',sans-serif] text-lg font-bold text-white">
+            <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-5 space-y-2.5 shadow-sm dark:shadow-none">
+              <div className="pb-2 border-b border-slate-200 dark:border-[#181e31]">
+                <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
                   Clickable OSI 7-Layer Stack
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                   Click any layer from Layer 7 down to Layer 1 to inspect its PDU, real-world protocols, failure symptoms, and CLI check:
                 </p>
               </div>
@@ -775,19 +784,19 @@ export const NetworkingToolsPage: React.FC = () => {
                     onClick={() => setSelectedOsiLayer(layer.layer)}
                     className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'border-[#27d3f0] bg-gradient-to-r from-[#13223d] to-[#11162b] text-white'
-                        : 'border-[#1b233b] bg-[#080a13] text-slate-300 hover:border-[#8b6cff]/60'
+                        ? 'border-sky-600 dark:border-[#27d3f0] bg-gradient-to-r from-sky-50 to-indigo-50 dark:from-[#13223d] dark:to-[#11162b] text-slate-900 dark:text-white'
+                        : 'border-slate-200 dark:border-[#1b233b] bg-slate-50 dark:bg-[#080a13] text-slate-700 dark:text-slate-300 hover:border-indigo-400 dark:hover:border-[#8b6cff]/60'
                     }`}
                   >
                     <div>
-                      <span className="font-mono text-xs font-bold text-[#27d3f0] tabular-nums">
+                      <span className="font-mono text-xs font-bold text-sky-700 dark:text-[#27d3f0] tabular-nums">
                         Layer {layer.layer} · {layer.pdu}
                       </span>
-                      <p className="font-['Sora',sans-serif] text-base font-bold text-white mt-0.5">
+                      <p className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white mt-0.5">
                         {layer.name}
                       </p>
                     </div>
-                    <span className="text-xs text-slate-400 truncate max-w-[140px]">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
                       {layer.protocols}
                     </span>
                   </button>
@@ -796,20 +805,20 @@ export const NetworkingToolsPage: React.FC = () => {
             </div>
 
             {/* Active Layer Inspector */}
-            <div className="lg:col-span-7 rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-sm dark:shadow-none">
               <div className="space-y-5">
-                <div className="border-b border-[#181e31] pb-4">
-                  <span className="font-mono text-xs font-semibold text-[#27d3f0]">
+                <div className="border-b border-slate-200 dark:border-[#181e31] pb-4">
+                  <span className="font-mono text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                     OSI Layer {activeOsiData.layer} of 7 · Protocol Data Unit: {activeOsiData.pdu}
                   </span>
-                  <h3 className="mt-1 font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-white">
+                  <h3 className="mt-1 font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                     Layer {activeOsiData.layer}: {activeOsiData.name} Layer
                   </h3>
                 </div>
 
-                {/* Animated Encapsulation Visual */}
-                <div className="rounded-xl border border-[#1e2745] bg-[#070a14] p-4">
-                  <span className="text-xs font-semibold text-slate-300">
+                {/* Encapsulation Visual */}
+                <div className="rounded-xl border border-slate-200 dark:border-[#1e2745] bg-slate-50 dark:bg-[#070a14] p-4">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Packet Encapsulation Journey (Sender wraps 7 → 1, Switch/Router forwards, Receiver unwraps 1 → 7)
                   </span>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 font-mono text-xs">
@@ -820,8 +829,8 @@ export const NetworkingToolsPage: React.FC = () => {
                         onClick={() => setSelectedOsiLayer(num)}
                         className={`rounded-md px-2.5 py-1.5 transition-colors cursor-pointer tabular-nums ${
                           num === activeOsiData.layer
-                            ? 'bg-[#27d3f0] text-[#06070d] font-bold'
-                            : 'bg-[#12172b] text-slate-300 hover:text-white'
+                            ? 'bg-sky-600 text-white dark:bg-[#27d3f0] dark:text-[#06070d] font-bold'
+                            : 'bg-white border border-slate-200 dark:border-transparent dark:bg-[#12172b] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         L{num}
@@ -831,35 +840,35 @@ export const NetworkingToolsPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="rounded-xl border border-[#1c243c] bg-[#080a12] p-4">
-                    <span className="text-xs font-semibold text-[#8b6cff]">
+                  <div className="rounded-xl border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-4">
+                    <span className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                       Protocols &amp; Standards
                     </span>
-                    <p className="mt-1.5 text-sm text-white font-medium">
+                    <p className="mt-1.5 text-sm text-slate-900 dark:text-white font-medium">
                       {activeOsiData.protocols}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#1c243c] bg-[#080a12] p-4">
-                    <span className="text-xs font-semibold text-[#27d3f0]">
+                  <div className="rounded-xl border border-slate-200 dark:border-[#1c243c] bg-slate-50 dark:bg-[#080a12] p-4">
+                    <span className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                       Hardware / System Components
                     </span>
-                    <p className="mt-1.5 text-sm text-white font-medium">
+                    <p className="mt-1.5 text-sm text-slate-900 dark:text-white font-medium">
                       {activeOsiData.devices}
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-                  <span className="text-xs font-semibold text-amber-300">
+                <div className="rounded-xl border border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4">
+                  <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Real-World Failure Symptoms at Layer {activeOsiData.layer}
                   </span>
-                  <p className="mt-1 text-sm text-amber-100 leading-relaxed">
+                  <p className="mt-1 text-sm text-amber-900 dark:text-amber-100 leading-relaxed">
                     {activeOsiData.failureSymptoms}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#1e2744] bg-[#070911] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-xl border border-slate-800 dark:border-[#1e2744] bg-slate-900 dark:bg-[#070911] p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="block text-xs text-slate-400">
                     First Engineer Verification Command for Layer {activeOsiData.layer}
@@ -874,21 +883,21 @@ export const NetworkingToolsPage: React.FC = () => {
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-              <h2 className="font-['Sora',sans-serif] text-lg font-bold text-white">
+            <section className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 shadow-sm dark:shadow-none">
+              <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
                 TCP/IP 4-Layer Suite Mapping
               </h2>
               <div className="mt-4 space-y-3">
                 {TCPIP_MODEL.map((m) => (
                   <div
                     key={m.layer}
-                    className="rounded-lg border border-[#1a2238] bg-[#080a12] p-4"
+                    className="rounded-lg border border-slate-200 dark:border-[#1a2238] bg-slate-50 dark:bg-[#080a12] p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-semibold text-white text-sm">{m.layer}</h3>
-                      <span className="text-xs text-[#8b6cff]">{m.mapsToOsi}</span>
+                      <h3 className="font-semibold text-slate-900 dark:text-white text-sm">{m.layer}</h3>
+                      <span className="text-xs text-indigo-700 dark:text-[#8b6cff]">{m.mapsToOsi}</span>
                     </div>
-                    <p className="mt-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                       {m.summary}
                     </p>
                   </div>
@@ -896,21 +905,21 @@ export const NetworkingToolsPage: React.FC = () => {
               </div>
             </section>
 
-            <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-              <h2 className="font-['Sora',sans-serif] text-lg font-bold text-white">
+            <section className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 shadow-sm dark:shadow-none">
+              <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
                 TCP vs UDP Comparison
               </h2>
               <div className="mt-4 space-y-3">
                 {TCP_VS_UDP.map((row) => (
                   <div
                     key={row.attribute}
-                    className="rounded-lg border border-[#1a2238] bg-[#080a12] p-3.5 text-xs sm:text-sm"
+                    className="rounded-lg border border-slate-200 dark:border-[#1a2238] bg-slate-50 dark:bg-[#080a12] p-3.5 text-xs sm:text-sm"
                   >
-                    <p className="font-semibold text-[#27d3f0]">{row.attribute}</p>
-                    <p className="mt-1 text-slate-200">
+                    <p className="font-semibold text-sky-700 dark:text-[#27d3f0]">{row.attribute}</p>
+                    <p className="mt-1 text-slate-800 dark:text-slate-200">
                       <strong>TCP:</strong> {row.tcp}
                     </p>
-                    <p className="mt-1 text-slate-400">
+                    <p className="mt-1 text-slate-600 dark:text-slate-400">
                       <strong>UDP:</strong> {row.udp}
                     </p>
                   </div>
@@ -924,10 +933,10 @@ export const NetworkingToolsPage: React.FC = () => {
       {/* TAB 3: DNS LOOKUP GUIDE & COMMAND GENERATOR */}
       {activeTab === 'dns' && (
         <div className="mt-8 space-y-6">
-          <div className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
+          <div className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 shadow-sm dark:shadow-none">
             <label
               htmlFor="dns-domain-input"
-              className="block text-xs font-medium text-slate-300 mb-2"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2"
             >
               Enter Target Domain or Hostname to Generate Live DNS Diagnostic Commands
             </label>
@@ -937,7 +946,7 @@ export const NetworkingToolsPage: React.FC = () => {
               value={dnsDomain}
               onChange={(e) => setDnsDomain(e.target.value)}
               placeholder="e.g., microsoft.com or corp.local"
-              className="w-full max-w-md rounded-lg border border-[#242c46] bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-white focus:border-[#27d3f0] focus:outline-none"
+              className="w-full max-w-md rounded-lg border border-slate-300 dark:border-[#242c46] bg-slate-50 dark:bg-[#070911] px-3.5 py-2.5 font-mono text-sm text-slate-900 dark:text-white focus:border-sky-600 dark:focus:border-[#27d3f0] focus:outline-none"
             />
           </div>
 
@@ -948,16 +957,16 @@ export const NetworkingToolsPage: React.FC = () => {
               return (
                 <div
                   key={item.record}
-                  className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-5 space-y-3.5"
+                  className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-5 space-y-3.5 shadow-sm dark:shadow-none"
                 >
                   <div>
-                    <h2 className="font-['Sora',sans-serif] text-base font-bold text-[#27d3f0]">
+                    <h2 className="font-['Sora',sans-serif] text-base font-bold text-sky-700 dark:text-[#27d3f0]">
                       {item.record} Record
                     </h2>
-                    <p className="mt-1 text-sm text-slate-300">{item.purpose}</p>
+                    <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{item.purpose}</p>
                   </div>
 
-                  <div className="rounded-lg border border-[#1a2238] bg-[#070911] p-3 flex items-center justify-between gap-2">
+                  <div className="rounded-lg border border-slate-800 dark:border-[#1a2238] bg-slate-900 dark:bg-[#070911] p-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="block text-[11px] text-slate-400">Windows PowerShell / CMD</span>
                       <code className="block truncate font-mono text-xs text-slate-100 mt-0.5">
@@ -967,7 +976,7 @@ export const NetworkingToolsPage: React.FC = () => {
                     <CopyButton text={winCmd} />
                   </div>
 
-                  <div className="rounded-lg border border-[#1a2238] bg-[#070911] p-3 flex items-center justify-between gap-2">
+                  <div className="rounded-lg border border-slate-800 dark:border-[#1a2238] bg-slate-900 dark:bg-[#070911] p-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="block text-[11px] text-slate-400">Linux / macOS dig</span>
                       <code className="block truncate font-mono text-xs text-slate-100 mt-0.5">
@@ -997,14 +1006,14 @@ export const NetworkingToolsPage: React.FC = () => {
               value={portQuery}
               onChange={(e) => setPortQuery(e.target.value)}
               placeholder="Filter by port (445, 3389, 88) or service (Kerberos, SMB, SSH)..."
-              className="w-full rounded-lg border border-[#242c46] bg-[#0d101b] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#27d3f0] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 dark:border-[#242c46] bg-white dark:bg-[#0d101b] pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-sky-600 dark:focus:border-[#27d3f0] focus:outline-none"
             />
           </div>
 
-          <div className="rounded-xl border border-[#1d2338] bg-[#0d101b] overflow-hidden">
+          <div className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] overflow-hidden shadow-sm dark:shadow-none">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#181e31] bg-[#090c16] text-xs uppercase text-slate-400">
+                <thead className="border-b border-slate-200 dark:border-[#181e31] bg-slate-50 dark:bg-[#090c16] text-xs uppercase text-slate-600 dark:text-slate-400">
                   <tr>
                     <th className="px-5 py-3">Port</th>
                     <th className="px-5 py-3">Transport</th>
@@ -1013,20 +1022,20 @@ export const NetworkingToolsPage: React.FC = () => {
                     <th className="px-5 py-3">Security &amp; Firewall Guidance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#161c2e]">
+                <tbody className="divide-y divide-slate-200 dark:divide-[#161c2e]">
                   {filteredPorts.map((p) => (
-                    <tr key={p.port} className="hover:bg-[#111627]">
-                      <td className="px-5 py-3 font-mono font-bold text-[#27d3f0] tabular-nums">
+                    <tr key={p.port} className="hover:bg-slate-50 dark:hover:bg-[#111627]">
+                      <td className="px-5 py-3 font-mono font-bold text-sky-700 dark:text-[#27d3f0] tabular-nums">
                         {p.port}
                       </td>
-                      <td className="px-5 py-3 font-mono text-xs text-[#8b6cff]">
+                      <td className="px-5 py-3 font-mono text-xs text-indigo-700 dark:text-[#8b6cff]">
                         {p.protocol}
                       </td>
-                      <td className="px-5 py-3 font-semibold text-white whitespace-nowrap">
+                      <td className="px-5 py-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                         {p.service}
                       </td>
-                      <td className="px-5 py-3 text-slate-300">{p.usage}</td>
-                      <td className="px-5 py-3 text-xs text-slate-400">{p.securityNote}</td>
+                      <td className="px-5 py-3 text-slate-700 dark:text-slate-300">{p.usage}</td>
+                      <td className="px-5 py-3 text-xs text-slate-600 dark:text-slate-400">{p.securityNote}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1038,18 +1047,18 @@ export const NetworkingToolsPage: React.FC = () => {
 
       {/* TAB 5: PRIVATE VS PUBLIC IP GUIDE */}
       {activeTab === 'ip-guide' && (
-        <div className="mt-8 rounded-xl border border-[#1d2338] bg-[#0d101b] overflow-hidden">
-          <div className="border-b border-[#181e31] px-6 py-4">
-            <h2 className="font-['Sora',sans-serif] text-lg font-bold text-white">
+        <div className="mt-8 rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] overflow-hidden shadow-sm dark:shadow-none">
+          <div className="border-b border-slate-200 dark:border-[#181e31] px-6 py-4">
+            <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
               Private (RFC 1918), CGNAT, APIPA &amp; Special IPv4 Address Blocks
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-400">
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               Private addresses require NAT to reach the internet; any unicast IP outside these reserved blocks is publicly routable on the global internet.
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#181e31] bg-[#090c16] text-xs uppercase text-slate-400">
+              <thead className="border-b border-slate-200 dark:border-[#181e31] bg-slate-50 dark:bg-[#090c16] text-xs uppercase text-slate-600 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3">CIDR Block</th>
                   <th className="px-5 py-3">Address Range</th>
@@ -1057,19 +1066,19 @@ export const NetworkingToolsPage: React.FC = () => {
                   <th className="px-5 py-3">Enterprise Architecture Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#161c2e]">
+              <tbody className="divide-y divide-slate-200 dark:divide-[#161c2e]">
                 {IP_RANGES_GUIDE.map((item) => (
-                  <tr key={item.cidr} className="hover:bg-[#111627]">
-                    <td className="px-5 py-3.5 font-mono font-semibold text-[#27d3f0] whitespace-nowrap">
+                  <tr key={item.cidr} className="hover:bg-slate-50 dark:hover:bg-[#111627]">
+                    <td className="px-5 py-3.5 font-mono font-semibold text-sky-700 dark:text-[#27d3f0] whitespace-nowrap">
                       {item.cidr}
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-200 whitespace-nowrap">
+                    <td className="px-5 py-3.5 font-mono text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap">
                       {item.range}
                     </td>
-                    <td className="px-5 py-3.5 font-medium text-[#8b6cff] whitespace-nowrap">
+                    <td className="px-5 py-3.5 font-medium text-indigo-700 dark:text-[#8b6cff] whitespace-nowrap">
                       {item.scope}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-300">{item.typicalUse}</td>
+                    <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300">{item.typicalUse}</td>
                   </tr>
                 ))}
               </tbody>

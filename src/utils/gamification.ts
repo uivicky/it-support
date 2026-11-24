@@ -22,6 +22,10 @@ export interface LearningProgressState {
   solvedScenarioIds: string[];
   practicedCommands: string[];
   completedRoadmapStageIds: string[];
+  readIssueIds?: string[];
+  bookmarkedIssueIds?: string[];
+  profileName?: string;
+  targetRoadmapId?: string;
   earnedBadgeIds: string[];
   lastVisitedLessonId: string | null;
 }
@@ -65,6 +69,20 @@ export const BADGE_CATALOG: BadgeDefinition[] = [
     accent: 'amber',
   },
   {
+    id: 'bookmark-curator',
+    title: 'Knowledge Curator',
+    description: 'Saved 5+ high-value troubleshooting runbooks to your personal quick-reference bookmarks.',
+    requirementHint: 'Bookmark 5 IT troubleshooting articles',
+    accent: 'cyan',
+  },
+  {
+    id: 'roadmap-navigator',
+    title: 'Roadmap Navigator',
+    description: 'Completed 3+ career roadmap milestones toward IT certification readiness.',
+    requirementHint: 'Complete 3 stages across IT Roadmaps',
+    accent: 'emerald',
+  },
+  {
     id: 'it-support-champion',
     title: 'IT Support Champion',
     description: 'Reached 500+ XP and unlocked at least 4 core engineering badges.',
@@ -97,6 +115,10 @@ export function createInitialProgressState(): LearningProgressState {
     solvedScenarioIds: [],
     practicedCommands: [],
     completedRoadmapStageIds: [],
+    readIssueIds: [],
+    bookmarkedIssueIds: [],
+    profileName: 'IT Learner',
+    targetRoadmapId: 'help-desk-engineer',
     earnedBadgeIds: [],
     lastVisitedLessonId: null,
   };
@@ -179,7 +201,8 @@ export function evaluateEarnedBadges(state: LearningProgressState): string[] {
     Object.keys(state.completedQuizModes).length +
     state.solvedScenarioIds.length +
     state.practicedCommands.length +
-    (state.completedRoadmapStageIds?.length || 0);
+    (state.completedRoadmapStageIds?.length || 0) +
+    (state.readIssueIds?.length || 0);
 
   if (totalActivities >= 1) {
     earned.add('first-step');
@@ -209,6 +232,14 @@ export function evaluateEarnedBadges(state: LearningProgressState): string[] {
 
   if (state.solvedScenarioIds.length >= 3) {
     earned.add('it-problem-solver');
+  }
+
+  if ((state.bookmarkedIssueIds?.length || 0) >= 5) {
+    earned.add('bookmark-curator');
+  }
+
+  if ((state.completedRoadmapStageIds?.length || 0) >= 3) {
+    earned.add('roadmap-navigator');
   }
 
   const nonChampionCount = Array.from(earned).filter((id) => id !== 'it-support-champion').length;
@@ -412,6 +443,83 @@ export function recordRoadmapStageToggled(
     nextState: { ...draft, earnedBadgeIds: nextBadges },
     xpGained,
     newlyUnlockedBadges,
+  };
+}
+
+export function recordIssueRead(
+  state: LearningProgressState,
+  issueId: string,
+  todayIso = todayLocalIso()
+): { nextState: LearningProgressState; xpGained: number; newlyUnlockedBadges: string[] } {
+  const existing = state.readIssueIds || [];
+  if (existing.includes(issueId)) {
+    return { nextState: state, xpGained: 0, newlyUnlockedBadges: [] };
+  }
+
+  const xpGained = 10;
+  const streak = updateStreakForDate(state, todayIso);
+  const draft: LearningProgressState = {
+    ...state,
+    ...streak,
+    xp: state.xp + xpGained,
+    readIssueIds: [...existing, issueId],
+  };
+
+  const nextBadges = evaluateEarnedBadges(draft);
+  const newlyUnlockedBadges = nextBadges.filter((b) => !state.earnedBadgeIds.includes(b));
+
+  return {
+    nextState: { ...draft, earnedBadgeIds: nextBadges },
+    xpGained,
+    newlyUnlockedBadges,
+  };
+}
+
+export function recordBookmarkToggled(
+  state: LearningProgressState,
+  issueId: string,
+  todayIso = todayLocalIso()
+): { nextState: LearningProgressState; bookmarked: boolean; newlyUnlockedBadges: string[] } {
+  const existing = state.bookmarkedIssueIds || [];
+  const alreadySaved = existing.includes(issueId);
+  const nextBookmarks = alreadySaved
+    ? existing.filter((id) => id !== issueId)
+    : [issueId, ...existing];
+
+  const streak = alreadySaved
+    ? { streakDays: state.streakDays, lastActiveDate: state.lastActiveDate }
+    : updateStreakForDate(state, todayIso);
+
+  const draft: LearningProgressState = {
+    ...state,
+    ...streak,
+    bookmarkedIssueIds: nextBookmarks,
+  };
+
+  const nextBadges = evaluateEarnedBadges(draft);
+  const newlyUnlockedBadges = nextBadges.filter((b) => !state.earnedBadgeIds.includes(b));
+
+  return {
+    nextState: { ...draft, earnedBadgeIds: nextBadges },
+    bookmarked: !alreadySaved,
+    newlyUnlockedBadges,
+  };
+}
+
+export function recordProfileUpdated(
+  state: LearningProgressState,
+  updates: { profileName?: string; targetRoadmapId?: string }
+): LearningProgressState {
+  const cleanName =
+    typeof updates.profileName === 'string'
+      ? updates.profileName.trim().slice(0, 40) || 'IT Learner'
+      : state.profileName || 'IT Learner';
+  const cleanRoadmap = updates.targetRoadmapId || state.targetRoadmapId || 'help-desk-engineer';
+
+  return {
+    ...state,
+    profileName: cleanName,
+    targetRoadmapId: cleanRoadmap,
   };
 }
 

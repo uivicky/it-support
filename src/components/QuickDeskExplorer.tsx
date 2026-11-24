@@ -212,14 +212,14 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
   return (
     <div
       data-testid="quick-desk-explorer"
-      className="overflow-hidden rounded-2xl border border-[#1d243b] bg-[#06070d] shadow-2xl lg:grid lg:grid-cols-[350px_1fr] lg:min-h-[760px]"
+      className="overflow-hidden rounded-2xl border border-slate-200 dark:border-[#1d243b] bg-white dark:bg-[#06070d] shadow-lg dark:shadow-2xl lg:grid lg:grid-cols-[350px_1fr] lg:min-h-[760px]"
     >
       {/* LEFT SIDEBAR: Instant Search + Ask AI + Categorized Issue List */}
       <aside
         aria-label="IT Issues Quick Explorer Sidebar"
-        className="flex flex-col border-b border-[#1c233a] bg-[#0e1019] lg:border-b-0 lg:border-r"
+        className="flex flex-col border-b border-slate-200 dark:border-[#1c233a] bg-slate-50 dark:bg-[#0e1019] lg:border-b-0 lg:border-r"
       >
-        <div className="space-y-2.5 border-b border-[#1c233a] p-3.5 sm:p-4">
+        <div className="space-y-2.5 border-b border-slate-200 dark:border-[#1c233a] p-3.5 sm:p-4">
           <div className="relative">
             <label htmlFor="quick-desk-search" className="sr-only">
               Search any IT issue
@@ -242,7 +242,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               }}
               placeholder="Search any IT issue…"
               autoComplete="off"
-              className="w-full rounded-[10px] border border-[#242c46] bg-[#06070d] pl-9 pr-3 py-2.5 text-sm text-[#e9ebf7] placeholder:text-[#8a90ab] focus:border-[#27d3f0] focus:outline-none"
+              className="w-full rounded-[10px] border border-slate-300 dark:border-[#242c46] bg-white dark:bg-[#06070d] pl-9 pr-3 py-2.5 text-sm text-slate-900 dark:text-[#e9ebf7] placeholder:text-slate-400 dark:placeholder:text-[#8a90ab] focus:border-sky-600 dark:focus:border-[#27d3f0] focus:outline-none"
             />
           </div>
 
@@ -250,7 +250,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
             type="button"
             onClick={() => runInlineAiSearch()}
             disabled={aiState.loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-gradient-to-r from-[#8b6cff] to-[#5b8cff] px-4 py-2.5 font-['Sora',sans-serif] text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer whitespace-nowrap"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#5b8cff] px-4 py-2.5 font-['Sora',sans-serif] text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer whitespace-nowrap"
           >
             {aiState.loading ? (
               <>
@@ -268,7 +268,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
           {emptyPromptNotice && (
             <p
               role="alert"
-              className="text-xs text-[#27d3f0] leading-relaxed px-0.5"
+              className="text-xs text-sky-700 dark:text-[#27d3f0] leading-relaxed px-0.5"
             >
               {emptyPromptNotice}
             </p>
@@ -285,7 +285,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               onChange={(e) =>
                 onCategoryChange(e.target.value as ITCategory | 'All')
               }
-              className="min-w-0 flex-1 rounded-lg border border-[#202740] bg-[#080a12] px-2.5 py-1.5 text-xs text-slate-300 focus:border-[#8b6cff] focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-[#202740] bg-white dark:bg-[#080a12] px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:border-indigo-500 dark:focus:border-[#8b6cff] focus:outline-none"
             >
               <option value="All">All 25 Categories ({ALL_ISSUES.length})</option>
               {ALL_CATEGORIES.map((cat) => (
@@ -304,7 +304,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                   setEmptyPromptNotice(null);
                 }}
                 aria-label="Clear sidebar search and category filter"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#242c46] bg-[#151827] px-2.5 py-1.5 text-xs font-medium text-[#27d3f0] hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-[#242c46] bg-white dark:bg-[#151827] px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:text-[#27d3f0] hover:border-sky-600 dark:hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Reset</span>
@@ -315,9 +315,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
 
         {/* Categorized Scrollable Issue List */}
         <div className="max-h-[40vh] lg:max-h-[650px] flex-1 overflow-y-auto px-2.5 py-2 pb-5">
-          <div className="px-2.5 py-1.5 text-[11px] text-[#8a90ab] flex items-center justify-between">
+          <div className="px-2.5 py-1.5 text-[11px] text-slate-500 dark:text-[#8a90ab] flex items-center justify-between">
             <span>
-              <strong className="text-slate-200 tabular-nums">
+              <strong className="text-slate-900 dark:text-slate-200 tabular-nums">
                 {filteredIssues.length}
               </strong>{' '}
               matching issues
@@ -328,9 +328,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
           {groupedIssues.length > 0 ? (
             groupedIssues.map((group) => (
               <div key={group.category} className="mb-2">
-                <h3 className="px-2.5 pt-3 pb-1.5 font-['Sora',sans-serif] text-xs font-semibold text-[#8a90ab]">
+                <h3 className="px-2.5 pt-3 pb-1.5 font-['Sora',sans-serif] text-xs font-semibold text-slate-500 dark:text-[#8a90ab]">
                   {group.category}{' '}
-                  <span className="font-normal text-slate-500 tabular-nums">
+                  <span className="font-normal text-slate-400 dark:text-slate-500 tabular-nums">
                     ({group.issues.length})
                   </span>
                 </h3>
@@ -346,13 +346,13 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                         aria-current={isSelected ? 'true' : undefined}
                         className={`block w-full rounded-[10px] border px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
                           isSelected
-                            ? 'border-[#27d3f0]/60 bg-[#151827] font-medium text-white shadow-sm'
-                            : 'border-transparent text-slate-300 hover:bg-[#151827]/75 hover:text-white'
+                            ? 'border-sky-600/60 dark:border-[#27d3f0]/60 bg-white dark:bg-[#151827] font-medium text-slate-900 dark:text-white shadow-sm'
+                            : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-[#151827]/75 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         <span className="block leading-snug">{issue.title}</span>
                         {issue.errorCode && (
-                          <span className="mt-0.5 block font-mono text-[11px] text-[#27d3f0]/85">
+                          <span className="mt-0.5 block font-mono text-[11px] text-sky-700 dark:text-[#27d3f0]/85">
                             {issue.errorCode}
                           </span>
                         )}
@@ -364,7 +364,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
             ))
           ) : (
             <div className="px-3 py-8 text-center space-y-3">
-              <p className="font-['Sora',sans-serif] text-xs font-semibold text-[#8a90ab]">
+              <p className="font-['Sora',sans-serif] text-xs font-semibold text-slate-600 dark:text-[#8a90ab]">
                 No offline runbook matched &ldquo;{query.trim()}&rdquo;.
               </p>
               <button
@@ -383,7 +383,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
       {/* RIGHT WORKSPACE: Interactive Three.js Stage + Step-by-Step Solution */}
       <section
         aria-label="Selected Issue Solution Workspace"
-        className="flex flex-col min-w-0 bg-[#06070d]"
+        className="flex flex-col min-w-0 bg-white dark:bg-[#06070d]"
       >
         <ThreeDiagnosticStage
           presetId={stagePreset.id}
@@ -397,10 +397,10 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
           {aiState.active ? (
             /* INLINE AI SOLUTION VIEW */
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#181f35] pb-4">
-                <p className="text-xs sm:text-sm text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#181f35] pb-4">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                   Generated live by{' '}
-                  <strong className="text-white">IT SUPPORT AI</strong> for your
+                  <strong className="text-slate-900 dark:text-white">IT SUPPORT AI</strong> for your
                   custom query.
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -409,13 +409,13 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                     onClick={() =>
                       setAiState((prev) => ({ ...prev, active: false }))
                     }
-                    className="rounded-lg border border-[#242c46] bg-[#0e1019] px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-[#27d3f0] hover:text-white cursor-pointer whitespace-nowrap"
+                    className="rounded-lg border border-slate-300 dark:border-[#242c46] bg-white dark:bg-[#0e1019] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-sky-600 dark:hover:border-[#27d3f0] hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap"
                   >
                     ← Back to Issue List
                   </button>
                   <Link
                     to={`/ai-assistant?q=${encodeURIComponent(aiState.prompt)}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#8b6cff]/50 bg-[#15122b] px-3 py-1.5 text-xs font-semibold text-[#27d3f0] hover:border-[#27d3f0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 dark:border-[#8b6cff]/50 bg-indigo-50 dark:bg-[#15122b] px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:border-sky-600 dark:hover:border-[#27d3f0] whitespace-nowrap"
                   >
                     <span>Open Multi-Turn AI Tutor</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -424,8 +424,8 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               </div>
 
               {aiState.loading ? (
-                <div className="rounded-[14px] border border-[#8b6cff]/50 bg-[#0e1019] p-6 flex items-center gap-3.5 text-sm text-slate-200">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#27d3f0] shrink-0" />
+                <div className="rounded-[14px] border border-indigo-200 dark:border-[#8b6cff]/50 bg-slate-50 dark:bg-[#0e1019] p-6 flex items-center gap-3.5 text-sm text-slate-800 dark:text-slate-200">
+                  <Loader2 className="h-5 w-5 animate-spin text-sky-600 dark:text-[#27d3f0] shrink-0" />
                   <span>
                     Searching for a verified step-by-step IT solution for &ldquo;
                     {aiState.prompt}&rdquo;…
@@ -433,40 +433,40 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                 </div>
               ) : aiState.error ? (
                 <div className="space-y-4">
-                  <div className="rounded-[14px] border border-amber-500/40 bg-[#14111a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-2.5 text-sm text-amber-100">
-                      <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="rounded-[14px] border border-amber-500/40 bg-amber-50 dark:bg-[#14111a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-2.5 text-sm text-amber-900 dark:text-amber-100">
+                      <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                       <p className="leading-relaxed">{aiState.error}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => runInlineAiSearch(aiState.prompt)}
-                      className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-[#8b6cff]/60 bg-[#1a1633] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-indigo-300 dark:border-[#8b6cff]/60 bg-white dark:bg-[#1a1633] px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white hover:border-sky-600 dark:hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-[#27d3f0]" />
+                      <RotateCcw className="h-3.5 w-3.5 text-sky-600 dark:text-[#27d3f0]" />
                       <span>Retry Live AI</span>
                     </button>
                   </div>
 
                   {filteredIssues.length > 0 && (
                     <div className="space-y-2.5 pt-1">
-                      <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-white">
+                      <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                         Closest Verified Runbooks for &ldquo;{aiState.prompt}&rdquo;
                       </h3>
                       <div className="space-y-2.5">
                         {filteredIssues.slice(0, 3).map((match) => (
                           <div
                             key={match.id}
-                            className="rounded-[14px] border border-[#1f263e] bg-[#0e1019] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            className="rounded-[14px] border border-slate-200 dark:border-[#1f263e] bg-slate-50 dark:bg-[#0e1019] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                           >
                             <div className="space-y-1">
-                              <p className="text-xs font-medium text-[#27d3f0]">
+                              <p className="text-xs font-medium text-sky-700 dark:text-[#27d3f0]">
                                 {match.category} · {match.difficulty}
                               </p>
-                              <p className="font-['Sora',sans-serif] text-sm font-semibold text-white">
+                              <p className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                                 {match.title}
                               </p>
-                              <p className="text-xs text-slate-400 line-clamp-2">
+                              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
                                 {match.shortDescription}
                               </p>
                             </div>
@@ -486,46 +486,46 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                 </div>
               ) : aiState.diagnostic ? (
                 <div className="space-y-5">
-                  <div className="rounded-[14px] border border-[#8b6cff]/45 bg-[#0e1019] p-4 sm:p-5">
-                    <p className="text-xs font-semibold text-[#27d3f0]">
+                  <div className="rounded-[14px] border border-indigo-200 dark:border-[#8b6cff]/45 bg-indigo-50/50 dark:bg-[#0e1019] p-4 sm:p-5">
+                    <p className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                       Diagnostic Summary
                     </p>
-                    <p className="mt-1.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+                    <p className="mt-1.5 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
                       {aiState.diagnostic.problemSummary}
                     </p>
                   </div>
 
                   {/* Staggered Numbered Steps (.st style) */}
                   <div className="space-y-3">
-                    <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-white">
+                    <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                       Step-by-Step Fix
                     </h3>
                     {aiState.diagnostic.steps.map((step, idx) => (
                       <div
                         key={idx}
-                        className="flex items-start gap-3.5 rounded-[14px] border border-[#1f263e] bg-[#0e1019] p-4"
+                        className="flex items-start gap-3.5 rounded-[14px] border border-slate-200 dark:border-[#1f263e] bg-slate-50 dark:bg-[#0e1019] p-4"
                       >
                         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8b6cff] to-[#27d3f0] font-['Sora',sans-serif] text-[13px] font-bold text-[#06070d] tabular-nums">
                           {idx + 1}
                         </span>
-                        <p className="text-sm text-[#e9ebf7] leading-relaxed pt-0.5">
+                        <p className="text-sm text-slate-800 dark:text-[#e9ebf7] leading-relaxed pt-0.5">
                           {step}
                         </p>
                       </div>
                     ))}
                   </div>
 
-                  {/* Safe CLI Commands */}
+                  {/* Safe CLI Commands (kept dark-backed for terminal readability) */}
                   {aiState.diagnostic.commands.length > 0 && (
                     <div className="space-y-2.5">
-                      <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-white">
+                      <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                         Recommended Safe Commands
                       </h3>
                       <div className="space-y-2.5">
                         {aiState.diagnostic.commands.map((cmd, idx) => (
                           <div
                             key={idx}
-                            className="rounded-xl border border-[#202842] bg-[#0a0c15] p-3.5 space-y-2"
+                            className="rounded-xl border border-slate-800 dark:border-[#202842] bg-slate-900 dark:bg-[#0a0c15] p-3.5 space-y-2"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-mono text-xs text-[#27d3f0]">
@@ -535,7 +535,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                                 type="button"
                                 onClick={() => handleCopyCommand(cmd.command)}
                                 aria-label={`Copy command ${cmd.command}`}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#26304f] bg-[#151827] px-2.5 py-1 text-xs text-slate-200 hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-700 dark:border-[#26304f] bg-slate-800 dark:bg-[#151827] px-2.5 py-1 text-xs text-slate-200 hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 {copiedCmd === cmd.command ? (
                                   <>
@@ -550,7 +550,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                                 )}
                               </button>
                             </div>
-                            <pre className="overflow-x-auto rounded-lg bg-[#06070d] px-3 py-2 font-mono text-xs sm:text-sm text-emerald-300">
+                            <pre className="overflow-x-auto rounded-lg bg-slate-950 dark:bg-[#06070d] px-3 py-2 font-mono text-xs sm:text-sm text-emerald-300">
                               <code>{cmd.command}</code>
                             </pre>
                             {cmd.safetyWarning && (
@@ -567,7 +567,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                   {/* Follow-up Quick Prompts */}
                   {aiState.diagnostic.followUpQuestions.length > 0 && (
                     <div className="pt-2 space-y-2">
-                      <p className="text-xs font-medium text-slate-400">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                         Follow-up checks:
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -576,7 +576,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                             key={fq}
                             type="button"
                             onClick={() => runInlineAiSearch(fq)}
-                            className="rounded-lg border border-[#252e4c] bg-[#0e1019] px-3 py-1.5 text-xs text-slate-200 hover:border-[#27d3f0] hover:text-white transition-colors cursor-pointer text-left"
+                            className="rounded-lg border border-slate-300 dark:border-[#252e4c] bg-white dark:bg-[#0e1019] px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:border-sky-600 dark:hover:border-[#27d3f0] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left"
                           >
                             {fq}
                           </button>
@@ -586,7 +586,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                   )}
                 </div>
               ) : (
-                <pre className="whitespace-pre-wrap rounded-[14px] border border-[#8b6cff] bg-[#0e1019] p-4 font-sans text-sm text-[#e9ebf7] leading-relaxed">
+                <pre className="whitespace-pre-wrap rounded-[14px] border border-indigo-300 dark:border-[#8b6cff] bg-slate-50 dark:bg-[#0e1019] p-4 font-sans text-sm text-slate-800 dark:text-[#e9ebf7] leading-relaxed">
                   {aiState.answerText}
                 </pre>
               )}
@@ -594,8 +594,8 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
           ) : (
             /* SELECTED KNOWLEDGE BASE ISSUE SOLUTION VIEW */
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#181f35] pb-4">
-                <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#181f35] pb-4">
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                   {activeIssue.shortDescription}
                 </p>
                 <Link
@@ -610,11 +610,11 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               {/* Numbered Step-by-Step Solution Cards (matching .st in reference) */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-white">
+                  <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                     Step-by-Step Solution ({activeIssue.solutionSteps.length}{' '}
                     Steps)
                   </h3>
-                  <span className="text-xs text-[#8a90ab] tabular-nums">
+                  <span className="text-xs text-slate-500 dark:text-[#8a90ab] tabular-nums">
                     ID: {activeIssue.id}
                   </span>
                 </div>
@@ -622,29 +622,29 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                 {activeIssue.solutionSteps.map((step, index) => (
                   <div
                     key={`${activeIssue.id}-step-${index}`}
-                    className="flex items-start gap-3.5 rounded-[14px] border border-[#1f263e] bg-[#0e1019] p-4 transition-colors hover:border-[#2c3659]"
+                    className="flex items-start gap-3.5 rounded-[14px] border border-slate-200 dark:border-[#1f263e] bg-slate-50 dark:bg-[#0e1019] p-4 transition-colors hover:border-slate-300 dark:hover:border-[#2c3659]"
                   >
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8b6cff] to-[#27d3f0] font-['Sora',sans-serif] text-[13px] font-bold text-[#06070d] tabular-nums">
                       {index + 1}
                     </span>
-                    <p className="text-sm sm:text-[15px] text-[#e9ebf7] leading-relaxed pt-0.5">
+                    <p className="text-sm sm:text-[15px] text-slate-800 dark:text-[#e9ebf7] leading-relaxed pt-0.5">
                       {step}
                     </p>
                   </div>
                 ))}
               </div>
 
-              {/* Copy-Ready CLI Commands */}
+              {/* Copy-Ready CLI Commands (kept dark-backed for terminal readability) */}
               {activeIssue.commands.length > 0 && (
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-                      <Terminal className="h-4 w-4 text-[#27d3f0]" />
+                    <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Terminal className="h-4 w-4 text-sky-600 dark:text-[#27d3f0]" />
                       <span>Diagnostic &amp; Fix Commands</span>
                     </h3>
                     <Link
                       to="/commands"
-                      className="text-xs font-medium text-[#27d3f0] hover:underline whitespace-nowrap"
+                      className="text-xs font-medium text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap"
                     >
                       Practice in CLI Terminal →
                     </Link>
@@ -654,10 +654,10 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                     {activeIssue.commands.map((cmd, idx) => (
                       <div
                         key={`${activeIssue.id}-cmd-${idx}`}
-                        className="rounded-xl border border-[#1f263e] bg-[#0b0e18] p-3.5 space-y-2"
+                        className="rounded-xl border border-slate-800 dark:border-[#1f263e] bg-slate-900 dark:bg-[#0b0e18] p-3.5 space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-slate-300 dark:text-slate-400">
                             <strong className="font-mono text-[#27d3f0]">
                               {cmd.shell}
                             </strong>
@@ -667,7 +667,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                             type="button"
                             onClick={() => handleCopyCommand(cmd.command)}
                             aria-label={`Copy command ${cmd.command}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#26304f] bg-[#151827] px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-700 dark:border-[#26304f] bg-slate-800 dark:bg-[#151827] px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-[#27d3f0] cursor-pointer whitespace-nowrap shrink-0"
                           >
                             {copiedCmd === cmd.command ? (
                               <>
@@ -682,7 +682,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                             )}
                           </button>
                         </div>
-                        <pre className="overflow-x-auto rounded-lg bg-[#06070d] px-3 py-2 font-mono text-xs sm:text-sm text-emerald-300">
+                        <pre className="overflow-x-auto rounded-lg bg-slate-950 dark:bg-[#06070d] px-3 py-2 font-mono text-xs sm:text-sm text-emerald-300">
                           <code>{cmd.command}</code>
                         </pre>
                       </div>
@@ -693,10 +693,10 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
 
               {/* Safety Warning (clean all-around border, no thick left bar) */}
               {activeIssue.safetyWarning && (
-                <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 p-4 flex items-start gap-3">
-                  <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-                  <p className="text-xs sm:text-sm text-amber-200 leading-relaxed">
-                    <strong className="font-semibold text-amber-300">
+                <div className="rounded-xl border border-amber-500/35 bg-amber-50 dark:bg-amber-950/20 p-4 flex items-start gap-3">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <strong className="font-semibold text-amber-800 dark:text-amber-300">
                       Safety Caution:{' '}
                     </strong>
                     {activeIssue.safetyWarning}
@@ -706,11 +706,11 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
 
               {/* Symptoms, Root Causes & Expected Verification */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 pt-1">
-                <div className="rounded-xl border border-[#1c233a] bg-[#0e1019] p-4 space-y-2">
-                  <h4 className="font-['Sora',sans-serif] text-xs font-semibold text-[#27d3f0]">
+                <div className="rounded-xl border border-slate-200 dark:border-[#1c233a] bg-slate-50 dark:bg-[#0e1019] p-4 space-y-2">
+                  <h4 className="font-['Sora',sans-serif] text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                     Common Symptoms
                   </h4>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-300">
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     {activeIssue.symptoms.map((sym, i) => (
                       <li key={i} className="leading-relaxed">
                         • {sym}
@@ -719,11 +719,11 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                   </ul>
                 </div>
 
-                <div className="rounded-xl border border-[#1c233a] bg-[#0e1019] p-4 space-y-2">
-                  <h4 className="font-['Sora',sans-serif] text-xs font-semibold text-[#8b6cff]">
+                <div className="rounded-xl border border-slate-200 dark:border-[#1c233a] bg-slate-50 dark:bg-[#0e1019] p-4 space-y-2">
+                  <h4 className="font-['Sora',sans-serif] text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                     Likely Root Causes
                   </h4>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-300">
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     {activeIssue.possibleCauses.map((cause, i) => (
                       <li key={i} className="leading-relaxed">
                         • {cause}
@@ -733,10 +733,10 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#1c2a38] bg-[#0a121b] p-4 flex items-start gap-2.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  <strong className="text-emerald-300">Expected Result: </strong>
+              <div className="rounded-xl border border-emerald-200 dark:border-[#1c2a38] bg-emerald-50/70 dark:bg-[#0a121b] p-4 flex items-start gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                  <strong className="text-emerald-700 dark:text-emerald-300">Expected Result: </strong>
                   {activeIssue.expectedResult}
                 </p>
               </div>

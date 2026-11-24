@@ -44,8 +44,8 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       aria-label={copied ? 'Copied command to clipboard' : `${label}: ${text.slice(0, 40)}`}
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
         copied
-          ? 'border-[#27d3f0]/50 bg-[#27d3f0]/12 text-[#27d3f0]'
-          : 'border-[#232b45] bg-[#14192b] text-slate-300 hover:border-[#8b6cff]/60 hover:text-white'
+          ? 'border-sky-500/50 bg-sky-50 text-sky-700 dark:border-[#27d3f0]/50 dark:bg-[#27d3f0]/12 dark:text-[#27d3f0]'
+          : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-500 hover:text-slate-950 dark:border-[#232b45] dark:bg-[#14192b] dark:text-slate-300 dark:hover:border-[#8b6cff]/60 dark:hover:text-white'
       } ${className}`}
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

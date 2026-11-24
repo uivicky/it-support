@@ -15,8 +15,9 @@ import {
 import { VISUAL_LEARNING_LABS, VisualLabSimulation } from '../data/learningLabData';
 import { CopyButton } from '../components/CopyButton';
 import { AnimatedPacketPipeline } from '../components/TechVisuals';
+import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-import { usePageSEO } from '../utils/seo';
+import { buildCourseSchema, CANONICAL_SITE_ORIGIN, usePageSEO } from '../utils/seo';
 
 export const LearningLabPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,10 +38,29 @@ export const LearningLabPage: React.FC = () => {
     VISUAL_LEARNING_LABS.find((l) => l.id === selectedLabId) || VISUAL_LEARNING_LABS[0];
   const currentStage = lab.stages[stageIdx] || lab.stages[0];
 
+  const breadcrumbs = [
+    { name: 'Home', item: '/' },
+    { name: 'Visual IT Lab', item: '/learning-lab' },
+    { name: lab.shortTitle, item: `/learning-lab?lab=${lab.id}` },
+  ];
+
   usePageSEO({
     title: `${lab.title} — Visual IT Learning Lab | IT SUPPORT`,
     description: `${lab.subtitle} Play, pause, step forward, and simulate real network & system failures visually.`,
     canonicalPath: '/learning-lab',
+    breadcrumbs,
+    jsonLd: buildCourseSchema({
+      name: 'Visual IT Learning Lab — 8 Interactive Packet & System Simulations',
+      description:
+        'Hands-on visual simulations of packet routing, DNS resolution, DHCP DORA, UEFI bootloaders, Active Directory Kerberos authentication, and VPN tunnels.',
+      url: `${CANONICAL_SITE_ORIGIN}/learning-lab`,
+      courseCode: 'IT-LAB-08',
+      educationalLevel: 'Beginner to Intermediate',
+      modules: VISUAL_LEARNING_LABS.map((l) => ({
+        name: l.title,
+        description: l.subtitle,
+      })),
+    }),
   });
 
   useEffect(() => {
@@ -95,22 +115,24 @@ export const LearningLabPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <BreadcrumbNav items={breadcrumbs} className="mb-4" />
+
       {/* Header */}
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#181e31] pb-6">
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 dark:border-[#181e31] pb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#27d3f0]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
             EXPLORE HOW TECHNOLOGY WORKS · 8 INTERACTIVE PACKET &amp; SYSTEM SIMULATIONS
           </p>
-          <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-white">
+          <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
             Visual IT Learning Lab
           </h1>
-          <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-400">
+          <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
             Watch live data packets travel step-by-step across routers, DNS, DHCP, UEFI bootloaders, Active Directory, VPN tunnels, and mail servers—and inject faults to see how engineers diagnose breaks.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300">
-          <span className="font-mono text-[#27d3f0] font-semibold tabular-nums">
+        <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <span className="font-mono text-sky-700 dark:text-[#27d3f0] font-semibold tabular-nums">
             {progress.exploredLabIds.length} / {VISUAL_LEARNING_LABS.length} Labs Explored
           </span>
           <span>·</span>
@@ -120,8 +142,8 @@ export const LearningLabPage: React.FC = () => {
             aria-pressed={showHinglish}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               showHinglish
-                ? 'border-[#27d3f0] bg-[#27d3f0]/15 text-[#27d3f0]'
-                : 'border-[#242d4c] bg-[#0d101b] text-slate-300 hover:border-[#8b6cff]'
+                ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-[#27d3f0] dark:bg-[#27d3f0]/15 dark:text-[#27d3f0]'
+                : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-500 dark:border-[#242d4c] dark:bg-[#0d101b] dark:text-slate-300 dark:hover:border-[#8b6cff]'
             }`}
           >
             <Languages className="h-3.5 w-3.5" />
@@ -148,13 +170,13 @@ export const LearningLabPage: React.FC = () => {
               onClick={() => handleSelectLab(item.id)}
               className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer flex flex-col justify-between ${
                 active
-                  ? 'border-[#8b6cff] bg-[#8b6cff]/20 text-white shadow-[0_0_20px_rgba(139,108,255,0.18)]'
-                  : 'border-[#1d2338] bg-[#0d101b] text-slate-300 hover:border-[#27d3f0]/50 hover:text-white'
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-950 dark:border-[#8b6cff] dark:bg-[#8b6cff]/20 dark:text-white shadow-xs dark:shadow-[0_0_20px_rgba(139,108,255,0.18)]'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-sky-500 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-300 dark:hover:border-[#27d3f0]/50 dark:hover:text-white'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400">
+              <div className="flex items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400">
                 <span className="truncate">{item.category}</span>
-                {explored && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />}
+                {explored && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
               </div>
               <span className="mt-1 font-['Sora',sans-serif] text-xs font-semibold leading-snug">
                 {item.shortTitle}
@@ -164,15 +186,15 @@ export const LearningLabPage: React.FC = () => {
         })}
       </div>
 
-      {/* Main Two-Zone Simulation Stage */}
-      <div className="mt-7 rounded-2xl border border-[#222b49] bg-[#0a0d18] overflow-hidden">
+      {/* Main Two-Zone Simulation Stage (Intentional dark packet-simulator instrument stage) */}
+      <div className="mt-7 rounded-2xl border border-slate-300 dark:border-[#222b49] bg-[#0a0d18] overflow-hidden shadow-sm dark:shadow-none">
         {/* Top Control Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#19213a] bg-[#0f1324] px-5 py-4">
           <div>
             <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-white">
               {lab.title}
             </h2>
-            <p className="mt-0.5 text-xs sm:text-sm text-slate-400">{lab.subtitle}</p>
+            <p className="mt-0.5 text-xs sm:text-sm text-slate-300">{lab.subtitle}</p>
           </div>
 
           {/* Playback Controls: Play / Pause / Step Forward / Restart */}
@@ -315,7 +337,7 @@ export const LearningLabPage: React.FC = () => {
                             : 'text-[#27d3f0]'
                           : isPassed
                           ? 'text-[#8b6cff]'
-                          : 'text-slate-500'
+                          : 'text-slate-400'
                       }`}
                     >
                       HOP 0{st.stepNumber}
@@ -402,7 +424,7 @@ export const LearningLabPage: React.FC = () => {
 
         {/* Footer Action Strip */}
         <div className="border-t border-[#182038] bg-[#0b0e1a] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-          <span className="text-slate-400">
+          <span className="text-slate-300">
             Ready to test what you observed in a real broken helpdesk ticket?
           </span>
           <div className="flex items-center gap-3">

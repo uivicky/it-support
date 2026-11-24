@@ -4,10 +4,15 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Bookmark,
+  BookmarkCheck,
   BookOpen,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
   Clock,
+  Compass,
+  ExternalLink,
   GraduationCap,
   HelpCircle,
   ShieldCheck,
@@ -24,15 +29,31 @@ import { getRelatedIssues } from '../utils/searchEngine';
 import { CopyButton } from '../components/CopyButton';
 import { IssueCard } from '../components/IssueCard';
 import { IssueCategorySchematic } from '../components/TechVisuals';
-import { usePageSEO } from '../utils/seo';
+import { BreadcrumbNav } from '../components/BreadcrumbNav';
+import { ShareBar } from '../components/ShareBar';
+import { NewsletterForm } from '../components/NewsletterForm';
+import { AutoLinkedText } from '../components/AutoLinkedText';
+import { RelatedVideosSection } from '../components/RelatedVideosSection';
+import { useLearningProgress } from '../hooks/useLearningProgress';
+import {
+  buildFaqSchema,
+  buildHowToSchema,
+  CANONICAL_SITE_ORIGIN,
+  usePageSEO,
+} from '../utils/seo';
+import {
+  calculateIssueReadingTime,
+  extractAutoInternalLinks,
+  getRelatedTroubleshootingVideos,
+} from '../utils/articleEnhancements';
 import { enrichRunbookSEO } from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
-import { ExternalLink } from 'lucide-react';
 
 function getBeginnerContextForCategory(category: string): {
   analogy: string;
   quizModeId: string;
   lessonKeywords: string[];
+  guideRoute: { label: string; to: string };
 } {
   const lower = category.toLowerCase();
   if (lower.includes('dns') || lower.includes('dhcp')) {
@@ -41,6 +62,7 @@ function getBeginnerContextForCategory(category: string): {
         'Think of DHCP as the hotel front desk handing your computer a room number (IP address), and DNS as the phonebook translating website names into IP numbers. When either breaks, WiFi looks connected while websites refuse to open.',
       quizModeId: 'networking',
       lessonKeywords: ['dns', 'dhcp', 'ip'],
+      guideRoute: { label: 'Networking & DNS Guide', to: '/networking-solutions' },
     };
   }
   if (lower.includes('network') || lower.includes('wifi') || lower.includes('vpn')) {
@@ -49,6 +71,7 @@ function getBeginnerContextForCategory(category: string): {
         'Picture network data like delivery vans driving from your laptop through your router door (Default Gateway) onto internet highways. We test local lanes first, then external highways, so we pinpoint the exact roadblock.',
       quizModeId: 'networking',
       lessonKeywords: ['wifi', 'router', 'network', 'vpn'],
+      guideRoute: { label: 'Networking Solutions Guide', to: '/networking-solutions' },
     };
   }
   if (lower.includes('active directory') || lower.includes('group policy') || lower.includes('login')) {
@@ -57,6 +80,34 @@ function getBeginnerContextForCategory(category: string): {
         'Active Directory is your company’s central security reception desk (Domain Controller). If an employee’s ID badge (password/Kerberos ticket) or office rulebook (Group Policy) gets out of sync, we refresh and unlock it centrally.',
       quizModeId: 'active-directory',
       lessonKeywords: ['active directory', 'windows', 'server'],
+      guideRoute: { label: 'Active Directory Guide', to: '/active-directory-guide' },
+    };
+  }
+  if (lower.includes('microsoft 365') || lower.includes('outlook') || lower.includes('email')) {
+    return {
+      analogy:
+        'Cloud email relies on healthy identity tokens, DNS MX/Autodiscover records, and a clean local Outlook profile cache. Checking each link in order fixes stubborn login loops fast.',
+      quizModeId: 'windows',
+      lessonKeywords: ['email', 'cloud', 'internet'],
+      guideRoute: { label: 'Microsoft 365 Guide', to: '/microsoft-365-guide' },
+    };
+  }
+  if (lower.includes('linux')) {
+    return {
+      analogy:
+        'Linux systems run cleanly via modular systemd services, explicit file permissions, and mounted filesystems. Checking journalctl logs and disk usage reveals almost any service outage immediately.',
+      quizModeId: 'scenario',
+      lessonKeywords: ['operating system', 'server'],
+      guideRoute: { label: 'Linux Troubleshooting Guide', to: '/linux-troubleshooting' },
+    };
+  }
+  if (lower.includes('azure') || lower.includes('cloud')) {
+    return {
+      analogy:
+        'Cloud resources obey virtual network boundaries (VNets, NSGs, Private Endpoints) and role-based identity rules. Inspecting effective security rules and routes finds blocked traffic cleanly.',
+      quizModeId: 'scenario',
+      lessonKeywords: ['cloud', 'server', 'network'],
+      guideRoute: { label: 'Azure & Cloud Guide', to: '/azure-cloud-guide' },
     };
   }
   if (lower.includes('hardware') || lower.includes('printer') || lower.includes('storage')) {
@@ -65,6 +116,7 @@ function getBeginnerContextForCategory(category: string): {
         'Hardware components (CPU, RAM, SSD, and printers) need clean power, cool airflow, free disk breathing room, and healthy driver translators so Windows can talk to the physical device.',
       quizModeId: 'hardware',
       lessonKeywords: ['ram', 'ssd', 'cpu', 'hardware'],
+      guideRoute: { label: 'Windows & Hardware Guide', to: '/windows-troubleshooting' },
     };
   }
   if (lower.includes('security') || lower.includes('antivirus') || lower.includes('firewall')) {
@@ -73,6 +125,7 @@ function getBeginnerContextForCategory(category: string): {
         'Firewalls and endpoint security act like smart security guards checking every door (port) and package. Our goal is to block threats while keeping legitimate work apps flowing safely.',
       quizModeId: 'scenario',
       lessonKeywords: ['cybersecurity', 'firewall', 'vpn'],
+      guideRoute: { label: 'Networking & Security Guide', to: '/networking-solutions' },
     };
   }
   return {
@@ -80,6 +133,7 @@ function getBeginnerContextForCategory(category: string): {
       'Even complex computer glitches follow cause-and-effect! Instead of guessing or reinstalling everything, we verify what symptoms match, check system health safely, and apply one targeted fix at a time.',
     quizModeId: 'windows',
     lessonKeywords: ['windows', 'operating system', 'computer'],
+    guideRoute: { label: 'Windows Troubleshooting Guide', to: '/windows-troubleshooting' },
   };
 }
 
@@ -88,6 +142,8 @@ export const IssueDetailPage: React.FC = () => {
   const [explanationMode, setExplanationMode] = useState<'beginner' | 'engineer'>('beginner');
   const [checkedSymptoms, setCheckedSymptoms] = useState<number[]>([]);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const { progress, bookmarkedIds, markIssueRead, toggleBookmark } = useLearningProgress();
 
   const issue = useMemo(
     () =>
@@ -100,12 +156,24 @@ export const IssueDetailPage: React.FC = () => {
   useEffect(() => {
     setCheckedSymptoms([]);
     setCompletedSteps([]);
+    setOpenFaqIdx(0);
   }, [issue?.id]);
 
   const relatedIssues = useMemo(
     () => (issue ? getRelatedIssues(ALL_ISSUES, issue, 4) : []),
     [issue]
   );
+
+  // Sequential Previous / Next articles in the same category for deep internal linking
+  const { prevInCategory, nextInCategory } = useMemo(() => {
+    if (!issue) return { prevInCategory: null, nextInCategory: null };
+    const sameCat = ALL_ISSUES.filter((i) => i.category === issue.category);
+    const idx = sameCat.findIndex((i) => i.id === issue.id);
+    return {
+      prevInCategory: idx > 0 ? sameCat[idx - 1] : null,
+      nextInCategory: idx >= 0 && idx < sameCat.length - 1 ? sameCat[idx + 1] : null,
+    };
+  }, [issue]);
 
   const beginnerContext = useMemo(
     () => getBeginnerContextForCategory(issue?.category || ''),
@@ -135,20 +203,36 @@ export const IssueDetailPage: React.FC = () => {
     [issue]
   );
 
+  const readingTime = useMemo(
+    () => (issue ? calculateIssueReadingTime(issue) : null),
+    [issue]
+  );
+
+  const autoInternalLinks = useMemo(
+    () => (issue ? extractAutoInternalLinks(issue) : []),
+    [issue]
+  );
+
+  const relatedVideos = useMemo(
+    () => (issue ? getRelatedTroubleshootingVideos(issue) : []),
+    [issue]
+  );
+
   const jsonLdPayload = useMemo(() => {
-    if (!issue || !enrichedSEO) return undefined;
-    const origin = 'https://it-support-engg.vercel.app';
-    const canonicalUrl = `${origin}/issues/${issue.slug}`;
+    if (!issue || !enrichedSEO || !readingTime) return undefined;
+    const canonicalUrl = `${CANONICAL_SITE_ORIGIN}/issues/${issue.slug}`;
 
     return [
       {
         '@context': 'https://schema.org',
-        '@type': 'TechArticle',
+        '@type': ['TechArticle', 'Article'],
         headline: enrichedSEO.searchIntentTitle,
         alternativeHeadline: issue.title,
         description: enrichedSEO.metaDescription,
         proficiencyLevel: issue.difficulty,
         articleSection: issue.category,
+        wordCount: readingTime.wordCount,
+        timeRequired: readingTime.isoDuration,
         keywords: issue.keywords.join(', '),
         inLanguage: 'en',
         url: canonicalUrl,
@@ -160,34 +244,46 @@ export const IssueDetailPage: React.FC = () => {
           '@type': 'Person',
           name: DEVELOPER_BRANDING.fullCreditName,
           jobTitle: DEVELOPER_BRANDING.role,
-          url: origin,
+          url: CANONICAL_SITE_ORIGIN,
         },
         publisher: {
           '@type': 'Organization',
           name: 'IT SUPPORT',
-          url: origin,
+          url: CANONICAL_SITE_ORIGIN,
           logo: {
             '@type': 'ImageObject',
-            url: `${origin}/favicon.ico`,
+            url: `${CANONICAL_SITE_ORIGIN}/favicon.ico`,
           },
         },
         datePublished: '2025-01-01T00:00:00Z',
         dateModified: new Date().toISOString().split('T')[0],
       },
-      {
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: enrichedSEO.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.question,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.answer,
-          },
-        })),
-      },
+      buildHowToSchema({
+        name: enrichedSEO.primaryH1,
+        description: enrichedSEO.metaDescription,
+        steps: issue.solutionSteps,
+        estimatedTime: issue.estimatedTime,
+        url: canonicalUrl,
+      }),
+      buildFaqSchema(enrichedSEO.faqs),
     ];
-  }, [issue, enrichedSEO]);
+  }, [issue, enrichedSEO, readingTime]);
+
+  const breadcrumbs = useMemo(
+    () =>
+      issue
+        ? [
+            { name: 'Home', item: '/' },
+            { name: 'IT Issues', item: '/issues' },
+            {
+              name: issue.category,
+              item: `/issues?category=${encodeURIComponent(issue.category)}`,
+            },
+            { name: issue.title, item: `/issues/${issue.slug}` },
+          ]
+        : undefined,
+    [issue]
+  );
 
   usePageSEO({
     title: enrichedSEO ? enrichedSEO.searchIntentTitle : 'Troubleshooting Runbook',
@@ -196,30 +292,23 @@ export const IssueDetailPage: React.FC = () => {
       : 'Browse 325+ verified IT troubleshooting guides on IT SUPPORT.',
     canonicalPath: issue ? `/issues/${issue.slug}` : '/issues',
     ogType: 'article',
-    breadcrumbs: issue
-      ? [
-          { name: 'Home', item: '/' },
-          { name: 'IT Issues', item: '/issues' },
-          { name: issue.category, item: `/issues?category=${encodeURIComponent(issue.category)}` },
-          { name: issue.title, item: `/issues/${issue.slug}` },
-        ]
-      : undefined,
+    breadcrumbs,
     jsonLd: jsonLdPayload,
   });
 
   if (!issue) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-20 text-center">
-        <h1 className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-white">
+        <h1 className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
           Troubleshooting Runbook Not Found
         </h1>
-        <p className="mt-3 text-slate-400">
+        <p className="mt-3 text-slate-600 dark:text-slate-400">
           The requested issue URL could not be found. Search all {ALL_ISSUES.length} runbooks below.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link
             to="/issues"
-            className="rounded-lg bg-gradient-to-r from-[#8b6cff] to-[#27d3f0] px-5 py-2.5 text-sm font-semibold text-[#06070d]"
+            className="rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-5 py-2.5 text-sm font-semibold text-white dark:text-[#06070d]"
           >
             Browse All IT Issues
           </Link>
@@ -228,12 +317,15 @@ export const IssueDetailPage: React.FC = () => {
     );
   }
 
+  const isMarkedSolved = (progress.readIssueIds || []).includes(issue.id);
+  const isBookmarked = bookmarkedIds.includes(issue.id);
+
   const difficultyColor =
     issue.difficulty === 'Beginner'
-      ? 'text-emerald-400'
+      ? 'text-emerald-700 dark:text-emerald-400'
       : issue.difficulty === 'Intermediate'
-      ? 'text-[#27d3f0]'
-      : 'text-[#8b6cff]';
+      ? 'text-sky-700 dark:text-[#27d3f0]'
+      : 'text-indigo-700 dark:text-[#8b6cff]';
 
   const toggleSymptom = (idx: number) => {
     setCheckedSymptoms((prev) =>
@@ -242,9 +334,13 @@ export const IssueDetailPage: React.FC = () => {
   };
 
   const toggleStep = (idx: number) => {
-    setCompletedSteps((prev) =>
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-    );
+    setCompletedSteps((prev) => {
+      const next = prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx];
+      if (next.length === issue.solutionSteps.length && !isMarkedSolved) {
+        markIssueRead(issue.id);
+      }
+      return next;
+    });
   };
 
   const stepProgressPct =
@@ -253,42 +349,32 @@ export const IssueDetailPage: React.FC = () => {
       : 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-        <Link to="/issues" className="inline-flex items-center gap-1 hover:text-white">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          All Issues
-        </Link>
-        <span>/</span>
-        <Link
-          to={`/issues?category=${encodeURIComponent(issue.category)}`}
-          className="hover:text-[#27d3f0]"
-        >
-          {issue.category}
-        </Link>
-        <span>/</span>
-        <span className="text-slate-500 font-mono">{issue.id}</span>
-      </nav>
+    <article className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      {breadcrumbs && <BreadcrumbNav items={breadcrumbs} />}
 
       {/* Header + Explanation Mode Switcher */}
-      <header className="mt-5 border-b border-[#181e31] pb-8 space-y-5">
+      <header className="mt-5 border-b border-slate-200 dark:border-[#181e31] pb-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            <span className="font-semibold text-slate-200">{issue.category}</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+            <Link
+              to={`/issues?category=${encodeURIComponent(issue.category)}`}
+              className="font-semibold text-slate-800 dark:text-slate-200 hover:text-sky-700 dark:hover:text-[#27d3f0]"
+            >
+              {issue.category}
+            </Link>
             <span>·</span>
             <span className={`font-semibold ${difficultyColor}`}>
-              Difficulty: {issue.difficulty}
+              {issue.difficulty}
             </span>
             <span>·</span>
-            <span className="inline-flex items-center gap-1 text-slate-300">
-              <Clock className="h-3.5 w-3.5 text-[#27d3f0]" />
-              Estimated Time: {issue.estimatedTime}
+            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+              <Clock className="h-3.5 w-3.5 text-sky-700 dark:text-[#27d3f0]" />
+              {readingTime ? `${readingTime.label} · Fix: ${issue.estimatedTime}` : `Est. ${issue.estimatedTime}`}
             </span>
             {issue.errorCode && (
               <>
                 <span>·</span>
-                <span className="font-mono font-semibold text-[#27d3f0]">
+                <span className="font-mono font-semibold text-sky-700 dark:text-[#27d3f0]">
                   Error: {issue.errorCode}
                 </span>
               </>
@@ -299,43 +385,87 @@ export const IssueDetailPage: React.FC = () => {
           <div
             role="group"
             aria-label="Explanation mode switcher"
-            className="inline-flex rounded-xl border border-[#242e4e] bg-[#0a0d18] p-1"
+            className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#242e4e] dark:bg-[#0a0d18]"
           >
             <button
               type="button"
               onClick={() => setExplanationMode('beginner')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 explanationMode === 'beginner'
-                  ? 'bg-[#27d3f0] text-[#06070d]'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-sky-600 text-white dark:bg-[#27d3f0] dark:text-[#06070d]'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-              <span>BEGINNER MODE</span>
+              <span>Beginner Mode</span>
             </button>
             <button
               type="button"
               onClick={() => setExplanationMode('engineer')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 explanationMode === 'engineer'
-                  ? 'bg-[#8b6cff] text-[#06070d]'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-indigo-600 text-white dark:bg-[#8b6cff] dark:text-[#06070d]'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <Wrench className="h-3.5 w-3.5 shrink-0" />
-              <span>ENGINEER MODE</span>
+              <span>Engineer Mode</span>
             </button>
           </div>
         </div>
 
         <div>
-          <h1 className="font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-white leading-tight">
+          <h1 className="font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-tight [text-wrap:balance]">
             {enrichedSEO ? enrichedSEO.primaryH1 : issue.title}
           </h1>
 
-          <p className="mt-3 text-base sm:text-lg leading-relaxed text-slate-300">
+          <p className="mt-3 text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300">
             {issue.shortDescription}
           </p>
+        </div>
+
+        {/* Share + Progress Action Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+          <ShareBar
+            title={enrichedSEO ? enrichedSEO.searchIntentTitle : issue.title}
+            canonicalPath={`/issues/${issue.slug}`}
+          />
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleBookmark(issue.id)}
+              aria-pressed={isBookmarked}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                isBookmarked
+                  ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-[#27d3f0]/60 dark:bg-[#27d3f0]/15 dark:text-[#27d3f0]'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-sky-600 dark:border-[#253052] dark:bg-[#0d101b] dark:text-white dark:hover:border-[#27d3f0]'
+              }`}
+            >
+              {isBookmarked ? (
+                <BookmarkCheck className="h-4 w-4 shrink-0" />
+              ) : (
+                <Bookmark className="h-4 w-4 shrink-0" />
+              )}
+              <span>{isBookmarked ? 'Bookmarked' : 'Bookmark Guide'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => markIssueRead(issue.id)}
+              disabled={isMarkedSolved}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                isMarkedSolved
+                  ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 cursor-default'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-600 hover:text-emerald-700 dark:border-[#253052] dark:bg-[#0d101b] dark:text-white dark:hover:border-emerald-400 cursor-pointer'
+              }`}
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>
+                {isMarkedSolved ? 'Solved & Saved (+10 XP)' : 'Mark Runbook Solved (+10 XP)'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Illustrated Issue Overview Banner */}
@@ -347,11 +477,11 @@ export const IssueDetailPage: React.FC = () => {
 
         {/* Beginner Plain-English Analogy Card */}
         {explanationMode === 'beginner' && (
-          <div className="rounded-xl border border-[#233256] bg-[#0e1428] p-4 sm:p-5 space-y-1.5">
-            <span className="text-xs font-semibold text-[#27d3f0]">
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 dark:border-[#233256] dark:bg-[#0e1428] p-4 sm:p-5 space-y-1.5">
+            <span className="text-xs font-semibold text-sky-800 dark:text-[#27d3f0]">
               Plain-English Overview &amp; Everyday Analogy
             </span>
-            <p className="text-sm text-slate-200 leading-relaxed">
+            <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
               {beginnerContext.analogy}
             </p>
           </div>
@@ -362,17 +492,17 @@ export const IssueDetailPage: React.FC = () => {
       <div className="mt-8 space-y-8">
         {/* Interactive Checkable Symptoms & Possible Causes */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
+          <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-white flex items-center gap-2">
-                <HelpCircle className="h-4 w-4 text-[#27d3f0]" />
+              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <HelpCircle className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
                 <span>Interactive Symptoms Checklist</span>
               </h2>
-              <span className="font-mono text-xs text-[#27d3f0] tabular-nums">
+              <span className="font-mono text-xs text-sky-700 dark:text-[#27d3f0] tabular-nums">
                 {checkedSymptoms.length}/{issue.symptoms.length} matched
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Click the symptoms you see in your environment to confirm diagnosis:
             </p>
 
@@ -387,14 +517,14 @@ export const IssueDetailPage: React.FC = () => {
                       aria-pressed={isChecked}
                       className={`w-full rounded-lg border px-3 py-2 text-left flex items-start gap-2.5 transition-colors cursor-pointer ${
                         isChecked
-                          ? 'border-[#27d3f0]/50 bg-[#101c30] text-white'
-                          : 'border-[#1a2138] bg-[#080a12] text-slate-300 hover:border-[#2a3558]'
+                          ? 'border-sky-500 bg-sky-50 text-slate-900 dark:border-[#27d3f0]/50 dark:bg-[#101c30] dark:text-white'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 dark:border-[#1a2138] dark:bg-[#080a12] dark:text-slate-300 dark:hover:border-[#2a3558]'
                       }`}
                     >
                       {isChecked ? (
-                        <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#27d3f0]" />
+                        <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-sky-700 dark:text-[#27d3f0]" />
                       ) : (
-                        <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                        <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
                       )}
                       <span>{sym}</span>
                     </button>
@@ -404,48 +534,50 @@ export const IssueDetailPage: React.FC = () => {
             </ul>
           </section>
 
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-            <h2 className="font-['Sora',sans-serif] text-base font-semibold text-white flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-[#8b6cff]" />
+          <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+            <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
               <span>
                 {explanationMode === 'beginner'
                   ? 'Why Does This Problem Happen?'
                   : 'Possible Root Causes'}
               </span>
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {explanationMode === 'beginner'
                 ? 'Most common everyday reasons behind this glitch:'
                 : 'Technical failure vectors ranked by likelihood:'}
             </p>
-            <ul className="mt-3.5 space-y-2.5 text-sm leading-relaxed text-slate-300">
+            <ul className="mt-3.5 space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {issue.possibleCauses.map((cause, idx) => (
                 <li
                   key={idx}
-                  className="rounded-lg border border-[#1a2138] bg-[#080a12] px-3 py-2 flex items-start gap-2.5"
+                  className="rounded-lg border border-slate-200 bg-slate-50 dark:border-[#1a2138] dark:bg-[#080a12] px-3 py-2 flex items-start gap-2.5"
                 >
-                  <span className="font-mono text-xs font-bold text-[#8b6cff] mt-0.5 tabular-nums">
+                  <span className="font-mono text-xs font-bold text-indigo-600 dark:text-[#8b6cff] mt-0.5 tabular-nums">
                     0{idx + 1}
                   </span>
-                  <span>{cause}</span>
+                  <span>
+                    <AutoLinkedText text={cause} maxLinks={2} />
+                  </span>
                 </li>
               ))}
             </ul>
           </section>
         </div>
 
-        {/* Safety Warning Banner (if present) */}
+        {/* Safety Warning Banner */}
         {issue.safetyWarning && (
           <div
             role="alert"
-            className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 flex items-start gap-3.5"
+            className="rounded-xl border border-amber-400/60 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-4 sm:p-5 flex items-start gap-3.5"
           >
-            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
             <div>
-              <h2 className="text-sm font-semibold text-amber-300">
+              <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-300">
                 System Safety Warning
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-amber-100/90">
+              <p className="mt-1 text-sm leading-relaxed text-amber-900/90 dark:text-amber-100/90">
                 {issue.safetyWarning}
               </p>
             </div>
@@ -453,24 +585,24 @@ export const IssueDetailPage: React.FC = () => {
         )}
 
         {/* Interactive Step-by-Step Troubleshooting Tracker */}
-        <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 sm:p-7">
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-white">
+              <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 Interactive Step-by-Step Troubleshooting Tracker
               </h2>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Click each step as you complete it to track your live remediation progress.
               </p>
             </div>
-            <span className="font-mono text-xs font-semibold text-[#27d3f0] tabular-nums">
+            <span className="font-mono text-xs font-semibold text-sky-700 dark:text-[#27d3f0] tabular-nums">
               {completedSteps.length} / {issue.solutionSteps.length} Steps Completed ({stepProgressPct}%)
             </span>
           </div>
 
-          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#161c30]">
+          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#161c30]">
             <div
-              className="h-full bg-gradient-to-r from-[#27d3f0] to-[#8b6cff] transition-all duration-200"
+              className="h-full bg-gradient-to-r from-[#0284c7] to-[#6d4aff] dark:from-[#27d3f0] dark:to-[#8b6cff] transition-all duration-200"
               style={{ width: `${stepProgressPct}%` }}
             />
           </div>
@@ -486,15 +618,15 @@ export const IssueDetailPage: React.FC = () => {
                     aria-pressed={done}
                     className={`w-full rounded-xl border p-4 text-left flex items-start gap-3.5 transition-colors cursor-pointer ${
                       done
-                        ? 'border-emerald-500/45 bg-emerald-500/10'
-                        : 'border-[#1d2540] bg-[#080a12] hover:border-[#8b6cff]/50'
+                        ? 'border-emerald-500/60 bg-emerald-50 dark:border-emerald-500/45 dark:bg-emerald-500/10'
+                        : 'border-slate-200 bg-slate-50 hover:border-indigo-400 dark:border-[#1d2540] dark:bg-[#080a12] dark:hover:border-[#8b6cff]/50'
                     }`}
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold tabular-nums ${
                         done
-                          ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
-                          : 'border-[#2a3454] bg-[#14192b] text-[#27d3f0]'
+                          ? 'border-emerald-600 bg-emerald-100 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'border-slate-300 bg-white text-sky-700 dark:border-[#2a3454] dark:bg-[#14192b] dark:text-[#27d3f0]'
                       }`}
                     >
                       {done ? '✓' : index + 1}
@@ -502,14 +634,16 @@ export const IssueDetailPage: React.FC = () => {
                     <div className="flex-1">
                       <p
                         className={`text-sm sm:text-base leading-relaxed ${
-                          done ? 'text-emerald-100' : 'text-slate-200'
+                          done
+                            ? 'text-emerald-950 dark:text-emerald-100'
+                            : 'text-slate-800 dark:text-slate-200'
                         }`}
                       >
                         {step}
                       </p>
                       {explanationMode === 'beginner' && index === 0 && (
-                        <span className="mt-1.5 block text-xs text-[#27d3f0]">
-                          Beginner Tip: Start here first—this quick check solves a huge share of tickets without changing system settings!
+                        <span className="mt-1.5 block text-xs text-sky-700 dark:text-[#27d3f0]">
+                          Beginner Tip: Start here first—this quick check solves a huge share of tickets without changing system settings.
                         </span>
                       )}
                     </div>
@@ -521,23 +655,23 @@ export const IssueDetailPage: React.FC = () => {
         </section>
 
         {/* CMD / PowerShell / Linux Commands */}
-        <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 sm:p-7">
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-              <Terminal className="h-5 w-5 text-[#8b6cff]" />
+            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Terminal className="h-5 w-5 text-indigo-600 dark:text-[#8b6cff]" />
               <span>Copyable Diagnostic &amp; Fix Commands</span>
             </h2>
             <Link
               to="/commands"
-              className="text-xs font-semibold text-[#27d3f0] hover:underline"
+              className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
             >
               Practice Safely in Simulated Terminal →
             </Link>
           </div>
 
           {explanationMode === 'beginner' && (
-            <p className="mt-2 rounded-lg border border-[#222d4e] bg-[#090d19] px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
-              <strong className="text-[#27d3f0]">How to open the terminal safely:</strong> On Windows, press the <strong>Start</strong> button, type <strong>cmd</strong> or <strong>PowerShell</strong>, right-click it, and choose <strong>Run as administrator</strong> when elevated permissions are noted below.
+            <p className="mt-2 rounded-lg border border-slate-200 bg-slate-50 dark:border-[#222d4e] dark:bg-[#090d19] px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <strong className="text-sky-700 dark:text-[#27d3f0]">How to open the terminal safely:</strong> On Windows, press the <strong>Start</strong> button, type <strong>cmd</strong> or <strong>PowerShell</strong>, right-click it, and choose <strong>Run as administrator</strong> when elevated permissions are noted below.
             </p>
           )}
 
@@ -545,10 +679,10 @@ export const IssueDetailPage: React.FC = () => {
             {issue.commands.map((cmd, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-[#1e2640] bg-[#070911] overflow-hidden"
+                className="rounded-lg border border-slate-200 bg-slate-900 dark:border-[#1e2640] dark:bg-[#070911] overflow-hidden"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[#181f35] bg-[#0b0e1a] px-4 py-2">
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-800 dark:border-[#181f35] bg-slate-800 dark:bg-[#0b0e1a] px-4 py-2">
+                  <div className="flex items-center gap-2 text-xs text-slate-300">
                     <span className="font-mono font-semibold text-[#27d3f0]">
                       {cmd.shell}
                     </span>
@@ -571,28 +705,30 @@ export const IssueDetailPage: React.FC = () => {
 
         {/* Expected Result & Prevention Tips */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-            <h2 className="font-['Sora',sans-serif] text-base font-semibold text-white flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+            <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <span>Expected Result</span>
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            <p className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {issue.expectedResult}
             </p>
           </section>
 
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-            <h2 className="font-['Sora',sans-serif] text-base font-semibold text-white flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#27d3f0]" />
+          <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+            <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
               <span>Prevention Tips</span>
             </h2>
-            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {issue.preventionTips.map((tip, idx) => (
                 <li key={idx} className="flex items-start gap-2.5">
-                  <span className="font-mono text-xs font-bold text-emerald-400 mt-0.5">
+                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                     •
                   </span>
-                  <span>{tip}</span>
+                  <span>
+                    <AutoLinkedText text={tip} maxLinks={1} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -602,15 +738,15 @@ export const IssueDetailPage: React.FC = () => {
         {/* Verification Procedure & Advanced Diagnostics */}
         {enrichedSEO && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-white flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#27d3f0]" />
+            <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
                 <span>Verification &amp; Remediation Validation</span>
               </h2>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 {enrichedSEO.verificationProcedure.map((vStep, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
-                    <span className="font-mono text-xs font-bold text-[#27d3f0] mt-0.5 tabular-nums">
+                    <span className="font-mono text-xs font-bold text-sky-700 dark:text-[#27d3f0] mt-0.5 tabular-nums">
                       {idx + 1}.
                     </span>
                     <span>{vStep}</span>
@@ -619,15 +755,15 @@ export const IssueDetailPage: React.FC = () => {
               </ul>
             </section>
 
-            <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6">
-              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-white flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-[#8b6cff]" />
+            <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <Terminal className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
                 <span>Advanced Enterprise Isolation</span>
               </h2>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 {enrichedSEO.advancedDiagnostics.map((diag, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
-                    <span className="font-mono text-xs font-bold text-[#8b6cff] mt-0.5">
+                    <span className="font-mono text-xs font-bold text-indigo-600 dark:text-[#8b6cff] mt-0.5">
                       •
                     </span>
                     <span>{diag}</span>
@@ -638,25 +774,94 @@ export const IssueDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* Frequently Asked Questions (Structured FAQ) */}
+        {/* Frequently Asked Questions (Interactive Accordion + Schema) */}
         {enrichedSEO && enrichedSEO.faqs.length > 0 && (
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 sm:p-7 space-y-4">
+          <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 sm:p-7 space-y-4">
             <div className="flex items-center gap-2">
-              <HelpCircle className="h-5 w-5 text-[#27d3f0]" />
-              <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-white">
+              <HelpCircle className="h-5 w-5 text-sky-700 dark:text-[#27d3f0]" />
+              <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 Frequently Asked Questions — {issue.title}
               </h2>
             </div>
-            <div className="space-y-4 pt-2">
-              {enrichedSEO.faqs.map((faq, idx) => (
-                <div key={idx} className="rounded-lg border border-[#1f2742] bg-[#080a13] p-4 space-y-2">
-                  <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-[#e9ebf7]">
-                    {faq.question}
-                  </h3>
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    {faq.answer}
-                  </p>
-                </div>
+            <div className="space-y-2.5 pt-1">
+              {enrichedSEO.faqs.map((faq, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-lg border border-slate-200 bg-slate-50 dark:border-[#1f2742] dark:bg-[#080a13] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 cursor-pointer"
+                    >
+                      <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-[#e9ebf7]">
+                        {faq.question}
+                      </h3>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-sky-700 dark:text-[#27d3f0]' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-slate-200 dark:border-[#192038] px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Related Troubleshooting Video Walkthroughs */}
+        <RelatedVideosSection
+          videos={relatedVideos}
+          heading={`Related Troubleshooting Videos — ${issue.category}`}
+          subheading="Inspect timestamped video walkthrough chapters or open matching step-by-step tutorials."
+        />
+
+        {/* Automatic Internal Linking: Matched Career Roadmaps, Guides & Interactive Tools */}
+        {autoInternalLinks.length > 0 && (
+          <section
+            aria-label="Automatically linked career roadmaps and tools"
+            className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Compass className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
+                <span>Connected Career Roadmaps, Guides &amp; Interactive Labs</span>
+              </h2>
+              <Link
+                to="/profile"
+                className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline"
+              >
+                Open Bookmarks &amp; Profile →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {autoInternalLinks.map((link) => (
+                <Link
+                  key={link.id}
+                  to={link.to}
+                  className="group rounded-lg border border-slate-200 bg-slate-50 hover:border-sky-600 dark:border-[#1e2642] dark:bg-[#080a13] p-3.5 dark:hover:border-[#27d3f0] transition-colors flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="text-[11px] font-mono font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                      {link.type}
+                    </span>
+                    <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#27d3f0]">
+                      {link.label}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                      {link.reason}
+                    </p>
+                  </div>
+                </Link>
               ))}
             </div>
           </section>
@@ -664,12 +869,12 @@ export const IssueDetailPage: React.FC = () => {
 
         {/* Official Vendor Documentation References */}
         {enrichedSEO && enrichedSEO.officialReferences.length > 0 && (
-          <section className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 space-y-3">
-            <h2 className="font-['Sora',sans-serif] text-base font-bold text-white flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#8b6cff]" />
+          <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-3">
+            <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
               <span>Official Technical References &amp; Standards</span>
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Verified documentation from official platform vendors for authoritative enterprise configuration:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -679,14 +884,14 @@ export const IssueDetailPage: React.FC = () => {
                   href={ref.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-[#1e2642] bg-[#080a13] p-3.5 hover:border-[#27d3f0] transition-colors flex flex-col justify-between group"
+                  className="rounded-lg border border-slate-200 bg-slate-50 hover:border-sky-600 dark:border-[#1e2642] dark:bg-[#080a13] p-3.5 dark:hover:border-[#27d3f0] transition-colors flex flex-col justify-between group"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#27d3f0] group-hover:underline">
+                    <div className="flex items-center justify-between text-xs font-semibold text-sky-700 dark:text-[#27d3f0] group-hover:underline">
                       <span className="truncate">{ref.name}</span>
                       <ExternalLink className="h-3.5 w-3.5 shrink-0 ml-1.5 opacity-80" />
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
+                    <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                       {ref.note}
                     </p>
                   </div>
@@ -696,13 +901,64 @@ export const IssueDetailPage: React.FC = () => {
           </section>
         )}
 
+        {/* Internal Category Sequential Navigation + Hub Link */}
+        <section
+          aria-label="Category runbook navigation"
+          className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-600 dark:text-slate-400">
+              Continue exploring {issue.category}
+            </span>
+            <Link
+              to={beginnerContext.guideRoute.to}
+              className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+            >
+              Open {beginnerContext.guideRoute.label} →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {prevInCategory ? (
+              <Link
+                to={`/issues/${prevInCategory.slug}`}
+                className="group rounded-lg border border-slate-200 bg-slate-50 p-3.5 hover:border-indigo-500 dark:border-[#1d2540] dark:bg-[#080a12] dark:hover:border-[#8b6cff] transition-colors"
+              >
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <ArrowLeft className="h-3 w-3" />
+                  Previous in {issue.category}
+                </span>
+                <p className="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-[#8b6cff]">
+                  {prevInCategory.title}
+                </p>
+              </Link>
+            ) : (
+              <div />
+            )}
+
+            {nextInCategory && (
+              <Link
+                to={`/issues/${nextInCategory.slug}`}
+                className="group rounded-lg border border-slate-200 bg-slate-50 p-3.5 hover:border-sky-600 dark:border-[#1d2540] dark:bg-[#080a12] dark:hover:border-[#27d3f0] transition-colors sm:text-right"
+              >
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Next in {issue.category}
+                  <ArrowRight className="h-3 w-3" />
+                </span>
+                <p className="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#27d3f0]">
+                  {nextInCategory.title}
+                </p>
+              </Link>
+            )}
+          </div>
+        </section>
+
         {/* Ask AI About This Issue */}
-        <section className="rounded-xl border border-[#8b6cff]/40 bg-gradient-to-r from-[#131127] to-[#0c1824] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <section className="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-sky-50 dark:border-[#8b6cff]/40 dark:bg-gradient-to-r dark:from-[#131127] dark:to-[#0c1824] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-['Sora',sans-serif] text-base sm:text-lg font-semibold text-white">
+            <h2 className="font-['Sora',sans-serif] text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
               Need Custom Help or Want This Issue Explained Step by Step?
             </h2>
-            <p className="mt-1 text-sm text-slate-300">
+            <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
               Launch IT SUPPORT AI with <strong>{issue.title}</strong> pre-loaded for deeper log triage or beginner Q&amp;A.
             </p>
           </div>
@@ -712,7 +968,7 @@ export const IssueDetailPage: React.FC = () => {
                 ? `Explain "${issue.title}" (${issue.category}) in simple beginner terms and walk me through fixing it safely.`
                 : `I am troubleshooting "${issue.title}" (${issue.category}), tried the initial steps, and need deeper isolation.`
             )}`}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gradient-to-r from-[#8b6cff] to-[#27d3f0] px-4 py-2.5 text-sm font-semibold text-[#06070d] whitespace-nowrap"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2.5 text-sm font-semibold text-white dark:text-[#06070d] whitespace-nowrap"
           >
             <Sparkles className="h-4 w-4" />
             <span>Ask AI About This Issue</span>
@@ -721,9 +977,9 @@ export const IssueDetailPage: React.FC = () => {
 
         {/* Related Lessons & Related Quizzes */}
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 space-y-4">
-            <h2 className="font-['Sora',sans-serif] text-base font-bold text-white flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#27d3f0]" />
+          <div className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-4">
+            <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
               <span>Related Beginner Lessons</span>
             </h2>
             <div className="space-y-2.5">
@@ -731,29 +987,29 @@ export const IssueDetailPage: React.FC = () => {
                 <Link
                   key={lesson.id}
                   to={`/beginners?lesson=${lesson.id}`}
-                  className="group rounded-lg border border-[#1c243d] bg-[#080a12] p-3 flex items-center justify-between gap-3 hover:border-[#27d3f0] transition-colors"
+                  className="group rounded-lg border border-slate-200 bg-slate-50 hover:border-sky-600 dark:border-[#1c243d] dark:bg-[#080a12] p-3 flex items-center justify-between gap-3 dark:hover:border-[#27d3f0] transition-colors"
                 >
                   <div className="min-w-0">
-                    <span className="font-mono text-[11px] text-[#27d3f0] tabular-nums">
+                    <span className="font-mono text-[11px] text-sky-700 dark:text-[#27d3f0] tabular-nums">
                       Lesson {lesson.number} · {lesson.chapter}
                     </span>
-                    <p className="truncate text-sm font-semibold text-white mt-0.5">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
                       {lesson.title}
                     </p>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-[#27d3f0]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500 group-hover:text-sky-700 dark:group-hover:text-[#27d3f0]" />
                 </Link>
               ))}
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1d2338] bg-[#0d101b] p-6 flex flex-col justify-between space-y-4">
+          <div className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
-              <h2 className="font-['Sora',sans-serif] text-base font-bold text-white flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-[#8b6cff]" />
+              <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
                 <span>Related Interactive Quizzes &amp; Simulator</span>
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Test your understanding of <strong>{issue.category}</strong> with instant feedback, XP rewards, and live ticket scenarios:
               </p>
             </div>
@@ -761,40 +1017,40 @@ export const IssueDetailPage: React.FC = () => {
             <div className="space-y-2.5">
               <Link
                 to={`/challenges?mode=${relatedQuizMode.id}`}
-                className="group rounded-lg border border-[#242e4e] bg-[#080a12] p-3.5 flex items-center justify-between gap-3 hover:border-[#8b6cff] transition-colors"
+                className="group rounded-lg border border-slate-200 bg-slate-50 hover:border-indigo-500 dark:border-[#242e4e] dark:bg-[#080a12] p-3.5 flex items-center justify-between gap-3 dark:hover:border-[#8b6cff] transition-colors"
               >
                 <div>
-                  <span className="text-xs font-semibold text-[#8b6cff]">
+                  <span className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                     Recommended Quiz Mode
                   </span>
-                  <p className="text-sm font-bold text-white mt-0.5">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
                     {relatedQuizMode.title} (+XP)
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#8b6cff]" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#8b6cff]" />
               </Link>
 
               <Link
                 to="/simulator"
-                className="group rounded-lg border border-[#242e4e] bg-[#080a12] p-3.5 flex items-center justify-between gap-3 hover:border-[#27d3f0] transition-colors"
+                className="group rounded-lg border border-slate-200 bg-slate-50 hover:border-sky-600 dark:border-[#242e4e] dark:bg-[#080a12] p-3.5 flex items-center justify-between gap-3 dark:hover:border-[#27d3f0] transition-colors"
               >
                 <div>
-                  <span className="text-xs font-semibold text-[#27d3f0]">
+                  <span className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                     Hands-On Helpdesk Ticket
                   </span>
-                  <p className="text-sm font-bold text-white mt-0.5">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
                     Can You Fix This IT Problem? (10 Scenarios)
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#27d3f0]" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-sky-700 dark:text-[#27d3f0]" />
               </Link>
             </div>
           </div>
         </section>
 
         {/* Related Issues */}
-        <section className="pt-6 border-t border-[#181e31]">
-          <h2 className="font-['Sora',sans-serif] text-xl font-bold text-white">
+        <section className="pt-6 border-t border-slate-200 dark:border-[#181e31]">
+          <h2 className="font-['Sora',sans-serif] text-xl font-bold text-slate-900 dark:text-white">
             Related Troubleshooting Runbooks
           </h2>
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -803,7 +1059,10 @@ export const IssueDetailPage: React.FC = () => {
             ))}
           </div>
         </section>
+
+        {/* Newsletter Digest Capture */}
+        <NewsletterForm compact source="issue_detail" />
       </div>
-    </div>
+    </article>
   );
 };

@@ -3,21 +3,41 @@
 
 @layer base {
   :root {
-    --bg-canvas: #06070d;
-    --bg-surface: #0d101b;
-    --bg-elevated: #131726;
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.15);
-    --accent-purple: #8b6cff;
-    --accent-cyan: #27d3f0;
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f1f5f9;
+    --bg-inset: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --accent-purple: #6d4aff;
+    --accent-cyan: #0284c7;
     --font-display: 'Sora', system-ui, -apple-system, sans-serif;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg-canvas: #06070d;
+    --bg-surface: #0d101b;
+    --bg-elevated: #131726;
+    --bg-inset: #080a12;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --accent-purple: #8b6cff;
+    --accent-cyan: #27d3f0;
+    color-scheme: dark;
   }
 
   html {
-    background-color: #06070d;
-    color: #f1f5f9;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }

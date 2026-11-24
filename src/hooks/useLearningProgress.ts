@@ -4,9 +4,12 @@ import {
   getLevelInfo,
   LearningProgressState,
   loadProgressFromStorage,
+  recordBookmarkToggled,
   recordCommandPracticed,
+  recordIssueRead,
   recordLabExplored,
   recordLessonCompleted,
+  recordProfileUpdated,
   recordQuizCompleted,
   recordRoadmapStageToggled,
   recordScenarioSolved,
@@ -137,6 +140,49 @@ export function useLearningProgress() {
     return res;
   }, []);
 
+  const markIssueRead = useCallback((issueId: string) => {
+    const current = loadProgressFromStorage();
+    const res = recordIssueRead(current, issueId);
+    if (res.xpGained > 0 || res.nextState !== current) {
+      saveProgressToStorage(res.nextState);
+      setProgress(res.nextState);
+      if (res.xpGained > 0) {
+        setRecentReward({
+          xpGained: res.xpGained,
+          newlyUnlockedBadges: res.newlyUnlockedBadges,
+          message: 'Runbook verified & completed! +10 XP earned.',
+        });
+      }
+    }
+    return res;
+  }, []);
+
+  const toggleBookmark = useCallback((issueId: string) => {
+    const current = loadProgressFromStorage();
+    const res = recordBookmarkToggled(current, issueId);
+    saveProgressToStorage(res.nextState);
+    setProgress(res.nextState);
+    if (res.bookmarked) {
+      setRecentReward({
+        xpGained: 0,
+        newlyUnlockedBadges: res.newlyUnlockedBadges,
+        message: 'Saved to your Bookmarks.',
+      });
+    }
+    return res;
+  }, []);
+
+  const updateProfile = useCallback(
+    (updates: { profileName?: string; targetRoadmapId?: string }) => {
+      const current = loadProgressFromStorage();
+      const next = recordProfileUpdated(current, updates);
+      saveProgressToStorage(next);
+      setProgress(next);
+      return next;
+    },
+    []
+  );
+
   const resetProgress = useCallback(() => {
     const fresh = createInitialProgressState();
     saveProgressToStorage(fresh);
@@ -150,11 +196,14 @@ export function useLearningProgress() {
     progress.earnedBadgeIds.includes(b.id)
   );
 
+  const bookmarkedIds = progress.bookmarkedIssueIds || [];
+
   return {
     progress,
     levelInfo,
     unlockedBadges,
     badgeCatalog: BADGE_CATALOG,
+    bookmarkedIds,
     recentReward,
     clearReward,
     completeLesson,
@@ -164,6 +213,9 @@ export function useLearningProgress() {
     solveScenario,
     practiceCommand,
     toggleRoadmapStage,
+    markIssueRead,
+    toggleBookmark,
+    updateProfile,
     resetProgress,
   };
 }
