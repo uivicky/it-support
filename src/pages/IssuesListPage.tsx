@@ -108,9 +108,8 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
       : []),
   ];
 
-  const isQuickDeskAlias = location.pathname === '/quick-desk';
   const shouldNoindexFilteredView =
-    isQuickDeskAlias || Boolean(query.trim()) || bookmarksOnly;
+    Boolean(query.trim()) || bookmarksOnly;
 
   usePageSEO({
     title:
@@ -470,6 +469,86 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
           )}
         </>
       )}
+
+      {/* Full Crawlable 25-Category HTML Directory (Ensures every runbook is 1 click from /issues) */}
+      <section
+        aria-labelledby="full-runbook-directory-heading"
+        className="mt-14 border-t border-slate-200 dark:border-[#181e31] pt-10 space-y-6"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+              Direct Runbook Directory · All {ALL_CATEGORIES.length} Domains
+            </p>
+            <h2
+              id="full-runbook-directory-heading"
+              className="mt-1 font-['Sora',sans-serif] text-xl sm:text-2xl font-bold text-slate-900 dark:text-white"
+            >
+              Browse All {ALL_ISSUES.length} IT Troubleshooting Runbooks by Category
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Link
+              to="/windows-troubleshooting"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-600 dark:border-[#222b45] dark:bg-[#0d101b] dark:text-slate-300 dark:hover:border-[#27d3f0]"
+            >
+              Windows Guide
+            </Link>
+            <Link
+              to="/networking-solutions"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-600 dark:border-[#222b45] dark:bg-[#0d101b] dark:text-slate-300 dark:hover:border-[#27d3f0]"
+            >
+              Networking Guide
+            </Link>
+            <Link
+              to="/active-directory-guide"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-600 dark:border-[#222b45] dark:bg-[#0d101b] dark:text-slate-300 dark:hover:border-[#27d3f0]"
+            >
+              AD &amp; GPO Guide
+            </Link>
+            <Link
+              to="/linux-troubleshooting"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-600 dark:border-[#222b45] dark:bg-[#0d101b] dark:text-slate-300 dark:hover:border-[#27d3f0]"
+            >
+              Linux Guide
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {ALL_CATEGORIES.map((cat) => {
+            const catIssues = ALL_ISSUES.filter((item) => item.category === cat);
+            return (
+              <div
+                key={cat}
+                className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#181e31] pb-2.5">
+                  <h3 className="font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
+                    {cat}
+                  </h3>
+                  <span className="font-mono text-xs font-semibold text-sky-700 dark:text-[#27d3f0] tabular-nums">
+                    {catIssues.length}
+                  </span>
+                </div>
+                <ul className="space-y-1.5 text-xs">
+                  {catIssues.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        to={`/issues/${item.slug}`}
+                        className="text-slate-700 hover:text-sky-700 dark:text-slate-300 dark:hover:text-[#27d3f0] hover:underline leading-snug block"
+                      >
+                        {item.title}
+                        {item.errorCode ? ` (${item.errorCode})` : ''}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };

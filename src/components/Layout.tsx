@@ -37,7 +37,7 @@ const PRIMARY_NAV = [
 const SECONDARY_TOOLS = [
   { label: 'My Profile & Bookmarks', to: '/profile' },
   { label: 'Real-World Simulator', to: '/simulator' },
-  { label: '3D Quick Desk', to: '/quick-desk' },
+  { label: '3D Quick Desk', to: '/issues' },
   { label: 'Commands Trainer', to: '/commands' },
   { label: 'Networking Tools', to: '/networking-tools' },
   { label: 'Interview Prep', to: '/interview-questions' },
@@ -275,13 +275,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </Link>
                 </li>
                 <li>
-                  <Link to="/quick-desk" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
-                    3D Quick Desk Explorer
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/issues?view=grid" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
-                    All IT Issues Grid (325+)
+                  <Link to="/issues" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    All IT Issues &amp; 3D Quick Desk
                   </Link>
                 </li>
                 <li>

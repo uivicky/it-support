@@ -30,6 +30,7 @@ export const RoadmapPage: React.FC = () => {
   const { progress, toggleRoadmapStage } = useLearningProgress();
 
   const [completedModuleIds, setCompletedModuleIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       return saved ? JSON.parse(saved) : [];

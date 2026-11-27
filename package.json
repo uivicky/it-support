@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build:sitemap": "tsx scripts/generate-sitemap.ts",
-    "build": "npm run build:sitemap && vite build",
+    "build": "npm run build:sitemap && vite build && tsx scripts/prerender.ts",
     "start": "node server.ts",
     "preview": "vite preview",
     "test": "tsx --test src/utils/logic.test.ts",

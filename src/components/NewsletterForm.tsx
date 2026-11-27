@@ -24,6 +24,7 @@ export const NewsletterForm: React.FC<NewsletterFormProps> = ({
   const [topic, setTopic] = useState<string>('helpdesk');
   const [error, setError] = useState('');
   const [subscribed, setSubscribed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
     try {
       return Boolean(window.localStorage.getItem(NEWSLETTER_STORAGE_KEY));
     } catch {

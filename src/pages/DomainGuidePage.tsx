@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Search, Sparkles, Terminal } from 'lucide-react';
-import { ALL_ISSUES, DomainGuideConfig } from '../data/issuesIndex';
+import { ALL_ISSUES, DOMAIN_GUIDES, DomainGuideConfig } from '../data/issuesIndex';
 import { ITCategory } from '../types';
 import { searchIssues } from '../utils/searchEngine';
 import { CopyButton } from '../components/CopyButton';
@@ -229,6 +229,36 @@ export const DomainGuidePage: React.FC<DomainGuidePageProps> = ({ guide }) => {
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {domainIssues.map((issue) => (
             <IssueCard key={issue.id} issue={issue} />
+          ))}
+        </div>
+      </section>
+
+      {/* Cross-Platform Playbook Navigation */}
+      <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-['Sora',sans-serif] text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+            Explore All Platform Playbooks &amp; Full Runbook Directory
+          </h2>
+          <Link
+            to="/issues"
+            className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+          >
+            Browse All {ALL_ISSUES.length} Issues →
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {Object.values(DOMAIN_GUIDES).map((item) => (
+            <Link
+              key={item.slug}
+              to={item.route}
+              className={`rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                item.route === guide.route
+                  ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-[#27d3f0] dark:bg-[#27d3f0]/15 dark:text-[#27d3f0]'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-500 dark:border-[#1d2540] dark:bg-[#080a12] dark:text-slate-300 dark:hover:border-[#8b6cff]'
+              }`}
+            >
+              {item.title}
+            </Link>
           ))}
         </div>
       </section>

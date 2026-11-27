@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleTroubleshootRequest, isGeminiConfigured } from './api/ai/troubleshoot.ts';
@@ -180,9 +181,40 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.use((req, res, next) => {
+      if (req.path.length > 1 && req.path.endsWith('/')) {
+        const queryIdx = req.originalUrl.indexOf('?');
+        const query = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : '';
+        const clean = req.path.replace(/\/+$/, '') || '/';
+        res.redirect(301, `${clean}${query}`);
+        return;
+      }
+      next();
+    });
+    app.use(express.static(distPath, { index: false, redirect: false }));
+    app.get('*', (req, res) => {
+      const cleanRoute = req.path.replace(/^\/+|\/+$/g, '');
+      const candidatePath =
+        cleanRoute === ''
+          ? path.join(distPath, 'index.html')
+          : path.join(distPath, `${cleanRoute}.html`);
+      const resolvedCandidate = path.resolve(candidatePath);
+
+      if (
+        (resolvedCandidate === path.join(distPath, 'index.html') ||
+          resolvedCandidate.startsWith(distPath + path.sep)) &&
+        fs.existsSync(resolvedCandidate)
+      ) {
+        res.sendFile(resolvedCandidate);
+        return;
+      }
+
+      const notFoundPath = path.join(distPath, '404.html');
+      if (fs.existsSync(notFoundPath)) {
+        res.status(404).sendFile(notFoundPath);
+        return;
+      }
+      res.status(404).send('Page Not Found');
     });
   }
 

@@ -278,12 +278,12 @@ export const IssueDetailPage: React.FC = () => {
             { name: 'IT Issues', item: '/issues' },
             {
               name: issue.category,
-              item: `/issues?category=${encodeURIComponent(issue.category)}`,
+              item: beginnerContext.guideRoute.to,
             },
             { name: issue.title, item: `/issues/${issue.slug}` },
           ]
         : undefined,
-    [issue]
+    [issue, beginnerContext.guideRoute.to]
   );
 
   usePageSEO({
@@ -364,7 +364,7 @@ export const IssueDetailPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <Link
-              to={`/issues?category=${encodeURIComponent(issue.category)}`}
+              to={beginnerContext.guideRoute.to}
               className="font-semibold text-slate-800 dark:text-slate-200 hover:text-sky-700 dark:hover:text-[#27d3f0]"
             >
               {issue.category}
@@ -868,11 +868,13 @@ export const IssueDetailPage: React.FC = () => {
                         }`}
                       />
                     </button>
-                    {isOpen && (
-                      <div className="border-t border-slate-200 dark:border-[#192038] px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        {faq.answer}
-                      </div>
-                    )}
+                    <div
+                      className={`border-t border-slate-200 dark:border-[#192038] px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed ${
+                        isOpen ? 'block' : 'hidden'
+                      }`}
+                    >
+                      {faq.answer}
+                    </div>
                   </div>
                 );
               })}

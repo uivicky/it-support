@@ -621,6 +621,71 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     trackPageView('/networking-tools', 'Networking Tools');
     assert.equal(mockWindow.dataLayer.length, 3, 'New route navigation must be tracked');
   });
+
+  it('enforces concise runbook titles, 100% category guide coverage, zero generic fallback boilerplate, and static routeSEO parity', async () => {
+    const { DOMAIN_GUIDES } = await import('../data/issuesIndex');
+    const { enrichRunbookSEO } = await import('./runbookSEO');
+    const { getAllPrerenderPaths, resolveStaticRouteSEO } = await import('./routeSEO');
+
+    // 1. All 25 categories must be mapped into DOMAIN_GUIDES
+    const coveredCategories = new Set(
+      Object.values(DOMAIN_GUIDES).flatMap((guide) => guide.categories)
+    );
+    for (const cat of ALL_CATEGORIES) {
+      assert.ok(
+        coveredCategories.has(cat),
+        `Category "${cat}" is missing from DOMAIN_GUIDES`
+      );
+    }
+
+    // 2. Concise search-intent titles (<= 60 chars) & zero legacy generic fallbacks
+    const bannedGeneric = [
+      'Users or monitoring alerts report failures',
+      'Recent configuration drift',
+    ];
+    for (const issue of ALL_ISSUES) {
+      const enriched = enrichRunbookSEO(issue);
+      assert.ok(
+        enriched.searchIntentTitle.length <= 60,
+        `SEO title too long on ${issue.id}: (${enriched.searchIntentTitle.length}) "${enriched.searchIntentTitle}"`
+      );
+      assert.ok(enriched.faqs.length >= 4, `Expected >= 4 FAQs on ${issue.id}`);
+
+      const combined = `${issue.symptoms.join(' ')} ${issue.possibleCauses.join(' ')} ${issue.solutionSteps.join(' ')}`;
+      for (const phrase of bannedGeneric) {
+        assert.ok(
+          !combined.includes(phrase),
+          `Legacy boilerplate "${phrase}" found in ${issue.id}`
+        );
+      }
+    }
+
+    // 3. Static route SEO resolver covers all 355 concrete paths (353 canonical + 2 aliases)
+    assert.equal(getAllPrerenderPaths().length, 355);
+
+    const homeSeo = resolveStaticRouteSEO('/');
+    assert.equal(homeSeo.canonicalUrl, 'https://it-support-engg.vercel.app/');
+    assert.equal(homeSeo.isNotFound, false);
+
+    const issueSeo = resolveStaticRouteSEO(`/issues/${ALL_ISSUES[0].slug}`);
+    assert.equal(issueSeo.ogType, 'article');
+    assert.equal(
+      issueSeo.canonicalUrl,
+      `https://it-support-engg.vercel.app/issues/${ALL_ISSUES[0].slug}`
+    );
+
+    const profileSeo = resolveStaticRouteSEO('/profile');
+    assert.equal(profileSeo.robots, 'noindex, follow');
+
+    const quickDeskSeo = resolveStaticRouteSEO('/quick-desk');
+    assert.equal(quickDeskSeo.canonicalPath, '/issues');
+    assert.ok(!quickDeskSeo.robots.includes('noindex'));
+
+    const missingSeo = resolveStaticRouteSEO('/non-existent-it-route-xyz');
+    assert.equal(missingSeo.isNotFound, true);
+    assert.equal(missingSeo.robots, 'noindex, nofollow');
+  });
 });
+
 
 

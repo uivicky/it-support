@@ -118,7 +118,7 @@ const EXPLORE_TECH_DOMAINS = [
   {
     title: 'Hardware & Printers',
     desc: 'CPU thermals, RAM/NVMe diagnostics, docking stations & Print Spooler.',
-    to: '/issues?category=Laptop%20%26%20Desktop%20Hardware',
+    to: '/windows-troubleshooting',
     icon: HardDrive,
   },
   {
@@ -146,9 +146,9 @@ const EXPLORE_TECH_DOMAINS = [
     icon: Cloud,
   },
   {
-    title: 'Cybersecurity & VPN',
-    desc: 'Firewalls, IPSec/SSL VPN MTU blackholes, phishing & endpoint defense.',
-    to: '/issues?category=Cybersecurity',
+    title: 'Windows Server & Backups',
+    desc: 'Failover clusters, Hyper-V/VMware, VSS writers, RAID storage & RDP.',
+    to: '/windows-server-guide',
     icon: Lock,
   },
 ];
@@ -531,7 +531,7 @@ export const HomePage: React.FC = () => {
             </h2>
           </div>
           <Link
-            to="/issues?view=grid"
+            to="/issues"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap shrink-0"
           >
             <span>View Full Directory</span>
@@ -590,7 +590,7 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
-              to="/quick-desk"
+              to="/issues"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:border-indigo-500 dark:border-[#8b6cff]/50 dark:bg-[#151827] dark:text-white dark:hover:border-[#27d3f0] transition-colors whitespace-nowrap"
             >
               <span>Open 3D Quick Desk</span>
@@ -1141,11 +1141,13 @@ export const HomePage: React.FC = () => {
                     }`}
                   />
                 </button>
-                {isOpen && (
-                  <div className="border-t border-slate-100 dark:border-[#181f36] px-5 py-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {faq.answer}
-                  </div>
-                )}
+                <div
+                  className={`border-t border-slate-100 dark:border-[#181f36] px-5 py-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed ${
+                    isOpen ? 'block' : 'hidden'
+                  }`}
+                >
+                  {faq.answer}
+                </div>
               </div>
             );
           })}

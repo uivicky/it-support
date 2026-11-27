@@ -116,7 +116,7 @@ export const CareerRoadmapDetailPage: React.FC = () => {
 
   const relatedRunbooks = useMemo(() => {
     const cats = new Set(roadmap.phases.map((p) => p.linkedIssueCategory));
-    return ALL_ISSUES.filter((i) => cats.has(i.category)).slice(0, 6);
+    return ALL_ISSUES.filter((i) => cats.has(i.category)).slice(0, 12);
   }, [roadmap]);
 
   return (
@@ -438,11 +438,13 @@ export const CareerRoadmapDetailPage: React.FC = () => {
                     }`}
                   />
                 </button>
-                {isOpen && (
-                  <div className="border-t border-slate-200 dark:border-[#181f36] px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {faq.answer}
-                  </div>
-                )}
+                <div
+                  className={`border-t border-slate-200 dark:border-[#181f36] px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed ${
+                    isOpen ? 'block' : 'hidden'
+                  }`}
+                >
+                  {faq.answer}
+                </div>
               </div>
             );
           })}

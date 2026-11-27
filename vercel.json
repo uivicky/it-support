@@ -1,4 +1,6 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -35,10 +37,6 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
-    },
-    {
-      "source": "/((?!api/|robots\\.txt|sitemap\\.xml|assets/|google4b0bbeb71306411b\\.html|BingSiteAuth\\.xml).*)",
-      "destination": "/index.html"
     }
   ]
 }

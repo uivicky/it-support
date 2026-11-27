@@ -63,7 +63,7 @@ export const DOMAIN_GUIDES: Record<string, DomainGuideConfig> = {
     title: 'Windows 10 & Windows 11 Troubleshooting Guide',
     metaDescription: 'Complete Windows 10 and Windows 11 troubleshooting runbooks covering BSODs, Windows Update errors, BitLocker, shell hangs, software MSI repairs, and user profiles.',
     subtitle: 'Systematic diagnostic workflow and step-by-step fixes for Windows client endpoints, patching, boot failures, and desktop applications.',
-    categories: ['Windows 10 & Windows 11', 'Laptop & Desktop Hardware', 'Software & Applications', 'Printer & Scanner', 'User Account & Login Issues'],
+    categories: ['Windows 10 & Windows 11', 'Laptop & Desktop Hardware', 'Software & Applications', 'Printer & Scanner', 'User Account & Login Issues', 'IT Helpdesk & Ticketing'],
     goldenWorkflow: [
       { stepTitle: '1. Inspect Recent Crash & Servicing Events', detail: 'Check System and Application Event Logs before rebooting or reinstalling.', command: 'Get-WinEvent -FilterHashtable @{LogName="Application","System"; Level=1,2} -MaxEvents 15' },
       { stepTitle: '2. Repair Component Store (DISM)', detail: 'Ensure C:\\Windows\\WinSxS has clean upstream source files before running SFC.', command: 'DISM /Online /Cleanup-Image /RestoreHealth' },
