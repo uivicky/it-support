@@ -668,7 +668,7 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     id: 'HW-012',
     title: 'Touchpad Cursor Jumping or Unresponsive on Windows Laptop',
     category: 'Laptop & Desktop Hardware',
-    desc: 'Precision touchpad freezes completely or moves erratically while typing.',
+    desc: 'Windows laptop Precision touchpad stops responding or jumps erratically while typing due to driver faults, hotkeys, or battery swelling.',
     symptoms: ['Touchpad dead while USB mouse works', 'Or cursor jumps randomly without touching pad (swollen battery pressure!)'],
     causes: ['Accidental Fn + Touchpad-Disable hotkey press', 'I2C HID Device driver fault', 'Swollen Li-Ion battery pressing upward underneath trackpad'],
     steps: ['Check physical chassis first: inspect if the trackpad clicks poorly or bulges upward—if the battery is swollen, power down immediately as a fire hazard!', 'Press the laptop Touchpad toggle key (often F6/F7/F9) or check Settings > Bluetooth & devices > Touchpad.', 'Uninstall and re-detect I2C HID Device in Device Manager if it shows Code 10.'],

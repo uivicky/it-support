@@ -68,7 +68,7 @@ export const NetworkingToolsPage: React.FC = () => {
   usePageSEO({
     title: 'Networking Studio & IPv4 Subnet Calculator',
     description:
-      'Learn 13 core networking concepts visually (IP Address, Subnet Mask, Default Gateway, DNS, DHCP, MAC, TCP, UDP, Ports, OSI & TCP/IP) with an interactive IPv4 Subnet Calculator and clickable OSI layers.',
+      'Learn 13 core networking concepts visually with an interactive IPv4 Subnet & CIDR Calculator, clickable OSI layers, DNS guide, and ports table.',
     canonicalPath: '/networking-tools',
     breadcrumbs,
     jsonLd: buildWebApplicationSchema({
@@ -1097,6 +1097,116 @@ export const NetworkingToolsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Always-Visible SSR Reference Index: 13 Concepts, OSI Layers, Ports & Related Runbooks */}
+      <section className="mt-10 rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-8 space-y-6 shadow-sm dark:shadow-none">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
+          <div>
+            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              Networking Quick-Reference Index: 13 Concepts, OSI Stack &amp; Critical Ports
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Select any networking concept below to open its interactive packet diagram above, or review the 7 OSI layers and TCP/UDP ports at a glance.
+            </p>
+          </div>
+          <Link
+            to="/networking-solutions"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline shrink-0"
+          >
+            <span>Full Networking Troubleshooting Guide</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {NETWORKING_VISUAL_LESSONS.map((lesson, idx) => (
+            <button
+              key={lesson.id}
+              type="button"
+              onClick={() => {
+                setActiveTab('visual-lessons');
+                setSelectedLessonId(lesson.id);
+                setActiveHopIndex(0);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-slate-50 dark:bg-[#090c16] p-3.5 text-left hover:border-sky-500 dark:hover:border-[#27d3f0] transition-colors cursor-pointer"
+            >
+              <p className="text-xs font-mono font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                {String(idx + 1).padStart(2, '0')}. {lesson.title}
+              </p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                {lesson.simpleExplanation}
+              </p>
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+          <div className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-slate-50 dark:bg-[#090c16] p-4 space-y-2.5">
+            <h3 className="font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
+              7-Layer OSI Troubleshooting Reference
+            </h3>
+            <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+              {OSI_LAYERS.map((layer) => (
+                <li key={layer.layer} className="leading-relaxed">
+                  <strong className="text-sky-700 dark:text-[#27d3f0]">
+                    Layer {layer.layer} ({layer.name}):
+                  </strong>{' '}
+                  {layer.protocols} — Common failures: {layer.failureSymptoms}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-slate-50 dark:bg-[#090c16] p-4 space-y-3">
+            <h3 className="font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
+              Essential TCP/UDP Ports &amp; Live Troubleshooting Runbooks
+            </h3>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+              {COMMON_PORTS.slice(0, 10).map((p) => (
+                <li key={p.port}>
+                  <strong className="font-mono text-indigo-700 dark:text-[#8b6cff]">
+                    {p.port}/{p.protocol}
+                  </strong>{' '}
+                  {p.service}
+                </li>
+              ))}
+            </ul>
+            <div className="pt-2 border-t border-slate-200 dark:border-[#1c233a] flex flex-wrap gap-3 text-xs">
+              <Link
+                to="/issues/ethernet-shows-unidentified-network-with-169-254-x-x-apipa-ip"
+                className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                Fix 169.254 APIPA IP →
+              </Link>
+              <Link
+                to="/issues/dns-probe-finished-nxdomain-on-valid-external-websites"
+                className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                Fix DNS NXDOMAIN →
+              </Link>
+              <Link
+                to="/issues/wifi-connected-but-no-internet-access"
+                className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                WiFi No Internet →
+              </Link>
+              <Link
+                to="/issues/vpn-connected-successfully-but-internal-corporate-resources-unreachable"
+                className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                VPN Routing Fixes →
+              </Link>
+              <Link
+                to="/roadmap/networking"
+                className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline"
+              >
+                Networking Career Roadmap →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

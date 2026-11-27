@@ -70,8 +70,9 @@ export const BeginnersPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: `${lesson.title} — IT Basics Lesson`,
-    description: `${lesson.simpleExplanation} Learn IT from zero with interactive visual diagrams, real-life analogies, Hinglish support, and instant mini quizzes.`,
+    title: 'IT For Absolute Beginners — 25 Visual Lessons',
+    description:
+      'Learn computer hardware, IP addresses, DNS, DHCP, WiFi, and Active Directory from zero with 25 visual lessons, everyday analogies, and quizzes.',
     canonicalPath: '/beginners',
     breadcrumbs,
     jsonLd: buildCourseSchema({

@@ -417,7 +417,7 @@ const SEEDS_PART_3: CompactIssueSeed[] = [
     id: 'AZR-010',
     title: 'Unexpected Cloud Cost Spike From Unattached Premium SSDs & Public IPs',
     category: 'Azure & Cloud',
-    desc: 'Monthly Azure/AWS invoice jumps unexpectedly after deleting temporary test VMs.',
+    desc: 'Monthly Azure or cloud invoices spike after deleting test VMs because orphaned Managed SSDs and static Public IPs keep billing.',
     symptoms: ['Cost Management alerts budget threshold exceeded', 'VMs were deleted weeks ago, yet Storage and Network charges persist'],
     causes: ['Deleting an Azure VM historically left Managed OS/Data Disks and Static Public IP addresses unattached and billing 24/7', 'Verbose Log Analytics ingestion spike'],
     steps: ['Audit all unattached Managed Disks (`diskState == Unattached`) and unassociated Public IPs across subscriptions.', 'Snapshot archival disks to Cool Blob if needed, delete orphaned Premium SSDs, and set `deleteOption: Delete` on VM NIC/Disk templates.'],

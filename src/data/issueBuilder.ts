@@ -29,34 +29,35 @@ export function slugifyTitle(title: string, id: string): string {
 function getDomainSecondarySymptom(s: CompactIssueSeed): string {
   const cat = s.category.toLowerCase();
   const cmdHint = s.cmds[0]?.[1]?.split('\n')[0]?.trim();
+  const topic = s.tags[0] || s.title;
   const codeHint = s.errorCode ? ` alongside code ${s.errorCode}` : '';
 
   if (cat.includes('dns') || cat.includes('dhcp')) {
-    return `Name resolution or IP lease telemetry fails during ${cmdHint || 'network diagnostics'}${codeHint}, leaving affected endpoints unable to reach target hostnames cleanly.`;
+    return `Name resolution or IP lease telemetry fails during ${cmdHint || 'network diagnostics'} for ${topic}${codeHint}, leaving affected endpoints unable to reach target hostnames cleanly.`;
   }
   if (cat.includes('network') || cat.includes('wifi') || cat.includes('vpn')) {
-    return `Traffic path inspection (${cmdHint || 'link & socket diagnostics'}) reveals packet drops, degraded throughput, or unreachable remote segments${codeHint}.`;
+    return `Traffic path inspection (${cmdHint || 'link & socket diagnostics'}) reveals packet drops, degraded throughput, or unreachable remote segments tied to ${topic}${codeHint}.`;
   }
   if (cat.includes('active directory') || cat.includes('group policy') || cat.includes('login')) {
-    return `Domain authentication logs or policy evaluation telemetry report mismatches on the affected account or workstation${codeHint}.`;
+    return `Directory authentication logs or ${cmdHint || 'account policy telemetry'} report failures matching "${s.title}"${codeHint}.`;
   }
   if (cat.includes('microsoft 365') || cat.includes('outlook') || cat.includes('email')) {
-    return `Cloud mailbox sync, Modern Authentication tokens, or mail-flow headers stall during verification${codeHint}.`;
+    return `Mail-flow headers, Modern Authentication tokens, or ${cmdHint || 'mailbox sync diagnostics'} show errors linked to ${topic}${codeHint}.`;
   }
   if (cat.includes('linux')) {
-    return `Systemd unit status or kernel/daemon log output (${cmdHint || 'journalctl'}) flags a non-zero exit state or resource exhaustion${codeHint}.`;
+    return `Systemd unit status or kernel/daemon log output (${cmdHint || 'journalctl'}) flags a non-zero exit state or resource exhaustion for ${topic}${codeHint}.`;
   }
   if (cat.includes('azure') || cat.includes('cloud')) {
-    return `Cloud resource diagnostics or effective route/permission checks show blocked control-plane or data-plane operations${codeHint}.`;
+    return `Cloud resource diagnostics or ${cmdHint || 'effective route and permission checks'} show blocked control-plane or data-plane operations for ${topic}${codeHint}.`;
   }
   if (cat.includes('server') || cat.includes('storage') || cat.includes('backup') || cat.includes('virtualization')) {
-    return `Host event logs or storage/hypervisor health counters record degraded throughput, failed snapshots, or service timeouts${codeHint}.`;
+    return `Host event logs or ${cmdHint || 'storage and hypervisor counters'} confirm degraded jobs, snapshot stalls, or service faults on "${s.title}"${codeHint}.`;
   }
   if (cat.includes('printer') || cat.includes('hardware')) {
-    return `Device status checks or subsystem diagnostics indicate hardware, driver queue, or physical link instability${codeHint}.`;
+    return `Device status checks or ${cmdHint || 'subsystem diagnostics'} indicate hardware, driver queue, or physical link instability for ${topic}${codeHint}.`;
   }
   if (cat.includes('cybersecurity') || cat.includes('antivirus') || cat.includes('firewall')) {
-    return `Endpoint protection or firewall inspection rules block or alert on the affected workflow${codeHint}.`;
+    return `Security policy telemetry or ${cmdHint || 'endpoint inspection logs'} flag blocked or quarantined activity related to "${s.title}"${codeHint}.`;
   }
   return `Diagnostic inspection via ${cmdHint || 'built-in system logs'} confirms abnormal ${s.category} state tied to "${s.title}"${codeHint}.`;
 }

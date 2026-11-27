@@ -59,9 +59,9 @@ export const SimulatorPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: `${scenario.title} — IT Simulator`,
+    title: 'Helpdesk & SysAdmin Ticket Simulator (10 Cases)',
     description:
-      'Can you fix this IT problem? Step into an interactive IT Helpdesk & SysAdmin simulator across 10 real-world tickets with branching feedback.',
+      'Practice real IT incident triage across 10 helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.',
     canonicalPath: '/simulator',
     breadcrumbs,
     jsonLd: buildWebApplicationSchema({
@@ -428,6 +428,78 @@ export const SimulatorPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* All 10 Ticket Scenarios Index (SSR-accessible summary + internal links) */}
+      <section className="mt-10 rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-5 shadow-xs dark:shadow-none">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
+          <div>
+            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              All 10 Real-World Helpdesk &amp; SysAdmin Ticket Scenarios
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Review all 10 simulated support cases covering APIPA leases, DNS failures, printer spooler hangs, AD account lockouts, BitLocker recovery, and M365 sign-in loops.
+            </p>
+          </div>
+          <Link
+            to="/issues"
+            className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline shrink-0"
+          >
+            Browse All 325 Runbooks →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {SIMULATOR_SCENARIOS.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-slate-50 dark:bg-[#090c16] p-4 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-mono font-semibold text-sky-700 dark:text-[#27d3f0]">
+                  {item.ticketNumber} · {item.difficulty} · {item.relatedCategory}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectScenario(item.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline cursor-pointer"
+                >
+                  Open Ticket
+                </button>
+              </div>
+              <h3 className="font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
+                {item.title}
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                {item.problemReport}
+              </p>
+              <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                Verification: {item.verificationCommand}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+          <Link to="/windows-troubleshooting" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Windows Troubleshooting Guide →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/networking-solutions" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Networking &amp; DNS Solutions →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/active-directory-guide" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Active Directory Guide →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/interview-questions" className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline">
+            Helpdesk &amp; SysAdmin Interview Prep →
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };

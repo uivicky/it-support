@@ -500,10 +500,13 @@ export const IssueDetailPage: React.FC = () => {
         {explanationMode === 'beginner' && (
           <div className="rounded-xl border border-sky-200 bg-sky-50/70 dark:border-[#233256] dark:bg-[#0e1428] p-4 sm:p-5 space-y-1.5">
             <span className="text-xs font-semibold text-sky-800 dark:text-[#27d3f0]">
-              Plain-English Overview &amp; Everyday Analogy
+              Plain-English Context for {issue.title}
             </span>
             <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-              {beginnerContext.analogy}
+              {beginnerContext.analogy}{' '}
+              {issue.commands[0]
+                ? `In this ${issue.category} scenario${issue.errorCode ? ` (${issue.errorCode})` : ''}, start by inspecting live state with \`${issue.commands[0].command.split('\n')[0]}\` before modifying configuration.`
+                : `In this ${issue.category} case${issue.errorCode ? ` (${issue.errorCode})` : ''}, verify the first matching symptom below before applying changes.`}
             </p>
           </div>
         )}

@@ -61,7 +61,7 @@ export const DOMAIN_GUIDES: Record<string, DomainGuideConfig> = {
     slug: 'windows-troubleshooting',
     route: '/windows-troubleshooting',
     title: 'Windows 10 & Windows 11 Troubleshooting Guide',
-    metaDescription: 'Complete Windows 10 and Windows 11 troubleshooting runbooks covering BSODs, Windows Update errors, BitLocker, shell hangs, software MSI repairs, and user profiles.',
+    metaDescription: 'Windows 10 & 11 troubleshooting runbooks covering BSODs, Windows Update errors, BitLocker recovery, shell freezes, MSI fixes, and user profiles.',
     subtitle: 'Systematic diagnostic workflow and step-by-step fixes for Windows client endpoints, patching, boot failures, and desktop applications.',
     categories: ['Windows 10 & Windows 11', 'Laptop & Desktop Hardware', 'Software & Applications', 'Printer & Scanner', 'User Account & Login Issues', 'IT Helpdesk & Ticketing'],
     goldenWorkflow: [
@@ -121,7 +121,7 @@ export const DOMAIN_GUIDES: Record<string, DomainGuideConfig> = {
     slug: 'microsoft-365-guide',
     route: '/microsoft-365-guide',
     title: 'Microsoft 365, Exchange Online & Outlook Guide',
-    metaDescription: 'Step-by-step Microsoft 365 troubleshooting for Entra ID Conditional Access, Teams WAM loops, OneDrive sync, Exchange Online quarantine, SPF/DKIM/DMARC, and Outlook OST.',
+    metaDescription: 'Microsoft 365 troubleshooting for Entra ID Conditional Access, Teams WAM loops, OneDrive sync, Exchange quarantine, SPF/DKIM/DMARC, and Outlook OST.',
     subtitle: 'Resolve Hybrid identity sync conflicts, Conditional Access blocks, mail-flow NDRs, Teams/OneDrive sync stalls, and classic/new Outlook issues.',
     categories: ['Microsoft 365', 'Outlook & Exchange', 'Email Troubleshooting', 'Cybersecurity'],
     goldenWorkflow: [
@@ -141,7 +141,7 @@ export const DOMAIN_GUIDES: Record<string, DomainGuideConfig> = {
     slug: 'windows-server-guide',
     route: '/windows-server-guide',
     title: 'Windows Server, Storage, Backup & Virtualization Guide',
-    metaDescription: 'Production Windows Server 2019/2022/2025 troubleshooting covering IIS 503 crashes, VSS writers, Failover Clustering, Hyper-V/VMware, RAID/SAN storage, and Veeam backups.',
+    metaDescription: 'Windows Server 2019–2025 troubleshooting covering IIS 503 crashes, VSS writers, Failover Clustering, Hyper-V/VMware, RAID storage, and Veeam backups.',
     subtitle: 'Maintain zero-downtime Windows Server infrastructure, IIS web tiers, SMB file clusters, hypervisors, and immutable 3-2-1-1-0 backups.',
     categories: ['Windows Server', 'Virtualization', 'Storage & Disk Management', 'Backup & Recovery', 'Remote Desktop'],
     goldenWorkflow: [
@@ -161,7 +161,7 @@ export const DOMAIN_GUIDES: Record<string, DomainGuideConfig> = {
     slug: 'linux-troubleshooting',
     route: '/linux-troubleshooting',
     title: 'Linux Server Administration & Troubleshooting Guide',
-    metaDescription: 'Real-world Ubuntu, Debian, RHEL, and Rocky Linux troubleshooting covering systemd failures, disk/inode exhaustion, LVM online resize, SSH keys, SELinux, and OOM kills.',
+    metaDescription: 'Ubuntu, Debian, RHEL & Rocky Linux troubleshooting covering systemd failures, disk/inode exhaustion, LVM resize, SSH keys, SELinux, and OOM kills.',
     subtitle: 'Diagnose Linux daemons, storage filesystems, kernel OOM events, SELinux contexts, network sockets, and cron automation safely.',
     categories: ['Linux', 'Networking & TCP/IP', 'Storage & Disk Management', 'File Sharing & Permissions', 'Antivirus & Firewall'],
     goldenWorkflow: [

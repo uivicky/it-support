@@ -19,23 +19,48 @@ export interface EnrichedSEOData {
   officialReferences: { name: string; url: string; note: string }[];
 }
 
+const DANGLING_STOPWORDS = new Set([
+  'and', 'or', 'to', 'with', 'for', 'of', 'in', 'on', 'at', 'by', 'from',
+  'the', 'a', 'an', 'due', 'when', 'after', 'before', 'via', 'into',
+  'instead', 'as', 'is', 'are', 'that', 'than', 'without', 'through',
+  'remote', 'right-click',
+]);
+
+export function stripPlainTextFormatting(text: string): string {
+  return text.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+}
+
 export function trimAtWordBoundary(text: string, maxLen: number): string {
-  const normalized = text.replace(/\s+/g, ' ').trim();
+  const normalized = stripPlainTextFormatting(text);
   if (normalized.length <= maxLen) return normalized;
   const sliced = normalized.slice(0, maxLen);
   const lastSpace = sliced.lastIndexOf(' ');
-  let cut = lastSpace > Math.floor(maxLen * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+  let cut = lastSpace > Math.floor(maxLen * 0.5) ? sliced.slice(0, lastSpace) : sliced;
+
   // Remove dangling unclosed parenthetical fragment if cut mid-parenthesis
   const lastOpenParen = cut.lastIndexOf('(');
   const lastCloseParen = cut.lastIndexOf(')');
-  if (lastOpenParen > lastCloseParen && lastOpenParen > Math.floor(maxLen * 0.45)) {
+  if (lastOpenParen > lastCloseParen && lastOpenParen > Math.floor(maxLen * 0.4)) {
     cut = cut.slice(0, lastOpenParen);
   }
-  return cut.replace(/[,:;.\-–—(\s]+$/g, '').trim();
+
+  cut = cut.replace(/[,:;.\-–—(\/&+\s]+$/g, '').trim();
+
+  // Strip trailing prepositions/conjunctions/articles so shortened titles & descriptions read completely
+  let words = cut.split(/\s+/);
+  while (words.length > 4) {
+    const tail = words[words.length - 1].replace(/[^a-zA-Z0-9-]/g, '').toLowerCase();
+    if (DANGLING_STOPWORDS.has(tail)) {
+      words.pop();
+    } else {
+      break;
+    }
+  }
+  return words.join(' ').replace(/[,:;.\-–—(\/&+\s]+$/g, '').trim();
 }
 
 export function formatPrimaryH1(issue: ITIssue): string {
-  const cleanTitle = issue.title.trim();
+  const cleanTitle = stripPlainTextFormatting(issue.title);
   const errorCodePart =
     issue.errorCode && !cleanTitle.toLowerCase().includes(issue.errorCode.toLowerCase())
       ? ` (${issue.errorCode})`
@@ -48,11 +73,11 @@ export function formatPrimaryH1(issue: ITIssue): string {
 }
 
 /**
- * Generates an SEO-ready title (<= 60 chars before " | IT SUPPORT" suffix)
- * so full <title> never exceeds ~73 chars while retaining error codes & search intent.
+ * Generates an SEO-ready title (<= 59 chars before " | IT SUPPORT" suffix)
+ * so full <title> stays concise (~72 chars max) while retaining error codes & complete phrasing.
  */
 export function formatSearchIntentTitle(issue: ITIssue): string {
-  const cleanTitle = issue.title.trim();
+  const cleanTitle = stripPlainTextFormatting(issue.title);
   const errorCodePart =
     issue.errorCode && !cleanTitle.toLowerCase().includes(issue.errorCode.toLowerCase())
       ? ` (${issue.errorCode})`
@@ -70,52 +95,60 @@ export function formatSearchIntentTitle(issue: ITIssue): string {
     ? `${cleanTitle}${errorCodePart}`
     : `Fix ${cleanTitle}${errorCodePart}`;
 
-  if (compactFix.length <= 60) {
+  if (compactFix.length <= 59) {
     return compactFix;
   }
 
-  // Keep error code intact if present, trim title body cleanly at word boundary
+  // Keep error code intact if present, trim title body cleanly at word boundary without trailing stopwords
   if (errorCodePart && errorCodePart.length <= 22) {
-    const budget = Math.max(28, 60 - errorCodePart.length - 4);
+    const budget = Math.max(28, 59 - errorCodePart.length - 4);
     const shortBody = trimAtWordBoundary(cleanTitle, budget);
     return `Fix ${shortBody}${errorCodePart}`;
   }
 
-  return trimAtWordBoundary(compactFix, 60);
+  return trimAtWordBoundary(compactFix, 59);
 }
 
 export function buildRunbookMetaDescription(issue: ITIssue): string {
-  const baseDesc = issue.shortDescription.replace(/\s+/g, ' ').trim().replace(/\.$/, '');
-  const primaryCmd = issue.commands[0]?.command?.split('\n')[0]?.trim();
+  const baseDesc = stripPlainTextFormatting(issue.shortDescription).replace(/\.$/, '');
+  const primaryCmd = stripPlainTextFormatting(issue.commands[0]?.command?.split('\n')[0] || '');
   const suffixWithCmd = primaryCmd
-    ? ` Fix ${issue.category} step-by-step using ${primaryCmd} with root causes & verification.`
-    : ` Step-by-step ${issue.category} troubleshooting, root causes, commands & prevention.`;
+    ? ` Fix ${issue.category} via ${primaryCmd} with root causes & checks.`
+    : ` Step-by-step ${issue.category} fix, commands & root causes.`;
   const shortSuffix = ` Step-by-step ${issue.category} fix, commands & root causes.`;
+  const minimalSuffix = ` Fix steps, commands & root causes.`;
 
-  const fullCandidate = `${baseDesc}.${suffixWithCmd}`;
-  if (fullCandidate.length >= 120 && fullCandidate.length <= 160) {
-    return fullCandidate;
+  const htmlEscapedLen = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').length;
+
+  const candidates = [
+    `${baseDesc}.${suffixWithCmd}`,
+    `${baseDesc}.${shortSuffix}`,
+    `${baseDesc}.${minimalSuffix}`,
+  ];
+
+  for (const candidate of candidates) {
+    if (candidate.length >= 115 && candidate.length <= 158 && htmlEscapedLen(candidate) <= 160) {
+      return candidate;
+    }
   }
 
-  const compactCandidate = `${baseDesc}.${shortSuffix}`;
-  if (compactCandidate.length >= 120 && compactCandidate.length <= 160) {
-    return compactCandidate;
-  }
-
-  const maxBaseLen = Math.max(60, 158 - shortSuffix.length - 1);
+  const chosenSuffix =
+    baseDesc.length + minimalSuffix.length + 1 <= 156 ? minimalSuffix : shortSuffix;
+  const maxBaseLen = Math.max(58, 154 - chosenSuffix.length - 1);
   const trimmedBase = trimAtWordBoundary(baseDesc, maxBaseLen);
-  const assembled = `${trimmedBase}.${shortSuffix}`;
+  let assembled = `${trimmedBase}.${chosenSuffix}`;
 
-  if (assembled.length >= 115 && assembled.length <= 160) {
+  if (htmlEscapedLen(assembled) > 160) {
+    const tighterBase = trimAtWordBoundary(baseDesc, Math.max(50, 148 - minimalSuffix.length - 1));
+    assembled = `${tighterBase}.${minimalSuffix}`;
+  }
+
+  if (assembled.length >= 105 && assembled.length <= 160) {
     return assembled;
   }
 
-  if (assembled.length > 160) {
-    const cleanCut = trimAtWordBoundary(assembled, 157);
-    return cleanCut.endsWith('.') ? cleanCut : `${cleanCut}.`;
-  }
-
-  return `${assembled} (${issue.difficulty} runbook)`;
+  return `${assembled} (${issue.difficulty})`;
 }
 
 export function buildOfficialReferences(category: string): { name: string; url: string; note: string }[] {
@@ -329,9 +362,16 @@ export function generateRealWorldExample(issue: ITIssue): string {
   const cmd1 = issue.commands[0];
   const cmdText = cmd1 ? `\`${cmd1.command.split('\n')[0]}\` (${cmd1.note || cmd1.shell})` : profile.telemetryTool;
   const stepOne = (issue.solutionSteps[0] || '').replace(/\.$/, '');
-  const codeText = issue.errorCode ? ` alongside ${issue.errorCode}` : '';
+  const codeText = issue.errorCode ? ` showing ${issue.errorCode}` : '';
+  const expectedClean = issue.expectedResult.replace(/\.$/, '');
 
-  return `Field Escalation (${issue.id} · ${issue.category}): A ${profile.actor} receives an incident for "${issue.title}"${codeText} after a user/monitor reports "${firstSymptom}". Reviewing ${profile.telemetryTool} points to ${primaryCause}. Rather than ${profile.antiPattern}, the technician starts with "${stepOne}", inspects live state via ${cmdText}, and confirms remediation once ${issue.expectedResult.replace(/\.$/, '')}.`;
+  if (issue.difficulty === 'Advanced') {
+    return `Production Triage (${issue.id}): During a high-impact ${issue.category} incident${codeText}, telemetry flags "${firstSymptom}". Before risking downtime by ${profile.antiPattern}, a ${profile.actor} isolates ${primaryCause} using ${cmdText}, applies "${stepOne}", and signs off only after ${expectedClean}.`;
+  }
+  if (issue.difficulty === 'Beginner') {
+    return `Service Desk Scenario (${issue.id}): An end user reports "${firstSymptom}"${codeText}. Instead of ${profile.antiPattern}, the technician checks ${profile.telemetryTool}, confirms ${primaryCause}, runs ${cmdText} alongside "${stepOne}", and verifies ${expectedClean}.`;
+  }
+  return `Escalation Walkthrough (${issue.id}): A ${profile.actor} investigates "${issue.title}"${codeText} triggered by "${firstSymptom}". Correlating ${profile.telemetryTool} exposes ${primaryCause}. Avoiding ${profile.antiPattern}, the team executes "${stepOne}" with ${cmdText} until ${expectedClean}.`;
 }
 
 export function generateCommonMistakes(issue: ITIssue): string[] {
@@ -339,14 +379,15 @@ export function generateCommonMistakes(issue: ITIssue): string[] {
   const primaryCmd = issue.commands[0];
   const shellName = primaryCmd?.shell || 'administrative CLI';
   const cmdLabel = primaryCmd?.command?.split('\n')[0] || issue.category;
+  const primaryCause = (issue.possibleCauses[0] || profile.escalationLayer).replace(/\.$/, '');
   const safetyNote = issue.safetyWarning
     ? issue.safetyWarning.replace(/\.$/, '')
     : (issue.preventionTips[0] || `Document baseline ${issue.category} configuration before editing`).replace(/\.$/, '');
 
   return [
-    `Defaulting to destructive workarounds—such as ${profile.antiPattern}—before verifying symptoms against ${profile.telemetryTool}.`,
-    `Executing \`${cmdLabel}\` in the wrong context (such as missing ${shellName} elevation or targeting the wrong host/scope) and misreading clean exit output.`,
-    `Closing the ticket immediately after a temporary symptom clears without addressing ${profile.escalationLayer} (${safetyNote}).`,
+    `Skipping ${profile.telemetryTool} and jumping straight to ${profile.antiPattern} before confirming ${primaryCause}.`,
+    `Running \`${cmdLabel}\` without proper ${shellName} scope or elevation when diagnosing "${issue.title}".`,
+    `Treating the temporary symptom clear as a fix while leaving ${profile.escalationLayer} unresolved (${safetyNote}).`,
   ];
 }
 
@@ -356,7 +397,7 @@ export function generateConclusionSummary(issue: ITIssue): string {
   const primaryCmd = issue.commands[0]?.command?.split('\n')[0];
   const cmdClause = primaryCmd ? ` using \`${primaryCmd}\`` : '';
 
-  return `Resolving "${issue.title}" (${issue.difficulty}, est. ${issue.estimatedTime}) centers on isolating ${profile.escalationLayer}—most commonly ${primaryCause}—validating telemetry${cmdClause}, and confirming "${issue.expectedResult.replace(/\.$/, '')}" before closure.`;
+  return `Resolving "${issue.title}" (${issue.difficulty}, est. ${issue.estimatedTime}) requires isolating ${profile.escalationLayer}—typically ${primaryCause}—validating ${issue.category} health${cmdClause}, and verifying "${issue.expectedResult.replace(/\.$/, '')}".`;
 }
 
 export function generateRunbookFAQs(issue: ITIssue): { question: string; answer: string }[] {
@@ -394,16 +435,17 @@ export function generateVerificationProcedure(issue: ITIssue): string[] {
   const cmd2 = issue.commands[1]?.command?.split('\n')[0];
   const primarySymptom = (issue.symptoms[0] || issue.shortDescription).replace(/\.$/, '');
   const keywordHint = issue.keywords.slice(0, 2).join(', ');
+  const primaryCause = (issue.possibleCauses[0] || issue.category).replace(/\.$/, '');
 
   return [
-    `Primary Outcome Check: Confirm ${issue.expectedResult.replace(/\.$/, '')}.`,
+    `Outcome Verification: Confirm ${issue.expectedResult.replace(/\.$/, '')}.`,
     cmd2
-      ? `Re-run secondary validation (\`${cmd2}\`) and confirm "${primarySymptom}" no longer reproduces.`
-      : `Re-test the original failing workflow ("${primarySymptom}") from the affected endpoint or session.`,
-    `Telemetry & Log Audit: Verify via ${profile.telemetryTool} that no recurring alerts for ${keywordHint || issue.category} appear after remediation.`,
+      ? `Follow-Up Probe: Re-run \`${cmd2}\` and verify "${primarySymptom}" no longer reproduces.`
+      : `Workflow Retest: Repeat the failing action ("${primarySymptom}") from the affected host or user session.`,
+    `Log & Health Check: Confirm ${profile.telemetryTool} shows clean status across ${keywordHint || issue.category} with no repeat warnings.`,
     cmd1
-      ? `Change Record: Attach cleaned output from \`${cmd1}\` and root cause ("${(issue.possibleCauses[0] || issue.category).replace(/\.$/, '')}") to the ticket.`
-      : `Change Record: Document confirmed root cause and applied remediation steps in the ITSM ticket before resolution.`,
+      ? `Ticket Documentation: Record root cause (${primaryCause}) and clean \`${cmd1}\` output before closing ${issue.id}.`
+      : `Ticket Documentation: Log confirmed root cause (${primaryCause}) and verified remediation steps before closing ${issue.id}.`,
   ];
 }
 

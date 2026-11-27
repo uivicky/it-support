@@ -55,7 +55,7 @@ export const RoadmapPage: React.FC = () => {
   usePageSEO({
     title: 'IT Career Roadmaps & 13-Stage Learning Path',
     description:
-      'Follow 6 specialized IT career roadmaps (Windows Support, Networking, Linux, Active Directory, Help Desk Engineer, System Administrator) plus the connected 13-stage visual learning journey.',
+      'Follow 6 specialized IT career roadmaps (Help Desk, Windows, Networking, Linux, Active Directory, SysAdmin) plus a 13-stage visual learning path.',
     canonicalPath: '/roadmap',
     breadcrumbs,
     jsonLd: buildCourseSchema({

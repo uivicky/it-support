@@ -56,7 +56,7 @@ export const ChallengesPage: React.FC = () => {
   usePageSEO({
     title: 'IT Quizzes, Daily Challenge & Skill Badges',
     description:
-      'Test your IT Support knowledge with Daily IT Challenges, Networking, Windows, Hardware, Active Directory, Scenario, and Interview quizzes. Earn XP, streaks, and badges with zero login.',
+      'Test your IT Support skills with Daily Challenges plus Networking, Windows, Hardware, Active Directory, Scenario, and Interview quizzes—no login.',
     canonicalPath: '/challenges',
     breadcrumbs,
     jsonLd: buildQuizSchema({

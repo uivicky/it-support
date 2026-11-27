@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, Terminal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, BookOpen, Search, Terminal } from 'lucide-react';
 import {
   INTERVIEW_QUESTIONS,
   INTERVIEW_TRACKS,
@@ -25,7 +26,7 @@ export const InterviewPage: React.FC = () => {
         '@type': 'CollectionPage',
         name: 'IT Support & SysAdmin Interview Questions',
         description:
-          'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
+          'Prepare for L1/L2 Helpdesk, Networking, Active Directory, Windows Server, M365, Linux, Azure, and SysAdmin interviews with real-world answers.',
         url: `${CANONICAL_SITE_ORIGIN}/interview-questions`,
         inLanguage: 'en',
       },
@@ -42,7 +43,7 @@ export const InterviewPage: React.FC = () => {
   usePageSEO({
     title: 'IT Interview Questions & Answers (L1–SysAdmin)',
     description:
-      'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
+      'Prepare for L1/L2 Helpdesk, Networking, Active Directory, Windows Server, M365, Linux, Azure, and SysAdmin interviews with real-world answers.',
     canonicalPath: '/interview-questions',
     breadcrumbs,
     jsonLd: interviewSchema,
@@ -211,6 +212,62 @@ export const InterviewPage: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Study Guides, Roadmaps & Practice Labs by Hiring Track */}
+      <section className="mt-10 rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-5 shadow-xs dark:shadow-none">
+        <div>
+          <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            Study Guides, Career Roadmaps &amp; Hands-On Practice by Track
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Turn memorized answers into verified hands-on fluency using our matching engineering runbooks, CLI trainer, and ticket simulations.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          {[
+            { label: 'Help Desk Engineer Roadmap', to: '/roadmap/help-desk-engineer' },
+            { label: 'Windows Support Roadmap', to: '/roadmap/windows-support' },
+            { label: 'Networking Engineer Roadmap', to: '/roadmap/networking' },
+            { label: 'Active Directory Roadmap', to: '/roadmap/active-directory' },
+            { label: 'Linux Engineer Roadmap', to: '/roadmap/linux' },
+            { label: 'System Administrator Roadmap', to: '/roadmap/system-administrator' },
+            { label: 'Networking & DNS Solutions', to: '/networking-solutions' },
+            { label: 'Windows 10/11 Guide', to: '/windows-troubleshooting' },
+            { label: 'Active Directory & GPO Guide', to: '/active-directory-guide' },
+            { label: 'Microsoft 365 & Exchange', to: '/microsoft-365-guide' },
+            { label: 'Windows Server Guide', to: '/windows-server-guide' },
+            { label: 'Azure & Cloud Guide', to: '/azure-cloud-guide' },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="group flex items-center justify-between rounded-lg border border-slate-200 dark:border-[#1e2640] bg-slate-50 dark:bg-[#090c16] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 hover:border-sky-500 dark:hover:border-[#27d3f0] hover:text-sky-700 dark:hover:text-[#27d3f0]"
+            >
+              <span>{item.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-[#27d3f0]" />
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+          <Link to="/simulator" className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline">
+            Practice 10 Live Support Tickets →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/commands" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            CLI Commands Trainer →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/challenges?mode=interview" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Take Interview Quiz Mode →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/issues" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Browse All 325 Runbooks →
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };

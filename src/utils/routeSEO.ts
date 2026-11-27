@@ -152,7 +152,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'IT SUPPORT — IT Troubleshooting Guide, Labs & Roadmaps',
       description:
-        'Solve 325+ real-world Windows, Networking, Active Directory, Microsoft 365, Linux, and Azure issues with step-by-step fixes, daily challenges, and IT SUPPORT AI.',
+        'Solve 325+ real-world Windows, Networking, Active Directory, M365, Linux, and Azure issues with step-by-step fixes, challenges, and IT SUPPORT AI.',
       canonicalPath: '/',
       jsonLd: [
         {
@@ -178,8 +178,9 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/beginners') {
     const lesson = BEGINNER_LESSONS[0];
     return finalizeSEO({
-      title: `${lesson.title} — IT Basics Lesson`,
-      description: `${lesson.simpleExplanation} Learn IT from zero with interactive visual diagrams, real-life analogies, Hinglish support, and instant mini quizzes.`,
+      title: 'IT For Absolute Beginners — 25 Visual Lessons',
+      description:
+        'Learn computer hardware, IP addresses, DNS, DHCP, WiFi, and Active Directory from zero with 25 visual lessons, everyday analogies, and quizzes.',
       canonicalPath: '/beginners',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -204,8 +205,9 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/learning-lab') {
     const lab = VISUAL_LEARNING_LABS[0];
     return finalizeSEO({
-      title: `${lab.title} — Visual IT Lab`,
-      description: `${lab.subtitle} Play, pause, step forward, and simulate real network & system failures visually.`,
+      title: 'Visual IT Learning Lab — 8 System Simulations',
+      description:
+        'Step through 8 interactive packet, DNS, DHCP DORA, UEFI boot, Kerberos, and VPN simulations and inject faults to watch how IT systems recover.',
       canonicalPath: '/learning-lab',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -231,7 +233,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'IT Quizzes, Daily Challenge & Skill Badges',
       description:
-        'Test your IT Support knowledge with Daily IT Challenges, Networking, Windows, Hardware, Active Directory, Scenario, and Interview quizzes. Earn XP, streaks, and badges with zero login.',
+        'Test your IT Support skills with Daily Challenges plus Networking, Windows, Hardware, Active Directory, Scenario, and Interview quizzes—no login.',
       canonicalPath: '/challenges',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -251,9 +253,9 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/simulator') {
     const scenario = SIMULATOR_SCENARIOS[0];
     return finalizeSEO({
-      title: `${scenario.title} — IT Simulator`,
+      title: 'Helpdesk & SysAdmin Ticket Simulator (10 Cases)',
       description:
-        'Can you fix this IT problem? Step into an interactive IT Helpdesk & SysAdmin simulator across 10 real-world tickets with branching feedback.',
+        'Practice real IT incident triage across 10 helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.',
       canonicalPath: '/simulator',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -329,7 +331,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'Visual IT Commands Trainer & CLI Terminal',
       description:
-        'Beginner-friendly Windows CMD, Networking CMD, Windows Administration, PowerShell, Active Directory, and Linux commands trainer with a safe simulated practice terminal.',
+        'Practice Windows CMD, Networking, PowerShell, Active Directory, and Linux troubleshooting commands in a safe simulated browser CLI terminal.',
       canonicalPath: '/commands',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -349,7 +351,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'Networking Studio & IPv4 Subnet Calculator',
       description:
-        'Learn 13 core networking concepts visually (IP Address, Subnet Mask, Default Gateway, DNS, DHCP, MAC, TCP, UDP, Ports, OSI & TCP/IP) with an interactive IPv4 Subnet Calculator and clickable OSI layers.',
+        'Learn 13 core networking concepts visually with an interactive IPv4 Subnet & CIDR Calculator, clickable OSI layers, DNS guide, and ports table.',
       canonicalPath: '/networking-tools',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -369,7 +371,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'IT Interview Questions & Answers (L1–SysAdmin)',
       description:
-        'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
+        'Prepare for L1/L2 Helpdesk, Networking, Active Directory, Windows Server, M365, Linux, Azure, and SysAdmin interviews with real-world answers.',
       canonicalPath: '/interview-questions',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -381,7 +383,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
           '@type': 'CollectionPage',
           name: 'IT Support & SysAdmin Interview Questions',
           description:
-            'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
+            'Prepare for L1/L2 Helpdesk, Networking, Active Directory, Windows Server, M365, Linux, Azure, and SysAdmin interviews with real-world answers.',
           url: `${CANONICAL_SITE_ORIGIN}/interview-questions`,
           inLanguage: 'en',
         },
@@ -399,7 +401,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'IT Career Roadmaps & 13-Stage Learning Path',
       description:
-        'Follow 6 specialized IT career roadmaps (Windows Support, Networking, Linux, Active Directory, Help Desk Engineer, System Administrator) plus the connected 13-stage visual learning journey.',
+        'Follow 6 specialized IT career roadmaps (Help Desk, Windows, Networking, Linux, Active Directory, SysAdmin) plus a 13-stage visual learning path.',
       canonicalPath: '/roadmap',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -546,7 +548,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     return finalizeSEO({
       title: 'About IT SUPPORT & Enterprise Knowledge Architecture',
       description:
-        'Learn how IT SUPPORT empowers IT Support Engineers, Network Engineers, and SysAdmins with open-access troubleshooting runbooks and future-ready IT SUPPORT PRO services.',
+        'Learn how IT SUPPORT empowers Helpdesk Engineers, Network Admins, and SysAdmins with open troubleshooting runbooks and enterprise SOP architecture.',
       canonicalPath: '/about',
       breadcrumbs: [
         { name: 'Home', item: '/' },

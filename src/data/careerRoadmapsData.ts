@@ -44,7 +44,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     subtitle:
       'Go from zero IT experience to confident L1/L2 Help Desk Engineer—covering workstation triage, ticketing SLAs, networking isolation, Microsoft 365, printers, and live call etiquette.',
     metaDescription:
-      'Complete Help Desk Engineer Roadmap for 2026: 5 structured career phases covering CompTIA A+, Windows 11 triage, TCP/IP & DNS, Active Directory password/lockout workflows, and ITIL ticketing.',
+      'Help Desk Engineer Roadmap: 5 phases covering CompTIA A+, Windows 11 triage, TCP/IP & DNS, Active Directory lockouts, and ITIL ticketing.',
     targetRoles: ['IT Help Desk Technician (L1)', 'Service Desk Analyst', 'Desktop Support Specialist'],
     certifications: ['CompTIA A+ (Core 1 & 2)', 'ITIL 4 Foundation', 'Microsoft MS-900'],
     estimatedDuration: '6 – 10 Weeks',
@@ -171,7 +171,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     subtitle:
       'Master Windows 10 & Windows 11 internals—from UEFI/GPT boot repairs, BitLocker TPM keys, and WinSxS servicing to Event Viewer forensics, Registry safety, and BSOD dump analysis.',
     metaDescription:
-      'Step-by-step Windows Support Roadmap covering Windows 10/11 boot repair, DISM & SFC, Event Viewer IDs, BitLocker recovery, BSOD debugging, and Intune/Autopilot enrollment.',
+      'Windows Support Roadmap covering Windows 10/11 boot repair, DISM & SFC, Event Viewer IDs, BitLocker recovery, BSOD dumps, and Intune Autopilot.',
     targetRoles: ['Windows Desktop Support Engineer', 'Modern Workplace Technician', 'L2 Endpoint Engineer'],
     certifications: ['Microsoft MD-102 (Endpoint Administrator)', 'CompTIA A+ Core 2'],
     estimatedDuration: '6 – 8 Weeks',
@@ -277,7 +277,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     subtitle:
       'Build rock-solid packet-level intuition—from OSI 7-layer troubleshooting, IPv4 CIDR subnetting, and DHCP DORA to DNS hierarchies, 802.1Q VLAN trunks, WiFi RF tuning, and VPN MTU debugging.',
     metaDescription:
-      'Complete Networking Roadmap for IT engineers: OSI troubleshooting, IPv4 CIDR subnetting calculator labs, DHCP Relay, DNS records, VLAN switching, and IPSec VPN MTU tuning.',
+      'Networking Roadmap for IT engineers: OSI triage, IPv4 CIDR subnetting labs, DHCP Relay, DNS records, VLAN switching, and IPSec VPN MTU tuning.',
     targetRoles: ['Network Support Technician', 'Junior Network Engineer', 'NOC Analyst'],
     certifications: ['CompTIA Network+ (N10-009)', 'Cisco CCNA (200-301)'],
     estimatedDuration: '8 – 12 Weeks',
@@ -382,7 +382,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     subtitle:
       'Gain production confidence on Ubuntu, Debian, and RHEL/Rocky Linux—covering filesystem permissions, systemd logs, disk & inode rescues, LVM online resizing, SSH hardening, and SELinux.',
     metaDescription:
-      'Practical Linux Roadmap for IT Support & SysAdmins: permissions, systemd & journalctl debugging, inode/lsof disk rescue, LVM live expansion, SSH keys, and SELinux booleans.',
+      'Linux Roadmap for SysAdmins: filesystem permissions, systemd & journalctl debugging, inode/lsof disk rescue, LVM resize, SSH keys, and SELinux.',
     targetRoles: ['Linux Systems Administrator', 'Cloud Infrastructure Engineer', 'DevOps Support Engineer'],
     certifications: ['CompTIA Linux+ (XK0-005)', 'Red Hat RHCSA (EX200)', 'LPIC-1'],
     estimatedDuration: '8 – 10 Weeks',
@@ -483,7 +483,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     subtitle:
       'Become the go-to identity engineer—mastering Domain Controllers, DNS `_msdcs` SRV records, Kerberos vs NTLM, 5 FSMO roles, Group Policy LSDOU precedence, Event ID 4740 lockouts, and Hybrid Entra Sync.',
     metaDescription:
-      'Active Directory Roadmap for IT professionals: Domain Controllers, FSMO roles, AD DNS rules, repadmin/dcdiag health checks, Group Policy MS16-072 delegation, and LAPS security.',
+      'Active Directory Roadmap: Domain Controllers, FSMO roles, AD DNS rules, repadmin & dcdiag checks, GPO MS16-072 delegation, and Windows LAPS.',
     targetRoles: ['Active Directory Administrator', 'L2/L3 Infrastructure Engineer', 'Identity & Access Engineer'],
     certifications: ['Microsoft AZ-800 (Hybrid Server)', 'MS-900 / SC-300'],
     estimatedDuration: '6 – 9 Weeks',
@@ -585,7 +585,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     subtitle:
       'Transition from ticket triage to infrastructure ownership—covering Windows Server & Linux production ops, Hyper-V/VMware, 3-2-1-1-0 immutable backups, Microsoft 365 governance, Azure networking, and automation.',
     metaDescription:
-      'End-to-end System Administrator Roadmap covering Windows Server, Linux LVM, Hyper-V/VMware snapshot discipline, 3-2-1-1-0 immutable backups, Azure VNets, and Zero-Trust security.',
+      'System Administrator Roadmap covering Windows Server, Linux LVM, Hyper-V/VMware snapshots, 3-2-1-1-0 backups, Azure VNets, and Zero-Trust.',
     targetRoles: ['System Administrator', 'Infrastructure Engineer', 'Cloud & Hybrid Ops Admin'],
     certifications: ['Microsoft AZ-104 & AZ-800', 'CompTIA Security+ (SY0-701)', 'RHCSA'],
     estimatedDuration: '12 – 18 Weeks',

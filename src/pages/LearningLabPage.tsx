@@ -46,8 +46,9 @@ export const LearningLabPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: `${lab.title} — Visual IT Lab`,
-    description: `${lab.subtitle} Play, pause, step forward, and simulate real network & system failures visually.`,
+    title: 'Visual IT Learning Lab — 8 System Simulations',
+    description:
+      'Step through 8 interactive packet, DNS, DHCP DORA, UEFI boot, Kerberos, and VPN simulations and inject faults to watch how IT systems recover.',
     canonicalPath: '/learning-lab',
     breadcrumbs,
     jsonLd: buildCourseSchema({
@@ -445,6 +446,90 @@ export const LearningLabPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* All 8 Visual Simulations Curriculum Index */}
+      <section className="mt-10 rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-5 shadow-xs dark:shadow-none">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
+          <div>
+            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              All 8 Visual IT Simulations &amp; Related Troubleshooting Guides
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Load any simulation directly into the interactive packet stage above or explore matching diagnostic runbooks.
+            </p>
+          </div>
+          <Link
+            to="/beginners"
+            className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline shrink-0"
+          >
+            Start 25 Beginner IT Lessons →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {VISUAL_LEARNING_LABS.map((item) => {
+            const linkedGuide =
+              item.category === 'Active Directory'
+                ? '/active-directory-guide'
+                : item.category === 'Windows'
+                ? '/windows-troubleshooting'
+                : item.category === 'Email'
+                ? '/microsoft-365-guide'
+                : '/networking-solutions';
+            return (
+              <div
+                key={item.id}
+                className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-slate-50 dark:bg-[#090c16] p-4 flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <span className="text-[11px] font-mono font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                    {item.category} · {item.stages.length} Hops
+                  </span>
+                  <h3 className="mt-1 font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {item.subtitle}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#181f34] text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSelectLab(item.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline cursor-pointer"
+                  >
+                    Load Simulation
+                  </button>
+                  <Link
+                    to={linkedGuide}
+                    className="text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-[#8b6cff]"
+                  >
+                    Guide →
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+          <Link to="/networking-tools" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            IPv4 Subnet Calculator &amp; OSI Explorer →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/commands" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Practice Diagnostic Commands →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/issues/wifi-connected-but-no-internet-access" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            WiFi &amp; DNS Runbooks →
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };

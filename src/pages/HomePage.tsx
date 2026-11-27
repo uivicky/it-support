@@ -194,7 +194,7 @@ export const HomePage: React.FC = () => {
   usePageSEO({
     title: 'IT SUPPORT — IT Troubleshooting Guide, Labs & Roadmaps',
     description:
-      'Solve 325+ real-world Windows, Networking, Active Directory, Microsoft 365, Linux, and Azure issues with step-by-step fixes, daily challenges, and IT SUPPORT AI.',
+      'Solve 325+ real-world Windows, Networking, Active Directory, M365, Linux, and Azure issues with step-by-step fixes, challenges, and IT SUPPORT AI.',
     canonicalPath: '/',
     jsonLd: homeJsonLd,
   });

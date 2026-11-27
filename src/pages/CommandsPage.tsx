@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   Award,
   CheckCircle2,
   Play,
@@ -166,7 +168,7 @@ export const CommandsPage: React.FC = () => {
   usePageSEO({
     title: 'Visual IT Commands Trainer & CLI Terminal',
     description:
-      'Beginner-friendly Windows CMD, Networking CMD, Windows Administration, PowerShell, Active Directory, and Linux commands trainer with a safe simulated practice terminal.',
+      'Practice Windows CMD, Networking, PowerShell, Active Directory, and Linux troubleshooting commands in a safe simulated browser CLI terminal.',
     canonicalPath: '/commands',
     breadcrumbs,
     jsonLd: buildWebApplicationSchema({
@@ -561,6 +563,85 @@ export const CommandsPage: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Contextual Outbound Links to Domain Guides, Roadmaps & Real Runbooks */}
+      <section className="rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-5 shadow-xs dark:shadow-none">
+        <div>
+          <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            Apply These Commands in Real Troubleshooting Runbooks &amp; Career Tracks
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Jump straight from practicing CLI syntax to step-by-step enterprise SOPs, interactive ticket labs, and structured skill roadmaps.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-sm">
+          {[
+            {
+              title: 'Networking, DNS & DHCP Guide',
+              desc: 'Use ipconfig, ping, nslookup & Test-NetConnection on real outages.',
+              to: '/networking-solutions',
+            },
+            {
+              title: 'Windows 10 & 11 Troubleshooting',
+              desc: 'Pair DISM, SFC, and PowerShell repairs with client endpoint SOPs.',
+              to: '/windows-troubleshooting',
+            },
+            {
+              title: 'Active Directory & GPO Guide',
+              desc: 'Diagnose domain trusts, Kerberos, and GPOs with repadmin, dcdiag & gpresult.',
+              to: '/active-directory-guide',
+            },
+            {
+              title: 'Linux Administration & SSH Fixes',
+              desc: 'Inspect full disks, systemd daemons, and live ports on Linux servers.',
+              to: '/linux-troubleshooting',
+            },
+            {
+              title: 'Fix 169.254.x.x APIPA Failures',
+              desc: 'Real runbook applying ipconfig /release, /renew, and DHCP recovery.',
+              to: '/issues/ethernet-shows-unidentified-network-with-169-254-x-x-apipa-ip',
+            },
+            {
+              title: 'Helpdesk & SysAdmin Simulator',
+              desc: 'Test your diagnostic command choices across 10 realistic support tickets.',
+              to: '/simulator',
+            },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="group rounded-xl border border-slate-200 dark:border-[#1e2640] bg-slate-50 dark:bg-[#090c16] p-4 hover:border-sky-500 dark:hover:border-[#27d3f0] transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#27d3f0]">
+                  {item.title}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-[#27d3f0]" />
+              </div>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{item.desc}</p>
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+          <Link to="/roadmap" className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline">
+            Explore All 6 IT Career Roadmaps →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/issues/dns-probe-finished-nxdomain-on-valid-external-websites" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            DNS NXDOMAIN Runbook →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/issues/trust-relationship-between-workstation-and-primary-domain-failed" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            AD Trust Repair Runbook →
+          </Link>
+          <span className="text-slate-400">·</span>
+          <Link to="/issues/linux-root-partition-100-full-no-space-left-on-device-despite-du-showing-free-space" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
+            Linux 100% Disk Full Runbook →
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };

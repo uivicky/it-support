@@ -29,7 +29,7 @@ export const AboutPage: React.FC = () => {
   usePageSEO({
     title: 'About IT SUPPORT & Enterprise Knowledge Architecture',
     description:
-      'Learn how IT SUPPORT empowers IT Support Engineers, Network Engineers, and SysAdmins with open-access troubleshooting runbooks and future-ready IT SUPPORT PRO services.',
+      'Learn how IT SUPPORT empowers Helpdesk Engineers, Network Admins, and SysAdmins with open troubleshooting runbooks and enterprise SOP architecture.',
     canonicalPath: '/about',
     breadcrumbs,
   });
