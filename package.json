@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build:sitemap": "tsx scripts/generate-sitemap.ts",
-    "build": "npm run build:sitemap && vite build && tsx scripts/prerender.ts",
+    "build": "npm run build:sitemap && NODE_ENV=production vite build && NODE_ENV=production tsx scripts/prerender.ts",
     "start": "node server.ts",
     "preview": "vite preview",
     "test": "tsx --test src/utils/logic.test.ts",
@@ -34,7 +34,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

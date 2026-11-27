@@ -20,7 +20,7 @@ import {
   buildWebApplicationSchema,
   CANONICAL_SITE_ORIGIN,
   getCanonicalUrl,
-} from './seo';
+} from './seoSchemas';
 
 export const DEFAULT_ROBOTS =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';

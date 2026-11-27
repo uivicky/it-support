@@ -8,9 +8,12 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { build } from 'vite';
 import { DEVELOPER_BRANDING } from '../src/utils/developerBranding.ts';
-import { getAllPrerenderPaths, resolveStaticRouteSEO } from '../src/utils/routeSEO.ts';
+import type { ResolvedRouteSEO } from '../src/utils/routeSEO.ts';
+
+// Ensure React and ReactDOM/server resolve consistently in production mode
+// across Vite's SSR build and the Node prerender runtime (e.g. when CI/Vercel leaves NODE_ENV unset).
+process.env.NODE_ENV = 'production';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,10 +38,9 @@ function escapeHtmlText(value: string): string {
 
 function injectRouteIntoTemplate(
   templateHtml: string,
-  routePath: string,
+  seo: ResolvedRouteSEO,
   appHtml: string
 ): string {
-  const seo = resolveStaticRouteSEO(routePath);
   const safeTitle = escapeHtmlText(seo.fullTitle);
   const safeTitleAttr = escapeHtmlAttr(seo.fullTitle);
   const safeDescAttr = escapeHtmlAttr(seo.description);
@@ -124,6 +126,13 @@ function resolveOutputPath(routePath: string): string {
 }
 
 async function runPrerender() {
+  process.env.NODE_ENV = 'production';
+
+  const [{ build }, { getAllPrerenderPaths, resolveStaticRouteSEO }] = await Promise.all([
+    import('vite'),
+    import('../src/utils/routeSEO.ts'),
+  ]);
+
   const clientTemplatePath = path.join(DIST_DIR, 'index.html');
   if (!fs.existsSync(clientTemplatePath)) {
     throw new Error('dist/index.html not found. Run vite build before prerendering.');
@@ -135,6 +144,7 @@ async function runPrerender() {
   await build({
     root: ROOT_DIR,
     logLevel: 'silent',
+    mode: 'production',
     build: {
       ssr: 'src/entry-server.tsx',
       outDir: 'dist-ssr',
@@ -152,7 +162,8 @@ async function runPrerender() {
 
   for (const routePath of routesToRender) {
     const appHtml = ssrModule.renderRoute(routePath);
-    const fullHtml = injectRouteIntoTemplate(templateHtml, routePath, appHtml);
+    const seo = resolveStaticRouteSEO(routePath);
+    const fullHtml = injectRouteIntoTemplate(templateHtml, seo, appHtml);
     const outFile = resolveOutputPath(routePath);
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
     fs.writeFileSync(outFile, fullHtml, 'utf8');

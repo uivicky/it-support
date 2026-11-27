@@ -3,35 +3,38 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ isSsrBuild }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
+      dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
     },
     build: {
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes('node_modules/three')) {
-              return 'three-vendor';
-            }
-            if (id.includes('node_modules/lucide-react')) {
-              return 'icons-vendor';
-            }
-            if (
-              id.includes('node_modules/react-dom') ||
-              id.includes('node_modules/react-router') ||
-              id.includes('node_modules/react/')
-            ) {
-              return 'react-vendor';
-            }
-            return undefined;
+      rollupOptions: isSsrBuild
+        ? undefined
+        : {
+            output: {
+              manualChunks(id) {
+                if (id.includes('node_modules/three')) {
+                  return 'three-vendor';
+                }
+                if (id.includes('node_modules/lucide-react')) {
+                  return 'icons-vendor';
+                }
+                if (
+                  id.includes('node_modules/react-dom') ||
+                  id.includes('node_modules/react-router') ||
+                  id.includes('node_modules/react/')
+                ) {
+                  return 'react-vendor';
+                }
+                return undefined;
+              },
+            },
           },
-        },
-      },
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
