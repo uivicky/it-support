@@ -18,7 +18,12 @@ import { AIDiagnosticResponse, ChatMessage, ITIssue } from '../types';
 import { searchIssues } from '../utils/searchEngine';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { usePageSEO } from '../utils/seo';
+import { trackEvent } from '../utils/analytics';
+import {
+  buildWebApplicationSchema,
+  CANONICAL_SITE_ORIGIN,
+  usePageSEO,
+} from '../utils/seo';
 
 const TROUBLESHOOT_PROMPTS = [
   'Windows 11 Update fails with 0x80070005 Access Denied even after reboot',
@@ -64,11 +69,18 @@ export const AIAssistantPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: 'IT SUPPORT AI — Mode 1: IT Troubleshooting & Mode 2: IT Learning Teacher',
+    title: 'IT SUPPORT AI — Troubleshooting & Learning Tutor',
     description:
       'Switch between MODE 1: IT TROUBLESHOOTING and MODE 2: IT LEARNING TEACHER with adaptive beginner/student/engineer explanations and safe CLI guardrails.',
     canonicalPath: '/ai-assistant',
     breadcrumbs,
+    jsonLd: buildWebApplicationSchema({
+      name: 'IT SUPPORT AI — Troubleshooting & Personal IT Tutor',
+      description:
+        'Dual-mode AI IT troubleshooting diagnostic engine and beginner-friendly IT teacher with non-destructive CLI command guardrails.',
+      url: `${CANONICAL_SITE_ORIGIN}/ai-assistant`,
+      applicationCategory: 'EducationalApplication',
+    }),
   });
 
   useEffect(() => {
@@ -100,6 +112,12 @@ export const AIAssistantPage: React.FC = () => {
   const submitQuery = async (rawProblem: string) => {
     const cleanProblem = rawProblem.trim();
     if (!cleanProblem || loading) return;
+
+    trackEvent('ai_assistant_submit', {
+      mode,
+      learner_level: learnerLevel,
+      hinglish,
+    });
 
     const kbMatches = searchIssues(ALL_ISSUES, { query: cleanProblem }).slice(0, 5);
     if (kbMatches.length > 0) {

@@ -19,6 +19,7 @@ import {
   groupIssuesByCategory,
 } from '../utils/quickDeskHelpers';
 import { searchIssues } from '../utils/searchEngine';
+import { trackEvent } from '../utils/analytics';
 import { ThreeDiagnosticStage } from './ThreeDiagnosticStage';
 
 interface QuickDeskExplorerProps {
@@ -108,6 +109,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
     }
 
     setEmptyPromptNotice(null);
+    trackEvent('inline_ai_search', { source: 'quick_desk' });
     if (customPrompt !== undefined && customPrompt !== query) {
       onQueryChange(customPrompt);
     }
@@ -328,12 +330,12 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
           {groupedIssues.length > 0 ? (
             groupedIssues.map((group) => (
               <div key={group.category} className="mb-2">
-                <h3 className="px-2.5 pt-3 pb-1.5 font-['Sora',sans-serif] text-xs font-semibold text-slate-500 dark:text-[#8a90ab]">
+                <h2 className="px-2.5 pt-3 pb-1.5 font-['Sora',sans-serif] text-xs font-semibold text-slate-500 dark:text-[#8a90ab]">
                   {group.category}{' '}
                   <span className="font-normal text-slate-400 dark:text-slate-500 tabular-nums">
                     ({group.issues.length})
                   </span>
-                </h3>
+                </h2>
                 <div className="space-y-1">
                   {group.issues.map((issue) => {
                     const isSelected =
@@ -450,9 +452,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
 
                   {filteredIssues.length > 0 && (
                     <div className="space-y-2.5 pt-1">
-                      <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
+                      <h2 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                         Closest Verified Runbooks for &ldquo;{aiState.prompt}&rdquo;
-                      </h3>
+                      </h2>
                       <div className="space-y-2.5">
                         {filteredIssues.slice(0, 3).map((match) => (
                           <div
@@ -497,9 +499,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
 
                   {/* Staggered Numbered Steps (.st style) */}
                   <div className="space-y-3">
-                    <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
+                    <h2 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                       Step-by-Step Fix
-                    </h3>
+                    </h2>
                     {aiState.diagnostic.steps.map((step, idx) => (
                       <div
                         key={idx}
@@ -518,9 +520,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                   {/* Safe CLI Commands (kept dark-backed for terminal readability) */}
                   {aiState.diagnostic.commands.length > 0 && (
                     <div className="space-y-2.5">
-                      <h3 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
+                      <h2 className="font-['Sora',sans-serif] text-sm font-semibold text-slate-900 dark:text-white">
                         Recommended Safe Commands
-                      </h3>
+                      </h2>
                       <div className="space-y-2.5">
                         {aiState.diagnostic.commands.map((cmd, idx) => (
                           <div
@@ -610,10 +612,10 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               {/* Numbered Step-by-Step Solution Cards (matching .st in reference) */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+                  <h2 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                     Step-by-Step Solution ({activeIssue.solutionSteps.length}{' '}
                     Steps)
-                  </h3>
+                  </h2>
                   <span className="text-xs text-slate-500 dark:text-[#8a90ab] tabular-nums">
                     ID: {activeIssue.id}
                   </span>
@@ -638,10 +640,10 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               {activeIssue.commands.length > 0 && (
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <h2 className="font-['Sora',sans-serif] text-sm sm:text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                       <Terminal className="h-4 w-4 text-sky-600 dark:text-[#27d3f0]" />
                       <span>Diagnostic &amp; Fix Commands</span>
-                    </h3>
+                    </h2>
                     <Link
                       to="/commands"
                       className="text-xs font-medium text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap"
@@ -707,9 +709,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
               {/* Symptoms, Root Causes & Expected Verification */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 pt-1">
                 <div className="rounded-xl border border-slate-200 dark:border-[#1c233a] bg-slate-50 dark:bg-[#0e1019] p-4 space-y-2">
-                  <h4 className="font-['Sora',sans-serif] text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
+                  <h3 className="font-['Sora',sans-serif] text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
                     Common Symptoms
-                  </h4>
+                  </h3>
                   <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     {activeIssue.symptoms.map((sym, i) => (
                       <li key={i} className="leading-relaxed">
@@ -720,9 +722,9 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-slate-200 dark:border-[#1c233a] bg-slate-50 dark:bg-[#0e1019] p-4 space-y-2">
-                  <h4 className="font-['Sora',sans-serif] text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                  <h3 className="font-['Sora',sans-serif] text-xs font-semibold text-indigo-700 dark:text-[#8b6cff]">
                     Likely Root Causes
-                  </h4>
+                  </h3>
                   <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     {activeIssue.possibleCauses.map((cause, i) => (
                       <li key={i} className="leading-relaxed">

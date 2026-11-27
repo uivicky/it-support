@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bookmark, BookmarkCheck, Terminal } from 'lucide-react';
 import { ITIssue } from '../types';
 import { calculateIssueReadingTime } from '../utils/articleEnhancements';
+import { trackEvent } from '../utils/analytics';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 
 interface IssueCardProps {
@@ -48,7 +49,14 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue }) => {
 
           <button
             type="button"
-            onClick={() => toggleBookmark(issue.id)}
+            onClick={() => {
+              toggleBookmark(issue.id);
+              trackEvent('bookmark_toggled', {
+                issue_id: issue.id,
+                action: isSaved ? 'removed' : 'added',
+                source: 'issue_card',
+              });
+            }}
             aria-pressed={isSaved}
             aria-label={isSaved ? `Remove bookmark for ${issue.title}` : `Bookmark ${issue.title}`}
             title={isSaved ? 'Saved to Bookmarks' : 'Bookmark Runbook'}

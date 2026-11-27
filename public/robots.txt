@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
-Sitemap: https://it-support-engg.vercel.app/sitemap.xml
+Disallow: /api/
 
+Sitemap: https://it-support-engg.vercel.app/sitemap.xml

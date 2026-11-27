@@ -23,6 +23,7 @@ import {
 import { ConceptIllustration } from '../components/TechVisuals';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { trackEvent } from '../utils/analytics';
 import { buildCourseSchema, CANONICAL_SITE_ORIGIN, usePageSEO } from '../utils/seo';
 
 export const BeginnersPage: React.FC = () => {
@@ -69,7 +70,7 @@ export const BeginnersPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: `${lesson.title} — IT For Absolute Beginners | IT SUPPORT`,
+    title: `${lesson.title} — IT Basics Lesson`,
     description: `${lesson.simpleExplanation} Learn IT from zero with interactive visual diagrams, real-life analogies, Hinglish support, and instant mini quizzes.`,
     canonicalPath: '/beginners',
     breadcrumbs,
@@ -122,6 +123,10 @@ export const BeginnersPage: React.FC = () => {
     if (allAnswered && !lessonJustCompleted) {
       completeLesson(lesson.id);
       setLessonJustCompleted(true);
+      trackEvent('lesson_completed', {
+        lesson_id: lesson.id,
+        lesson_number: lesson.number,
+      });
     }
   };
 

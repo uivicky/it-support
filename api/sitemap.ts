@@ -7,7 +7,6 @@ const STATIC_ROUTES = [
   '/challenges',
   '/simulator',
   '/issues',
-  '/quick-desk',
   '/ai-assistant',
   '/windows-troubleshooting',
   '/networking-solutions',
@@ -20,6 +19,12 @@ const STATIC_ROUTES = [
   '/networking-tools',
   '/interview-questions',
   '/roadmap',
+  '/roadmap/help-desk-engineer',
+  '/roadmap/windows-support',
+  '/roadmap/networking',
+  '/roadmap/linux',
+  '/roadmap/active-directory',
+  '/roadmap/system-administrator',
   '/about',
   '/contact',
   '/privacy-policy',
@@ -28,17 +33,22 @@ const STATIC_ROUTES = [
 
 export default function handler(req: any, res: any) {
   const proto = req.headers?.['x-forwarded-proto'] || 'https';
-  const host = req.headers?.host || 'itsupport.vercel.app';
+  const host = req.headers?.host || 'it-support-engg.vercel.app';
   const baseUrl =
     process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
       ? process.env.APP_URL.replace(/\/$/, '')
       : `${proto}://${host}`;
   const today = new Date().toISOString().split('T')[0];
 
-  const staticEntries = STATIC_ROUTES.map(
-    (route) =>
-      `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${route === '/' ? '1.0' : '0.8'}</priority>\n  </url>`
-  );
+  const staticEntries = STATIC_ROUTES.map((route) => {
+    const priority =
+      route === '/'
+        ? '1.0'
+        : route.includes('troubleshooting') || route === '/issues'
+        ? '0.9'
+        : '0.8';
+    return `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+  });
 
   const issueEntries = ALL_ISSUES.map(
     (issue) =>
@@ -51,5 +61,6 @@ export default function handler(req: any, res: any) {
   ].join('\n')}\n</urlset>`;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
   return res.status(200).send(xml);
 }

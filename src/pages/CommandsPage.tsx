@@ -19,7 +19,12 @@ import {
 } from '../utils/terminalSimulator';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { usePageSEO } from '../utils/seo';
+import { trackEvent } from '../utils/analytics';
+import {
+  buildWebApplicationSchema,
+  CANONICAL_SITE_ORIGIN,
+  usePageSEO,
+} from '../utils/seo';
 
 type TrainerCategory =
   | 'All'
@@ -159,11 +164,18 @@ export const CommandsPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: 'Visual IT Commands Trainer & CLI Library — IT SUPPORT',
+    title: 'Visual IT Commands Trainer & CLI Terminal',
     description:
       'Beginner-friendly Windows CMD, Networking CMD, Windows Administration, PowerShell, Active Directory, and Linux commands trainer with a safe simulated practice terminal.',
     canonicalPath: '/commands',
     breadcrumbs,
+    jsonLd: buildWebApplicationSchema({
+      name: 'IT SUPPORT Visual Commands Trainer & Simulated Terminal',
+      description:
+        'Safe browser-sandboxed Windows CMD, PowerShell, Active Directory, and Linux terminal simulator with field-by-field output breakdown.',
+      url: `${CANONICAL_SITE_ORIGIN}/commands`,
+      applicationCategory: 'EducationalApplication',
+    }),
   });
 
   const runInSimulator = (cmdText: string) => {
@@ -177,6 +189,11 @@ export const CommandsPage: React.FC = () => {
     if (res.recognized && res.canonicalKey) {
       practiceCommand(res.canonicalKey);
     }
+
+    trackEvent('command_simulated', {
+      command: res.canonicalKey || cmdText.trim().split(/\s+/)[0].toLowerCase() || 'unknown',
+      recognized: res.recognized,
+    });
 
     setHistory((prev) => [
       ...prev.slice(-7),

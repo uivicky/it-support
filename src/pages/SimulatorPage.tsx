@@ -15,7 +15,12 @@ import { SIMULATOR_SCENARIOS, SimulatorScenario } from '../data/simulatorData';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-import { usePageSEO } from '../utils/seo';
+import { trackEvent } from '../utils/analytics';
+import {
+  buildWebApplicationSchema,
+  CANONICAL_SITE_ORIGIN,
+  usePageSEO,
+} from '../utils/seo';
 
 type DiffFilter = 'All' | 'Beginner' | 'Intermediate' | 'Advanced';
 
@@ -54,11 +59,18 @@ export const SimulatorPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: `${scenario.title} — Real-World IT Simulator | IT SUPPORT`,
+    title: `${scenario.title} — IT Simulator`,
     description:
       'Can you fix this IT problem? Step into an interactive IT Helpdesk & SysAdmin simulator across 10 real-world tickets with branching feedback.',
     canonicalPath: '/simulator',
     breadcrumbs,
+    jsonLd: buildWebApplicationSchema({
+      name: 'IT SUPPORT Real-World Helpdesk Ticket Simulator',
+      description:
+        'Interactive 10-scenario IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.',
+      url: `${CANONICAL_SITE_ORIGIN}/simulator`,
+      applicationCategory: 'EducationalApplication',
+    }),
   });
 
   const selectScenario = (id: string) => {
@@ -89,6 +101,11 @@ export const SimulatorPage: React.FC = () => {
       setTriedOptionIds([]);
     } else {
       const res = solveScenario(scenario.id, !hadWrongAttempt);
+      trackEvent('simulator_ticket_solved', {
+        scenario_id: scenario.id,
+        first_try: !hadWrongAttempt,
+        xp_gained: res.xpGained,
+      });
       setTicketSolvedBanner({
         xpGained: res.xpGained,
         newlyUnlockedBadges: res.newlyUnlockedBadges,

@@ -55,10 +55,11 @@ export const ProfileDashboardPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: 'User Profile, Bookmarks & Learning Progress Dashboard | IT SUPPORT',
+    title: 'Profile, Bookmarks & Learning Progress',
     description:
       'View your saved troubleshooting bookmarks, earned engineering badges, XP level, daily streak, and IT career roadmap progress—saved locally with zero login.',
     canonicalPath: '/profile',
+    robots: 'noindex, follow',
     breadcrumbs,
   });
 

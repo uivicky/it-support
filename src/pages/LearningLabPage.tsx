@@ -17,6 +17,7 @@ import { CopyButton } from '../components/CopyButton';
 import { AnimatedPacketPipeline } from '../components/TechVisuals';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { trackEvent } from '../utils/analytics';
 import { buildCourseSchema, CANONICAL_SITE_ORIGIN, usePageSEO } from '../utils/seo';
 
 export const LearningLabPage: React.FC = () => {
@@ -45,7 +46,7 @@ export const LearningLabPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: `${lab.title} — Visual IT Learning Lab | IT SUPPORT`,
+    title: `${lab.title} — Visual IT Lab`,
     description: `${lab.subtitle} Play, pause, step forward, and simulate real network & system failures visually.`,
     canonicalPath: '/learning-lab',
     breadcrumbs,
@@ -80,6 +81,7 @@ export const LearningLabPage: React.FC = () => {
         if (next >= lab.stages.length) {
           setIsPlaying(false);
           exploreLab(lab.id);
+          trackEvent('lab_completed', { lab_id: lab.id, mode: 'autoplay' });
           return lab.stages.length - 1;
         }
         return next;
@@ -100,6 +102,7 @@ export const LearningLabPage: React.FC = () => {
       const next = (prev + 1) % lab.stages.length;
       if (next === lab.stages.length - 1) {
         exploreLab(lab.id);
+        trackEvent('lab_completed', { lab_id: lab.id, mode: 'manual' });
       }
       return next;
     });

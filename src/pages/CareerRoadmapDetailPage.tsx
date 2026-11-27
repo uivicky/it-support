@@ -77,12 +77,13 @@ export const CareerRoadmapDetailPage: React.FC = () => {
 
   usePageSEO({
     title: roadmap
-      ? `${roadmap.title} — Complete Career Track | IT SUPPORT`
+      ? `${roadmap.title} — Career Track`
       : 'IT Career Roadmap Not Found',
     description: roadmap
       ? roadmap.metaDescription
       : 'Explore structured Windows, Networking, Linux, Active Directory, Help Desk, and System Administrator roadmaps.',
-    canonicalPath: roadmap ? roadmap.route : '/roadmap',
+    canonicalPath: roadmap ? roadmap.route : `/roadmap/${slug || ''}`,
+    robots: !roadmap ? 'noindex, nofollow' : undefined,
     breadcrumbs,
     jsonLd,
   });

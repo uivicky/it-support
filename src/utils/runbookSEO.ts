@@ -10,21 +10,71 @@ export interface EnrichedSEOData {
   searchIntentTitle: string;
   metaDescription: string;
   primaryH1: string;
+  realWorldExample: string;
+  commonMistakes: string[];
+  conclusionSummary: string;
   faqs: { question: string; answer: string }[];
   verificationProcedure: string[];
   advancedDiagnostics: string[];
   officialReferences: { name: string; url: string; note: string }[];
 }
 
-export function formatSearchIntentTitle(issue: ITIssue): string {
-  // If title already starts with "How to" or similar, polish it
-  const cleanTitle = issue.title.trim();
-  const errorCodePart = issue.errorCode ? ` (${issue.errorCode})` : '';
+export function trimAtWordBoundary(text: string, maxLen: number): string {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxLen) return normalized;
+  const sliced = normalized.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cut = lastSpace > Math.floor(maxLen * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+  return cut.replace(/[,:;.\-–—]+$/g, '').trim();
+}
 
-  if (/^(how to|fix|troubleshoot)/i.test(cleanTitle)) {
-    return `${cleanTitle}${errorCodePart} — Step-by-Step Fix`;
+export function formatSearchIntentTitle(issue: ITIssue): string {
+  const cleanTitle = issue.title.trim();
+  const errorCodePart =
+    issue.errorCode && !cleanTitle.toLowerCase().includes(issue.errorCode.toLowerCase())
+      ? ` (${issue.errorCode})`
+      : '';
+
+  if (/^(how to|fix|troubleshoot|resolve)/i.test(cleanTitle)) {
+    return `${cleanTitle}${errorCodePart}`;
   }
-  return `How to Fix ${cleanTitle}${errorCodePart} — IT Support Guide`;
+  return `How to Fix ${cleanTitle}${errorCodePart}`;
+}
+
+export function buildRunbookMetaDescription(issue: ITIssue): string {
+  const baseDesc = issue.shortDescription.replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+  const primaryCmd = issue.commands[0]?.command?.split('\n')[0]?.trim();
+  const suffixWithCmd = primaryCmd
+    ? ` Fix ${issue.category} step-by-step using ${primaryCmd} with root causes & verification.`
+    : ` Step-by-step ${issue.category} troubleshooting, root causes, commands & prevention.`;
+  const shortSuffix = ` Step-by-step ${issue.category} fix, commands & root causes.`;
+
+  // Try combining full description + rich suffix within 160 chars
+  const fullCandidate = `${baseDesc}.${suffixWithCmd}`;
+  if (fullCandidate.length >= 120 && fullCandidate.length <= 160) {
+    return fullCandidate;
+  }
+
+  const compactCandidate = `${baseDesc}.${shortSuffix}`;
+  if (compactCandidate.length >= 120 && compactCandidate.length <= 160) {
+    return compactCandidate;
+  }
+
+  // Fit base description at word boundary so suffix lands cleanly inside 125-158 chars
+  const maxBaseLen = Math.max(60, 158 - shortSuffix.length - 1);
+  const trimmedBase = trimAtWordBoundary(baseDesc, maxBaseLen);
+  const assembled = `${trimmedBase}.${shortSuffix}`;
+
+  if (assembled.length >= 115 && assembled.length <= 160) {
+    return assembled;
+  }
+
+  if (assembled.length > 160) {
+    const cleanCut = trimAtWordBoundary(assembled, 157);
+    return cleanCut.endsWith('.') ? cleanCut : `${cleanCut}.`;
+  }
+
+  return `${assembled} (${issue.difficulty} runbook)`;
 }
 
 export function buildOfficialReferences(category: string): { name: string; url: string; note: string }[] {
@@ -135,6 +185,26 @@ export function buildOfficialReferences(category: string): { name: string; url: 
   ];
 }
 
+export function generateRealWorldExample(issue: ITIssue): string {
+  const firstSymptom = issue.symptoms[0] || issue.shortDescription;
+  const primaryCmd = issue.commands[0]?.command?.split('\n')[0] || 'system diagnostics';
+  const codeText = issue.errorCode ? ` showing ${issue.errorCode}` : '';
+  return `Helpdesk Ticket Scenario (${issue.category}): A staff member escalates "${issue.title}"${codeText} while reporting "${firstSymptom.replace(/\.$/, '')}". Instead of immediately reimaging or rebooting blindly, the technician inspects logs, applies step 1 ("${(issue.solutionSteps[0] || '').replace(/\.$/, '')}"), validates state via "${primaryCmd}", and confirms: ${issue.expectedResult}`;
+}
+
+export function generateCommonMistakes(issue: ITIssue): string[] {
+  const safeTip = issue.preventionTips[0] || 'Keep backups and change logs before editing configuration.';
+  return [
+    `Skipping symptom verification and applying registry, firewall, or service resets before checking Event Viewer or system logs.`,
+    `Running administrative ${issue.category} commands in a standard non-elevated shell or without verifying target hostnames and scopes.`,
+    `Closing the ticket once an error disappears temporarily instead of addressing the long-term root cause (${safeTip.replace(/\.$/, '')}).`,
+  ];
+}
+
+export function generateConclusionSummary(issue: ITIssue): string {
+  return `Resolving "${issue.title}" cleanly requires isolating which ${issue.category} layer failed, executing safe remediation commands in order, and verifying system stability against baseline monitoring—typically completed within ${issue.estimatedTime}.`;
+}
+
 export function generateRunbookFAQs(issue: ITIssue): { question: string; answer: string }[] {
   const codeSuffix = issue.errorCode ? ` (Error ${issue.errorCode})` : '';
 
@@ -174,8 +244,11 @@ export function generateAdvancedDiagnostics(issue: ITIssue): string[] {
 
 export function enrichRunbookSEO(issue: ITIssue): EnrichedSEOData {
   const searchIntentTitle = formatSearchIntentTitle(issue);
-  const metaDescription = `${issue.shortDescription.slice(0, 120)} Complete step-by-step fix, CLI commands, root cause analysis, and prevention guide.`.slice(0, 155);
+  const metaDescription = buildRunbookMetaDescription(issue);
   const primaryH1 = searchIntentTitle;
+  const realWorldExample = generateRealWorldExample(issue);
+  const commonMistakes = generateCommonMistakes(issue);
+  const conclusionSummary = generateConclusionSummary(issue);
   const faqs = generateRunbookFAQs(issue);
   const verificationProcedure = generateVerificationProcedure(issue);
   const advancedDiagnostics = generateAdvancedDiagnostics(issue);
@@ -185,6 +258,9 @@ export function enrichRunbookSEO(issue: ITIssue): EnrichedSEOData {
     searchIntentTitle,
     metaDescription,
     primaryH1,
+    realWorldExample,
+    commonMistakes,
+    conclusionSummary,
     faqs,
     verificationProcedure,
     advancedDiagnostics,

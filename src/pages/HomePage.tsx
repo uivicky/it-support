@@ -52,7 +52,11 @@ import { DailyChallengeWidget } from '../components/DailyChallengeWidget';
 import { NewsletterForm } from '../components/NewsletterForm';
 import { RelatedVideosSection } from '../components/RelatedVideosSection';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-import { buildFaqSchema, usePageSEO } from '../utils/seo';
+import {
+  buildFaqSchema,
+  buildOrganizationSchema,
+  usePageSEO,
+} from '../utils/seo';
 import { ITCategory } from '../types';
 
 const HERO_FLOW_NODES = [
@@ -181,15 +185,16 @@ export const HomePage: React.FC = () => {
           'query-input': 'required name=search_term_string',
         },
       },
+      buildOrganizationSchema(),
       buildFaqSchema(HOME_FAQS),
     ],
     []
   );
 
   usePageSEO({
-    title: 'IT SUPPORT — Complete IT Troubleshooting Guide, Labs & Cert Roadmap',
+    title: 'IT SUPPORT — IT Troubleshooting Guide, Labs & Roadmaps',
     description:
-      'Solve 325+ real-world Windows, Networking, Active Directory, Microsoft 365, Linux, and Azure issues with step-by-step fixes, daily challenges, certification roadmap, and IT SUPPORT AI.',
+      'Solve 325+ real-world Windows, Networking, Active Directory, Microsoft 365, Linux, and Azure issues with step-by-step fixes, daily challenges, and IT SUPPORT AI.',
     canonicalPath: '/',
     jsonLd: homeJsonLd,
   });
@@ -810,7 +815,10 @@ export const HomePage: React.FC = () => {
                     <img
                       src={lvl.img}
                       alt={lvl.title}
+                      width={800}
+                      height={597}
                       loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setBrokenImages((prev) => ({ ...prev, [lvl.id]: true }))

@@ -48,6 +48,7 @@ import {
 } from '../utils/articleEnhancements';
 import { enrichRunbookSEO } from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
+import { trackEvent } from '../utils/analytics';
 
 function getBeginnerContextForCategory(category: string): {
   analogy: string;
@@ -286,12 +287,13 @@ export const IssueDetailPage: React.FC = () => {
   );
 
   usePageSEO({
-    title: enrichedSEO ? enrichedSEO.searchIntentTitle : 'Troubleshooting Runbook',
+    title: enrichedSEO ? enrichedSEO.searchIntentTitle : 'Troubleshooting Runbook Not Found',
     description: enrichedSEO
       ? enrichedSEO.metaDescription
-      : 'Browse 325+ verified IT troubleshooting guides on IT SUPPORT.',
-    canonicalPath: issue ? `/issues/${issue.slug}` : '/issues',
-    ogType: 'article',
+      : 'The requested troubleshooting runbook could not be found. Browse 325+ verified IT troubleshooting guides on IT SUPPORT.',
+    canonicalPath: issue ? `/issues/${issue.slug}` : `/issues/${slug || ''}`,
+    robots: !issue ? 'noindex, nofollow' : undefined,
+    ogType: issue ? 'article' : 'website',
     breadcrumbs,
     jsonLd: jsonLdPayload,
   });
@@ -338,6 +340,11 @@ export const IssueDetailPage: React.FC = () => {
       const next = prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx];
       if (next.length === issue.solutionSteps.length && !isMarkedSolved) {
         markIssueRead(issue.id);
+        trackEvent('runbook_solved', {
+          issue_id: issue.id,
+          category: issue.category,
+          source: 'step_checklist',
+        });
       }
       return next;
     });
@@ -434,7 +441,14 @@ export const IssueDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => toggleBookmark(issue.id)}
+              onClick={() => {
+                toggleBookmark(issue.id);
+                trackEvent('bookmark_toggled', {
+                  issue_id: issue.id,
+                  action: isBookmarked ? 'removed' : 'added',
+                  source: 'issue_detail',
+                });
+              }}
               aria-pressed={isBookmarked}
               className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isBookmarked
@@ -452,7 +466,14 @@ export const IssueDetailPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => markIssueRead(issue.id)}
+              onClick={() => {
+                markIssueRead(issue.id);
+                trackEvent('runbook_solved', {
+                  issue_id: issue.id,
+                  category: issue.category,
+                  source: 'manual_button',
+                });
+              }}
               disabled={isMarkedSolved}
               className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isMarkedSolved
@@ -737,41 +758,82 @@ export const IssueDetailPage: React.FC = () => {
 
         {/* Verification Procedure & Advanced Diagnostics */}
         {enrichedSEO && (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
-              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
-                <span>Verification &amp; Remediation Validation</span>
-              </h2>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                {enrichedSEO.verificationProcedure.map((vStep, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="font-mono text-xs font-bold text-sky-700 dark:text-[#27d3f0] mt-0.5 tabular-nums">
-                      {idx + 1}.
-                    </span>
-                    <span>{vStep}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          <>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+                <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
+                  <span>Verification &amp; Remediation Validation</span>
+                </h2>
+                <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  {enrichedSEO.verificationProcedure.map((vStep, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="font-mono text-xs font-bold text-sky-700 dark:text-[#27d3f0] mt-0.5 tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      <span>{vStep}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
-              <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
-                <span>Advanced Enterprise Isolation</span>
+              <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+                <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Terminal className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
+                  <span>Advanced Enterprise Isolation</span>
+                </h2>
+                <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  {enrichedSEO.advancedDiagnostics.map((diag, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="font-mono text-xs font-bold text-indigo-600 dark:text-[#8b6cff] mt-0.5">
+                        •
+                      </span>
+                      <span>{diag}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+
+            {/* Real-World Example, Common Mistakes & Engineering Conclusion */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-2.5">
+                <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Wrench className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
+                  <span>Real-World Ticket Example</span>
+                </h2>
+                <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  {enrichedSEO.realWorldExample}
+                </p>
+              </section>
+
+              <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-2.5">
+                <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <span>Common Mistakes to Avoid</span>
+                </h2>
+                <ul className="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  {enrichedSEO.commonMistakes.map((mistake, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                        !
+                      </span>
+                      <span>{mistake}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+
+            <section className="rounded-xl border border-slate-200 bg-slate-50 dark:border-[#1e2642] dark:bg-[#0a0d18] p-5">
+              <h2 className="font-['Sora',sans-serif] text-sm font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                Runbook Summary
               </h2>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                {enrichedSEO.advancedDiagnostics.map((diag, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="font-mono text-xs font-bold text-indigo-600 dark:text-[#8b6cff] mt-0.5">
-                      •
-                    </span>
-                    <span>{diag}</span>
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                {enrichedSEO.conclusionSummary}
+              </p>
             </section>
-          </div>
+          </>
         )}
 
         {/* Frequently Asked Questions (Interactive Accordion + Schema) */}

@@ -30,7 +30,11 @@ import {
 } from '../utils/networkCalc';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { usePageSEO } from '../utils/seo';
+import {
+  buildWebApplicationSchema,
+  CANONICAL_SITE_ORIGIN,
+  usePageSEO,
+} from '../utils/seo';
 
 type ToolSection =
   | 'visual-lessons'
@@ -62,11 +66,18 @@ export const NetworkingToolsPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: 'Interactive Networking Learning & Subnet Calculator — IP, DNS, DHCP, OSI & Ports',
+    title: 'Networking Studio & IPv4 Subnet Calculator',
     description:
       'Learn 13 core networking concepts visually (IP Address, Subnet Mask, Default Gateway, DNS, DHCP, MAC, TCP, UDP, Ports, OSI & TCP/IP) with an interactive IPv4 Subnet Calculator and clickable OSI layers.',
     canonicalPath: '/networking-tools',
     breadcrumbs,
+    jsonLd: buildWebApplicationSchema({
+      name: 'IT SUPPORT IPv4 Subnet Calculator & Visual Networking Studio',
+      description:
+        'Interactive IPv4 CIDR/Subnet Mask calculator, clickable 7-layer OSI Explorer, DNS record lookup visualizer, and common TCP/UDP ports reference.',
+      url: `${CANONICAL_SITE_ORIGIN}/networking-tools`,
+      applicationCategory: 'UtilitiesApplication',
+    }),
   });
 
   const selectedLesson = useMemo(

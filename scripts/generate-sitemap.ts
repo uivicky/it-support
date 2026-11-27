@@ -1,7 +1,7 @@
 /**
  * Pre-build script to generate public/sitemap.xml
  * Ensures Vercel and any static hosting deploy with a complete, pre-rendered sitemap
- * containing all 325+ IT troubleshooting runbooks and 23 canonical static routes.
+ * containing all 325+ IT troubleshooting runbooks and 28 canonical indexable static routes.
  */
 
 import fs from 'fs';
@@ -21,7 +21,6 @@ const STATIC_ROUTES = [
   '/challenges',
   '/simulator',
   '/issues',
-  '/quick-desk',
   '/ai-assistant',
   '/windows-troubleshooting',
   '/networking-solutions',
@@ -40,7 +39,6 @@ const STATIC_ROUTES = [
   '/roadmap/linux',
   '/roadmap/active-directory',
   '/roadmap/system-administrator',
-  '/profile',
   '/about',
   '/contact',
   '/privacy-policy',

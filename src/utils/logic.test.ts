@@ -399,7 +399,7 @@ describe('Developer Branding & Official WhatsApp Configuration', () => {
 });
 
 describe('Global SEO & Runbook Enrichment Integrity', () => {
-  it('enriches all 325+ runbooks with search-intent titles, FAQs, verification steps, and vendor references', async () => {
+  it('enriches all 325+ runbooks with search-intent titles, word-boundary meta descriptions, examples, mistakes, FAQs, and vendor references', async () => {
     const { enrichRunbookSEO } = await import('./runbookSEO');
 
     assert.equal(ALL_ISSUES.length, 325);
@@ -407,7 +407,13 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     for (const issue of ALL_ISSUES) {
       const enriched = enrichRunbookSEO(issue);
       assert.ok(enriched.searchIntentTitle.length > 10, `Short SEO title on ${issue.id}`);
-      assert.ok(enriched.metaDescription.length >= 60 && enriched.metaDescription.length <= 165, `Meta description length invalid on ${issue.id}: ${enriched.metaDescription.length}`);
+      assert.ok(
+        enriched.metaDescription.length >= 100 && enriched.metaDescription.length <= 160,
+        `Meta description length invalid on ${issue.id}: ${enriched.metaDescription.length} ("${enriched.metaDescription}")`
+      );
+      assert.ok(enriched.realWorldExample.length > 40, `Missing realWorldExample on ${issue.id}`);
+      assert.equal(enriched.commonMistakes.length, 3, `Expected 3 common mistakes on ${issue.id}`);
+      assert.ok(enriched.conclusionSummary.length > 30, `Missing conclusionSummary on ${issue.id}`);
       assert.ok(enriched.faqs.length >= 3, `Missing FAQs on ${issue.id}`);
       assert.ok(enriched.verificationProcedure.length >= 3, `Missing verification on ${issue.id}`);
       assert.ok(enriched.officialReferences.length >= 2, `Missing vendor refs on ${issue.id}`);
@@ -417,7 +423,7 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     }
   });
 
-  it('generates canonical sitemap covering 348 URLs matching all public routes', async () => {
+  it('generates canonical sitemap covering 353 canonical indexable URLs and excludes noindex/alias pages', async () => {
     const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
     const xml = buildSitemapXml('https://it-support-engg.vercel.app');
 
@@ -425,13 +431,15 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/windows-troubleshooting</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/issues/windows-update-failed-with-error-0x80070005-access-denied</loc>'));
-
-    assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/profile</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/roadmap/help-desk-engineer</loc>'));
 
-    // Count URLs in sitemap (30 static routes + 325 issues = 355)
+    // Non-canonical / noindex routes must be excluded from XML sitemap
+    assert.ok(!xml.includes('<loc>https://it-support-engg.vercel.app/profile</loc>'));
+    assert.ok(!xml.includes('<loc>https://it-support-engg.vercel.app/quick-desk</loc>'));
+
+    // Count URLs in sitemap (28 canonical static routes + 325 issues = 353)
     const urlMatches = xml.match(/<loc>/g);
-    assert.equal(urlMatches?.length, 355, `Expected 355 URLs in sitemap, found ${urlMatches?.length}`);
+    assert.equal(urlMatches?.length, 353, `Expected 353 URLs in sitemap, found ${urlMatches?.length}`);
   });
 
   it('validates user bookmarks, 6 dedicated career roadmaps, reading time, auto-internal linking, and video guides', async () => {

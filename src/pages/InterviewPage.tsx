@@ -6,7 +6,7 @@ import {
 } from '../data/interviewAndRoadmapData';
 import { DifficultyLevel, InterviewTrack } from '../types';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { usePageSEO } from '../utils/seo';
+import { buildFaqSchema, CANONICAL_SITE_ORIGIN, usePageSEO } from '../utils/seo';
 
 export const InterviewPage: React.FC = () => {
   const [selectedTrack, setSelectedTrack] = useState<'All' | InterviewTrack>('All');
@@ -18,12 +18,34 @@ export const InterviewPage: React.FC = () => {
     { name: 'Interview Questions', item: '/interview-questions' },
   ];
 
+  const interviewSchema = useMemo(
+    () => [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'IT Support & SysAdmin Interview Questions',
+        description:
+          'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
+        url: `${CANONICAL_SITE_ORIGIN}/interview-questions`,
+        inLanguage: 'en',
+      },
+      buildFaqSchema(
+        INTERVIEW_QUESTIONS.slice(0, 12).map((q) => ({
+          question: q.question,
+          answer: `${q.shortAnswer} Example: ${q.practicalExample}`,
+        }))
+      ),
+    ],
+    []
+  );
+
   usePageSEO({
-    title: 'IT Interview Questions & Scenario-Based Answers (L1 to SysAdmin)',
+    title: 'IT Interview Questions & Answers (L1–SysAdmin)',
     description:
       'Prepare for L1/L2 Helpdesk, Desktop Support, Networking, Active Directory, Windows Server, Microsoft 365, Linux, Azure, and System Administrator interviews with practical examples.',
     canonicalPath: '/interview-questions',
     breadcrumbs,
+    jsonLd: interviewSchema,
   });
 
   const filteredQuestions = useMemo(() => {

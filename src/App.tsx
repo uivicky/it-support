@@ -7,28 +7,59 @@ import {
   useLocation,
 } from 'react-router-dom';
 import { initGA, trackPageView } from './utils/analytics';
+import { usePageSEO } from './utils/seo';
 import { DOMAIN_GUIDES } from './data/issuesIndex';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
-import { IssuesListPage } from './pages/IssuesListPage';
-import { IssueDetailPage } from './pages/IssueDetailPage';
-import { DomainGuidePage } from './pages/DomainGuidePage';
-import { AIAssistantPage } from './pages/AIAssistantPage';
-import { CommandsPage } from './pages/CommandsPage';
-import { NetworkingToolsPage } from './pages/NetworkingToolsPage';
-import { InterviewPage } from './pages/InterviewPage';
-import { RoadmapPage } from './pages/RoadmapPage';
-import { BeginnersPage } from './pages/BeginnersPage';
-import { LearningLabPage } from './pages/LearningLabPage';
-import { ChallengesPage } from './pages/ChallengesPage';
-import { SimulatorPage } from './pages/SimulatorPage';
-import {
-  AboutPage,
-  ContactPage,
-  PrivacyPolicyPage,
-  TermsPage,
-} from './pages/StaticPages';
 
+const IssuesListPage = lazy(() =>
+  import('./pages/IssuesListPage').then((m) => ({ default: m.IssuesListPage }))
+);
+const IssueDetailPage = lazy(() =>
+  import('./pages/IssueDetailPage').then((m) => ({ default: m.IssueDetailPage }))
+);
+const DomainGuidePage = lazy(() =>
+  import('./pages/DomainGuidePage').then((m) => ({ default: m.DomainGuidePage }))
+);
+const AIAssistantPage = lazy(() =>
+  import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage }))
+);
+const CommandsPage = lazy(() =>
+  import('./pages/CommandsPage').then((m) => ({ default: m.CommandsPage }))
+);
+const NetworkingToolsPage = lazy(() =>
+  import('./pages/NetworkingToolsPage').then((m) => ({ default: m.NetworkingToolsPage }))
+);
+const InterviewPage = lazy(() =>
+  import('./pages/InterviewPage').then((m) => ({ default: m.InterviewPage }))
+);
+const RoadmapPage = lazy(() =>
+  import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
+);
+const BeginnersPage = lazy(() =>
+  import('./pages/BeginnersPage').then((m) => ({ default: m.BeginnersPage }))
+);
+const LearningLabPage = lazy(() =>
+  import('./pages/LearningLabPage').then((m) => ({ default: m.LearningLabPage }))
+);
+const ChallengesPage = lazy(() =>
+  import('./pages/ChallengesPage').then((m) => ({ default: m.ChallengesPage }))
+);
+const SimulatorPage = lazy(() =>
+  import('./pages/SimulatorPage').then((m) => ({ default: m.SimulatorPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/StaticPages').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/StaticPages').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/StaticPages').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/StaticPages').then((m) => ({ default: m.TermsPage }))
+);
 const ProfileDashboardPage = lazy(() =>
   import('./pages/ProfileDashboardPage').then((m) => ({
     default: m.ProfileDashboardPage,
@@ -39,6 +70,14 @@ const CareerRoadmapDetailPage = lazy(() =>
     default: m.CareerRoadmapDetailPage,
   }))
 );
+
+function RouteLoadingFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-600 dark:text-slate-400">
+      Loading IT SUPPORT workspace...
+    </div>
+  );
+}
 
 function AnalyticsTracker() {
   const { pathname, search } = useLocation();
@@ -64,6 +103,16 @@ function ScrollToTop() {
 }
 
 function NotFoundPage() {
+  const location = useLocation();
+
+  usePageSEO({
+    title: '404 Page Not Found',
+    description:
+      'The requested page does not exist on IT SUPPORT. Browse our 325+ IT troubleshooting runbooks, beginner lessons, or interactive learning labs.',
+    canonicalPath: location.pathname || '/404',
+    robots: 'noindex, nofollow',
+  });
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-24 text-center">
       <p className="font-mono text-sm font-semibold text-sky-700 dark:text-[#27d3f0]">HTTP 404</p>
@@ -103,89 +152,65 @@ export default function App() {
       <AnalyticsTracker />
       <ScrollToTop />
       <Layout>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/beginners" element={<BeginnersPage />} />
-          <Route path="/learning-lab" element={<LearningLabPage />} />
-          <Route path="/challenges" element={<ChallengesPage />} />
-          <Route path="/simulator" element={<SimulatorPage />} />
-          <Route path="/issues" element={<IssuesListPage />} />
-          <Route path="/quick-desk" element={<IssuesListPage defaultView="desk" />} />
-          <Route path="/issues/:slug" element={<IssueDetailPage />} />
-          <Route path="/ai-assistant" element={<AIAssistantPage />} />
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/beginners" element={<BeginnersPage />} />
+            <Route path="/learning-lab" element={<LearningLabPage />} />
+            <Route path="/challenges" element={<ChallengesPage />} />
+            <Route path="/simulator" element={<SimulatorPage />} />
+            <Route path="/issues" element={<IssuesListPage />} />
+            <Route path="/quick-desk" element={<IssuesListPage defaultView="desk" />} />
+            <Route path="/issues/:slug" element={<IssueDetailPage />} />
+            <Route path="/ai-assistant" element={<AIAssistantPage />} />
 
-          {/* 7 Dedicated Platform Troubleshooting Guides */}
-          <Route
-            path="/windows-troubleshooting"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.windows} />}
-          />
-          <Route
-            path="/networking-solutions"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.networking} />}
-          />
-          <Route
-            path="/active-directory-guide"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.activeDirectory} />}
-          />
-          <Route
-            path="/microsoft-365-guide"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.microsoft365} />}
-          />
-          <Route
-            path="/windows-server-guide"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.windowsServer} />}
-          />
-          <Route
-            path="/linux-troubleshooting"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.linux} />}
-          />
-          <Route
-            path="/azure-cloud-guide"
-            element={<DomainGuidePage guide={DOMAIN_GUIDES.azureCloud} />}
-          />
+            {/* 7 Dedicated Platform Troubleshooting Guides */}
+            <Route
+              path="/windows-troubleshooting"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.windows} />}
+            />
+            <Route
+              path="/networking-solutions"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.networking} />}
+            />
+            <Route
+              path="/active-directory-guide"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.activeDirectory} />}
+            />
+            <Route
+              path="/microsoft-365-guide"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.microsoft365} />}
+            />
+            <Route
+              path="/windows-server-guide"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.windowsServer} />}
+            />
+            <Route
+              path="/linux-troubleshooting"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.linux} />}
+            />
+            <Route
+              path="/azure-cloud-guide"
+              element={<DomainGuidePage guide={DOMAIN_GUIDES.azureCloud} />}
+            />
 
-          {/* Interactive Tools, CLI Library, Interview Prep & Career Roadmap */}
-          <Route path="/commands" element={<CommandsPage />} />
-          <Route path="/networking-tools" element={<NetworkingToolsPage />} />
-          <Route path="/interview-questions" element={<InterviewPage />} />
-          <Route path="/roadmap" element={<RoadmapPage />} />
-          <Route
-            path="/roadmap/:slug"
-            element={
-              <Suspense
-                fallback={
-                  <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500 dark:text-slate-400">
-                    Loading Career Roadmap...
-                  </div>
-                }
-              >
-                <CareerRoadmapDetailPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <Suspense
-                fallback={
-                  <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500 dark:text-slate-400">
-                    Loading Learning Dashboard...
-                  </div>
-                }
-              >
-                <ProfileDashboardPage />
-              </Suspense>
-            }
-          />
+            {/* Interactive Tools, CLI Library, Interview Prep & Career Roadmap */}
+            <Route path="/commands" element={<CommandsPage />} />
+            <Route path="/networking-tools" element={<NetworkingToolsPage />} />
+            <Route path="/interview-questions" element={<InterviewPage />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
+            <Route path="/roadmap/:slug" element={<CareerRoadmapDetailPage />} />
+            <Route path="/profile" element={<ProfileDashboardPage />} />
 
-          {/* Informational & Legal Pages */}
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
+            {/* Informational & Legal Pages */}
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </Layout>
     </BrowserRouter>
   );

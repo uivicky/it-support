@@ -18,7 +18,12 @@ import {
 } from '../data/quizzesData';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { usePageSEO } from '../utils/seo';
+import { trackEvent } from '../utils/analytics';
+import {
+  buildQuizSchema,
+  CANONICAL_SITE_ORIGIN,
+  usePageSEO,
+} from '../utils/seo';
 
 export const ChallengesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -49,11 +54,19 @@ export const ChallengesPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: 'IT Quizzes, Daily Challenge & Skill Badges — IT SUPPORT',
+    title: 'IT Quizzes, Daily Challenge & Skill Badges',
     description:
       'Test your IT Support knowledge with Daily IT Challenges, Networking, Windows, Hardware, Active Directory, Scenario, and Interview quizzes. Earn XP, streaks, and badges with zero login.',
     canonicalPath: '/challenges',
     breadcrumbs,
+    jsonLd: buildQuizSchema({
+      name: 'IT SUPPORT Quizzes & Daily Challenges',
+      description:
+        'Interactive IT support, networking, Windows, Linux, Active Directory, and helpdesk scenario quizzes with instant feedback and XP.',
+      url: `${CANONICAL_SITE_ORIGIN}/challenges`,
+      educationalLevel: 'Beginner to Advanced',
+      about: 'IT Support, Networking & System Administration',
+    }),
   });
 
   const activeMode: QuizModeConfig | null = useMemo(
@@ -73,6 +86,7 @@ export const ChallengesPage: React.FC = () => {
     setSelectedOption(null);
     setScore(0);
     setFinishedResult(null);
+    trackEvent('quiz_started', { mode: modeId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -99,6 +113,12 @@ export const ChallengesPage: React.FC = () => {
       setSelectedOption(null);
     } else {
       const res = completeQuiz(activeMode.id, score, questions.length);
+      trackEvent('quiz_completed', {
+        mode: activeMode.id,
+        score,
+        total: questions.length,
+        xp_gained: res.xpGained,
+      });
       setFinishedResult({
         score,
         total: questions.length,
@@ -153,7 +173,7 @@ export const ChallengesPage: React.FC = () => {
                 {progress.streakDays}d
               </p>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                {progress.earnedBadgeIds.length}/6 Badges
+                {progress.earnedBadgeIds.length}/{badgeCatalog.length} Badges
               </span>
             </div>
           </div>

@@ -10,12 +10,16 @@ export interface PageSEOConfig {
   title: string;
   description: string;
   canonicalPath: string;
+  robots?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   breadcrumbs?: BreadcrumbItem[];
   ogType?: 'website' | 'article';
   publishedTime?: string;
   modifiedTime?: string;
 }
+
+const DEFAULT_ROBOTS =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
 function setMetaContent(selector: string, content: string): void {
   const el = document.querySelector<HTMLMetaElement>(selector);
@@ -24,12 +28,96 @@ function setMetaContent(selector: string, content: string): void {
   }
 }
 
+function ensureMetaTag(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
 export const CANONICAL_SITE_ORIGIN = 'https://it-support-engg.vercel.app';
 
 export function getCanonicalUrl(canonicalPath: string): string {
   const cleanPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
   // Prefer the production canonical site URL for search engines
   return `${CANONICAL_SITE_ORIGIN}${cleanPath}`;
+}
+
+export function buildOrganizationSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'IT SUPPORT',
+    url: `${CANONICAL_SITE_ORIGIN}/`,
+    logo: `${CANONICAL_SITE_ORIGIN}/favicon.ico`,
+    founder: {
+      '@type': 'Person',
+      name: DEVELOPER_BRANDING.fullCreditName,
+      jobTitle: DEVELOPER_BRANDING.role,
+    },
+  };
+}
+
+export function buildWebApplicationSchema(params: {
+  name: string;
+  description: string;
+  url: string;
+  applicationCategory?: string;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: params.name,
+    description: params.description,
+    url: params.url,
+    applicationCategory: params.applicationCategory || 'EducationalApplication',
+    operatingSystem: 'All',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    inLanguage: 'en',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    provider: {
+      '@type': 'Organization',
+      name: 'IT SUPPORT',
+      url: `${CANONICAL_SITE_ORIGIN}/`,
+    },
+  };
+}
+
+export function buildQuizSchema(params: {
+  name: string;
+  description: string;
+  url: string;
+  educationalLevel?: string;
+  about?: string;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Quiz',
+    name: params.name,
+    description: params.description,
+    url: params.url,
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+    educationalAlignment: {
+      '@type': 'AlignmentObject',
+      alignmentType: 'educationalSubject',
+      targetName: params.about || 'IT Support & Systems Administration',
+    },
+    ...(params.educationalLevel ? { typicalAgeRange: '16-', educationalLevel: params.educationalLevel } : {}),
+    provider: {
+      '@type': 'Organization',
+      name: 'IT SUPPORT',
+      url: `${CANONICAL_SITE_ORIGIN}/`,
+    },
+  };
 }
 
 export function buildDefaultWebPageSchema(fullTitle: string, description: string, fullUrl: string) {
@@ -157,6 +245,7 @@ export function usePageSEO({
   title,
   description,
   canonicalPath,
+  robots = DEFAULT_ROBOTS,
   jsonLd,
   breadcrumbs,
   ogType = 'website',
@@ -167,6 +256,7 @@ export function usePageSEO({
     const fullTitle = title.includes('IT SUPPORT') ? title : `${title} | IT SUPPORT`;
     document.title = fullTitle;
 
+    ensureMetaTag('name', 'robots', robots);
     setMetaContent('meta[name="description"]', description);
     setMetaContent('meta[property="og:title"]', fullTitle);
     setMetaContent('meta[property="og:description"]', description);
@@ -191,9 +281,9 @@ export function usePageSEO({
     if (ogType === 'article') {
       const pubDate = publishedTime || '2025-01-01T00:00:00Z';
       const modDate = modifiedTime || new Date().toISOString();
-      setMetaContent('meta[property="article:published_time"]', pubDate);
-      setMetaContent('meta[property="article:modified_time"]', modDate);
-      setMetaContent('meta[property="article:author"]', DEVELOPER_BRANDING.fullCreditName);
+      ensureMetaTag('property', 'article:published_time', pubDate);
+      ensureMetaTag('property', 'article:modified_time', modDate);
+      ensureMetaTag('property', 'article:author', DEVELOPER_BRANDING.fullCreditName);
     }
 
     // JSON-LD structured data injection
@@ -217,5 +307,5 @@ export function usePageSEO({
 
       schemaEl.textContent = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas);
     }
-  }, [title, description, canonicalPath, jsonLd, breadcrumbs, ogType, publishedTime, modifiedTime]);
+  }, [title, description, canonicalPath, robots, jsonLd, breadcrumbs, ogType, publishedTime, modifiedTime]);
 }

@@ -16,7 +16,6 @@ const STATIC_ROUTES = [
   '/challenges',
   '/simulator',
   '/issues',
-  '/quick-desk',
   '/ai-assistant',
   '/windows-troubleshooting',
   '/networking-solutions',
@@ -35,7 +34,6 @@ const STATIC_ROUTES = [
   '/roadmap/linux',
   '/roadmap/active-directory',
   '/roadmap/system-administrator',
-  '/profile',
   '/about',
   '/contact',
   '/privacy-policy',
@@ -102,7 +100,7 @@ async function startServer() {
         ? process.env.APP_URL
         : 'https://it-support-engg.vercel.app').replace(/\/$/, '');
     res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`
+      `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
     );
   });
 

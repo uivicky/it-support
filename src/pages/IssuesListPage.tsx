@@ -1,5 +1,5 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { Suspense, lazy, useMemo, useState, useEffect } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Bookmark, Columns, Filter, LayoutGrid, RotateCcw, Search, Sparkles } from 'lucide-react';
 import { ALL_CATEGORIES, ALL_ISSUES } from '../data/issuesIndex';
 import { DifficultyLevel, ITCategory } from '../types';
@@ -8,11 +8,17 @@ import {
   POPULAR_SEARCH_EXAMPLES,
   searchIssues,
 } from '../utils/searchEngine';
+import { trackEvent } from '../utils/analytics';
 import { IssueCard } from '../components/IssueCard';
-import { QuickDeskExplorer } from '../components/QuickDeskExplorer';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { usePageSEO } from '../utils/seo';
+
+const QuickDeskExplorer = lazy(() =>
+  import('../components/QuickDeskExplorer').then((m) => ({
+    default: m.QuickDeskExplorer,
+  }))
+);
 
 const DIFFICULTIES: ('All' | DifficultyLevel)[] = [
   'All',
@@ -28,6 +34,7 @@ export interface IssuesListPageProps {
 export const IssuesListPage: React.FC<IssuesListPageProps> = ({
   defaultView = 'desk',
 }) => {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get('q') || '';
   const initialCat = (searchParams.get('category') as ITCategory | null) || 'All';
@@ -84,6 +91,13 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
     if (nextDifficulty !== 'All') next.set('difficulty', nextDifficulty);
     if (nextView !== defaultView) next.set('view', nextView);
     setSearchParams(next, { replace: true });
+    if (nextCategory !== selectedCategory || nextDifficulty !== selectedDifficulty || nextView !== viewMode) {
+      trackEvent('issues_filter_changed', {
+        category: nextCategory,
+        difficulty: nextDifficulty,
+        view: nextView,
+      });
+    }
   };
 
   const breadcrumbs = [
@@ -94,14 +108,19 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
       : []),
   ];
 
+  const isQuickDeskAlias = location.pathname === '/quick-desk';
+  const shouldNoindexFilteredView =
+    isQuickDeskAlias || Boolean(query.trim()) || bookmarksOnly;
+
   usePageSEO({
     title:
       selectedCategory !== 'All'
-        ? `${selectedCategory} Troubleshooting Issues (${ALL_ISSUES.length}+ KB)`
-        : 'All IT Troubleshooting Issues — 3D Quick Desk & 325+ Runbooks',
+        ? `${selectedCategory} Issues (${ALL_ISSUES.length}+ KB)`
+        : 'IT Troubleshooting Issues & 3D Quick Desk',
     description:
       'Explore 325+ real-world IT troubleshooting solutions in our interactive 3D Split-Pane Quick Desk with inline AI search or filterable card grid.',
     canonicalPath: '/issues',
+    robots: shouldNoindexFilteredView ? 'noindex, follow' : undefined,
     breadcrumbs,
   });
 
@@ -208,18 +227,26 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
 
       {viewMode === 'desk' ? (
         <div className="mt-6">
-          <QuickDeskExplorer
-            query={query}
-            selectedCategory={selectedCategory}
-            onQueryChange={(nextQ) => {
-              setQuery(nextQ);
-              updateFilters(nextQ, selectedCategory, selectedDifficulty, 'desk');
-            }}
-            onCategoryChange={(nextCat) => {
-              setSelectedCategory(nextCat);
-              updateFilters(query, nextCat, selectedDifficulty, 'desk');
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-slate-200 dark:border-[#1d243b] bg-white dark:bg-[#0d101b] p-12 text-center text-sm text-slate-600 dark:text-slate-400">
+                Loading Interactive 3D Quick Desk...
+              </div>
+            }
+          >
+            <QuickDeskExplorer
+              query={query}
+              selectedCategory={selectedCategory}
+              onQueryChange={(nextQ) => {
+                setQuery(nextQ);
+                updateFilters(nextQ, selectedCategory, selectedDifficulty, 'desk');
+              }}
+              onCategoryChange={(nextCat) => {
+                setSelectedCategory(nextCat);
+                updateFilters(query, nextCat, selectedDifficulty, 'desk');
+              }}
+            />
+          </Suspense>
         </div>
       ) : (
         <>
