@@ -5,6 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleTroubleshootRequest, isGeminiConfigured } from './api/ai/troubleshoot.ts';
 import { handleInlineAiRequest } from './api/ai.ts';
+import { handleContactRequest } from './api/contact.ts';
+import { handleIndexNowRequest } from './api/indexnow.ts';
 import { ALL_ISSUES } from './src/data/issuesIndex.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -51,8 +53,22 @@ async function startServer() {
     res.json({
       status: 'ok',
       aiConfigured: isGeminiConfigured(),
+      contactConfigured: Boolean(process.env.CONTACT_WEBHOOK_URL?.trim()),
       issueCount: ALL_ISSUES.length,
     });
+  });
+
+  app.post('/api/contact', async (req, res) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      'anonymous';
+    const result = await handleContactRequest({
+      clientIp,
+      body: req.body || {},
+    });
+    res.status(result.status).json(result.payload);
   });
 
   app.post('/api/ai', async (req, res) => {
@@ -130,43 +146,27 @@ async function startServer() {
     res.type('application/xml').send(xml);
   });
 
-  // Secure Server-Side IndexNow API route for Bing & Yandex instant indexing
-  app.post('/api/indexnow', async (req, res) => {
-    const indexNowApiKey = process.env.INDEXNOW_API_KEY;
-    if (!indexNowApiKey) {
-      res.status(503).json({
-        error: 'IndexNow is not configured. Add INDEXNOW_API_KEY in environment variables.',
-      });
-      return;
-    }
+  // Authenticated Server-Side IndexNow API route for Bing & Yandex instant indexing
+  app.all('/api/indexnow', async (req, res) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      'anonymous';
 
-    const { urlList, host = 'it-support-engg.vercel.app' } = req.body || {};
-    if (!Array.isArray(urlList) || urlList.length === 0) {
-      res.status(400).json({ error: 'urlList must be a non-empty array of URLs.' });
-      return;
-    }
+    const result = await handleIndexNowRequest({
+      method: req.method,
+      headers: req.headers as Record<string, string | string[] | undefined>,
+      clientIp,
+      body: req.body,
+    });
 
-    try {
-      const response = await fetch('https://api.indexnow.org/indexnow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-        body: JSON.stringify({
-          host,
-          key: indexNowApiKey,
-          keyLocation: `https://${host}/${indexNowApiKey}.txt`,
-          urlList: urlList.slice(0, 1000),
-        }),
-      });
-
-      res.status(response.status).json({
-        status: response.status,
-        statusText: response.statusText,
-        submittedUrls: urlList.length,
-      });
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Unknown error';
-      res.status(502).json({ error: 'Failed to submit URLs to IndexNow', details: errorMsg });
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
     }
+    res.status(result.status).json(result.payload);
   });
 
   const publicPath = path.join(__dirname, 'public');

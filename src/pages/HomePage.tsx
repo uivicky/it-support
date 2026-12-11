@@ -764,6 +764,7 @@ export const HomePage: React.FC = () => {
 
               <Link
                 to="/profile"
+                rel="nofollow"
                 className="rounded-xl border border-slate-200 bg-slate-50 p-4 hover:border-sky-600 dark:border-[#242e4e] dark:bg-[#0a0d18] dark:hover:border-[#27d3f0] transition-colors flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
@@ -1079,6 +1080,7 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               to="/ai-assistant?mode=tutor"
+              rel="nofollow"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-5 py-3 text-sm font-bold text-white dark:text-[#06070d] hover:opacity-95 whitespace-nowrap"
             >
               <Sparkles className="h-4 w-4" />
@@ -1095,12 +1097,12 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 8B. FEATURED TROUBLESHOOTING VIDEO WALKTHROUGHS */}
+      {/* 8B. FEATURED DIAGNOSTIC STUDY OUTLINES & EXTERNAL TUTORIAL SEARCHES */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <RelatedVideosSection
           videos={homeVideos}
-          heading="Featured Troubleshooting Video Walkthroughs"
-          subheading="Preview step-by-step timestamped walkthrough chapters or jump into guided IT troubleshooting tutorials."
+          heading="Study Outlines & Related Troubleshooting Tutorials"
+          subheading="Inspect structured step-by-step troubleshooting outlines or launch external YouTube tutorial searches."
         />
       </div>
 

@@ -109,7 +109,11 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
   ];
 
   const shouldNoindexFilteredView =
-    Boolean(query.trim()) || bookmarksOnly;
+    Boolean(query.trim()) ||
+    selectedCategory !== 'All' ||
+    selectedDifficulty !== 'All' ||
+    Boolean(searchParams.get('view')) ||
+    bookmarksOnly;
 
   usePageSEO({
     title:
@@ -216,6 +220,7 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
                 ? `/ai-assistant?q=${encodeURIComponent(query.trim())}`
                 : '/ai-assistant'
             }
+            rel={query.trim() ? 'nofollow' : undefined}
             className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 hover:border-indigo-400 dark:border-[#8b6cff]/50 dark:bg-[#141229] dark:text-white dark:hover:border-[#27d3f0] px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap"
           >
             <Sparkles className="h-4 w-4 text-sky-600 dark:text-[#27d3f0]" />
@@ -369,6 +374,7 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
 
                 <Link
                   to="/profile"
+                  rel="nofollow"
                   className="text-xs font-medium text-indigo-700 dark:text-[#8b6cff] hover:underline"
                 >
                   My Profile
@@ -447,6 +453,7 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
                 <div className="mt-6">
                   <Link
                     to={`/ai-assistant?q=${encodeURIComponent(query.trim())}`}
+                    rel="nofollow"
                     className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2.5 text-sm font-semibold text-white dark:text-[#06070d]"
                   >
                     <Sparkles className="h-4 w-4" />

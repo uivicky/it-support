@@ -4,10 +4,29 @@ import {
   BreadcrumbItem,
   buildBreadcrumbSchema,
   buildDefaultWebPageSchema,
+  CONTENT_LAST_MODIFIED_ISO,
   getCanonicalUrl,
 } from './seoSchemas';
 
 export * from './seoSchemas';
+
+export const SEO_UPDATED_EVENT = 'itsupport:seo-updated';
+
+export interface AppliedSeoState {
+  pathname: string;
+  canonicalPath: string;
+  title: string;
+}
+
+let lastAppliedSeoState: AppliedSeoState | null = null;
+
+export function getLastAppliedSeoState(): AppliedSeoState | null {
+  return lastAppliedSeoState;
+}
+
+export function resetSeoStateForTesting(): void {
+  lastAppliedSeoState = null;
+}
 
 export interface PageSEOConfig {
   title: string;
@@ -78,7 +97,7 @@ export function usePageSEO({
 
     if (ogType === 'article') {
       const pubDate = publishedTime || '2025-01-01T00:00:00Z';
-      const modDate = modifiedTime || new Date().toISOString();
+      const modDate = modifiedTime || CONTENT_LAST_MODIFIED_ISO;
       ensureMetaTag('property', 'article:published_time', pubDate);
       ensureMetaTag('property', 'article:modified_time', modDate);
       ensureMetaTag('property', 'article:author', DEVELOPER_BRANDING.fullCreditName);
@@ -101,6 +120,16 @@ export function usePageSEO({
       }
 
       schemaEl.textContent = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas);
+    }
+
+    if (typeof window !== 'undefined') {
+      const nextState: AppliedSeoState = {
+        pathname: window.location?.pathname || canonicalPath,
+        canonicalPath,
+        title: fullTitle,
+      };
+      lastAppliedSeoState = nextState;
+      window.dispatchEvent(new CustomEvent<AppliedSeoState>(SEO_UPDATED_EVENT, { detail: nextState }));
     }
   }, [title, description, canonicalPath, robots, jsonLd, breadcrumbs, ogType, publishedTime, modifiedTime]);
 }

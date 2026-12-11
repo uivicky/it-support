@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="msvalidate.01" content="E3F2A39BE75B4A5D324D94657EF11B03" />
     <meta name="theme-color" content="#06070d" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
       (function () {
         try {
@@ -20,6 +23,41 @@
           if (meta) meta.setAttribute('content', theme === 'dark' ? '#06070d' : '#f8fafc');
         } catch (e) {}
       })();
+    </script>
+    <!-- Google Consent Mode v2 Default (Executes before Google tags) -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){window.dataLayer.push(arguments);}
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        functionality_storage: 'granted',
+        security_storage: 'granted',
+        region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
+        wait_for_update: 500
+      });
+      gtag('consent', 'default', {
+        ad_storage: 'granted',
+        ad_user_data: 'granted',
+        ad_personalization: 'granted',
+        analytics_storage: 'granted',
+        functionality_storage: 'granted',
+        security_storage: 'granted'
+      });
+      try {
+        var savedConsent = localStorage.getItem('itsupport_consent_v1');
+        if (savedConsent) {
+          var parsedConsent = JSON.parse(savedConsent);
+          gtag('consent', 'update', {
+            ad_storage: parsedConsent.ads ? 'granted' : 'denied',
+            ad_user_data: parsedConsent.ads ? 'granted' : 'denied',
+            ad_personalization: parsedConsent.ads ? 'granted' : 'denied',
+            analytics_storage: parsedConsent.analytics ? 'granted' : 'denied'
+          });
+        }
+      } catch (e) {}
     </script>
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -42,12 +80,18 @@
       property="og:description"
       content="Solve 325+ real-world Windows, Networking, Active Directory, Microsoft 365, Linux, and Azure issues with step-by-step fixes, commands, subnet tools, and IT SUPPORT AI."
     />
+    <meta property="og:image" content="https://it-support-engg.vercel.app/og-cover.jpg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="IT SUPPORT — Technical Runbooks, Labs & Troubleshooting Platform" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="IT SUPPORT – Your Complete IT Troubleshooting Guide" />
     <meta
       name="twitter:description"
       content="Solve 325+ real-world Windows, Networking, Active Directory, Microsoft 365, Linux, and Azure issues with step-by-step fixes, commands, subnet tools, and IT SUPPORT AI."
     />
+    <meta name="twitter:image" content="https://it-support-engg.vercel.app/og-cover.jpg" />
+    <meta name="twitter:image:alt" content="IT SUPPORT — Technical Runbooks, Labs & Troubleshooting Platform" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,7 +124,7 @@
           "@type": "Organization",
           "name": "IT SUPPORT",
           "url": "https://it-support-engg.vercel.app/",
-          "logo": "https://it-support-engg.vercel.app/favicon.ico",
+          "logo": "https://it-support-engg.vercel.app/apple-touch-icon.png",
           "founder": {
             "@type": "Person",
             "name": "VICKY VICTORIX",

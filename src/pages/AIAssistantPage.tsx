@@ -73,6 +73,7 @@ export const AIAssistantPage: React.FC = () => {
     description:
       'Switch between MODE 1: IT TROUBLESHOOTING and MODE 2: IT LEARNING TEACHER with adaptive beginner/student/engineer explanations and safe CLI guardrails.',
     canonicalPath: '/ai-assistant',
+    robots: searchParams.has('q') || searchParams.has('mode') ? 'noindex, follow' : undefined,
     breadcrumbs,
     jsonLd: buildWebApplicationSchema({
       name: 'IT SUPPORT AI — Troubleshooting & Personal IT Tutor',

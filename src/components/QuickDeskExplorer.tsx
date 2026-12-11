@@ -417,6 +417,7 @@ export const QuickDeskExplorer: React.FC<QuickDeskExplorerProps> = ({
                   </button>
                   <Link
                     to={`/ai-assistant?q=${encodeURIComponent(aiState.prompt)}`}
+                    rel="nofollow"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 dark:border-[#8b6cff]/50 bg-indigo-50 dark:bg-[#15122b] px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:border-sky-600 dark:hover:border-[#27d3f0] whitespace-nowrap"
                   >
                     <span>Open Multi-Turn AI Tutor</span>

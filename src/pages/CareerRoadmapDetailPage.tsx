@@ -218,6 +218,7 @@ export const CareerRoadmapDetailPage: React.FC = () => {
             </Link>
             <Link
               to="/profile"
+              rel="nofollow"
               className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline shrink-0"
             >
               My Profile
@@ -338,6 +339,7 @@ export const CareerRoadmapDetailPage: React.FC = () => {
                 <div className="pt-3 border-t border-slate-200 dark:border-[#181f36] flex flex-wrap items-center gap-3 text-xs">
                   <Link
                     to={`/issues?category=${encodeURIComponent(phase.linkedIssueCategory)}`}
+                    rel="nofollow"
                     className="inline-flex items-center gap-1 font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
                   >
                     <span>Explore {phase.linkedIssueCategory} Runbooks</span>
@@ -395,6 +397,7 @@ export const CareerRoadmapDetailPage: React.FC = () => {
           </div>
           <Link
             to="/profile"
+            rel="nofollow"
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
           >
             <Award className="h-4 w-4" />

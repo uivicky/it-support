@@ -10,9 +10,10 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FloatingWhatsAppButton,
+  FloatingFeedbackWidget,
   FooterDeveloperBanner,
 } from './DeveloperBranding';
+import { ConsentBanner, openConsentSettings } from './ConsentBanner';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { useTheme } from '../hooks/useTheme';
 
@@ -37,7 +38,7 @@ const PRIMARY_NAV = [
 const SECONDARY_TOOLS = [
   { label: 'My Profile & Bookmarks', to: '/profile' },
   { label: 'Real-World Simulator', to: '/simulator' },
-  { label: '3D Quick Desk', to: '/issues' },
+  { label: '3D Quick Desk', to: '/quick-desk' },
   { label: 'Commands Trainer', to: '/commands' },
   { label: 'Networking Tools', to: '/networking-tools' },
   { label: 'Interview Prep', to: '/interview-questions' },
@@ -147,6 +148,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <Link
                     key={tool.to}
                     to={tool.to}
+                    rel={tool.to === '/profile' ? 'nofollow' : undefined}
                     className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#14192b]"
                   >
                     {tool.label}
@@ -270,7 +272,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </h2>
               <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
-                  <Link to="/profile" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                  <Link to="/profile" rel="nofollow" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
                     My Profile &amp; Bookmarks
                   </Link>
                 </li>
@@ -323,6 +325,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </Link>
                 </li>
                 <li>
+                  <button
+                    type="button"
+                    onClick={openConsentSettings}
+                    className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors cursor-pointer text-left"
+                  >
+                    Cookie &amp; Privacy Settings
+                  </button>
+                </li>
+                <li>
                   <a
                     href="/sitemap.xml"
                     target="_blank"
@@ -349,7 +360,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       </footer>
 
-      <FloatingWhatsAppButton />
+      <ConsentBanner />
+      <FloatingFeedbackWidget />
     </div>
   );
 };

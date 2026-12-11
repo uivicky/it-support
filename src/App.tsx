@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -6,8 +6,17 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom';
-import { initGA, trackPageView } from './utils/analytics';
-import { usePageSEO } from './utils/seo';
+import {
+  createSpaPageViewCoordinator,
+  initGA,
+  SeoUpdateDetail,
+  trackPageView,
+} from './utils/analytics';
+import {
+  getLastAppliedSeoState,
+  SEO_UPDATED_EVENT,
+  usePageSEO,
+} from './utils/seo';
 import { DOMAIN_GUIDES } from './data/issuesIndex';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
@@ -81,14 +90,36 @@ function RouteLoadingFallback() {
 
 function AnalyticsTracker() {
   const { pathname, search } = useLocation();
+  const coordinatorRef = useRef<ReturnType<typeof createSpaPageViewCoordinator> | null>(null);
+
+  if (!coordinatorRef.current) {
+    coordinatorRef.current = createSpaPageViewCoordinator(trackPageView);
+  }
 
   useEffect(() => {
     initGA();
   }, []);
 
   useEffect(() => {
+    const coordinator = coordinatorRef.current!;
+    const handleSeoUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<SeoUpdateDetail>).detail;
+      if (detail) {
+        coordinator.onSeoUpdated(detail);
+      }
+    };
+
+    window.addEventListener(SEO_UPDATED_EVENT, handleSeoUpdated);
+    return () => window.removeEventListener(SEO_UPDATED_EVENT, handleSeoUpdated);
+  }, []);
+
+  useEffect(() => {
     const fullPath = `${pathname}${search}`;
-    trackPageView(fullPath, document.title);
+    coordinatorRef.current!.onRouteChange({
+      pathname,
+      fullPath,
+      appliedSeo: getLastAppliedSeoState(),
+    });
   }, [pathname, search]);
 
   return null;

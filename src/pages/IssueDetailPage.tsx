@@ -39,6 +39,8 @@ import {
   buildFaqSchema,
   buildHowToSchema,
   CANONICAL_SITE_ORIGIN,
+  CONTENT_LAST_MODIFIED,
+  CONTENT_LAST_MODIFIED_ISO,
   usePageSEO,
 } from '../utils/seo';
 import {
@@ -48,6 +50,7 @@ import {
 } from '../utils/articleEnhancements';
 import { enrichRunbookSEO } from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
+import { openFeedbackModal } from '../components/DeveloperBranding';
 import { trackEvent } from '../utils/analytics';
 
 function getBeginnerContextForCategory(category: string): {
@@ -236,39 +239,40 @@ export const IssueDetailPage: React.FC = () => {
         timeRequired: readingTime.isoDuration,
         keywords: issue.keywords.join(', '),
         inLanguage: 'en',
-        url: canonicalUrl,
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalUrl,
-        },
-        author: {
-          '@type': 'Person',
-          name: DEVELOPER_BRANDING.fullCreditName,
-          jobTitle: DEVELOPER_BRANDING.role,
-          url: CANONICAL_SITE_ORIGIN,
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: 'IT SUPPORT',
-          url: CANONICAL_SITE_ORIGIN,
-          logo: {
-            '@type': 'ImageObject',
-            url: `${CANONICAL_SITE_ORIGIN}/favicon.ico`,
+          url: canonicalUrl,
+          image: `${CANONICAL_SITE_ORIGIN}/og-cover.jpg`,
+          mainEntityOfPage: {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
           },
+          author: {
+            '@type': 'Person',
+            name: DEVELOPER_BRANDING.fullCreditName,
+            jobTitle: DEVELOPER_BRANDING.role,
+            url: CANONICAL_SITE_ORIGIN,
+          },
+          publisher: {
+            '@type': 'Organization',
+            name: 'IT SUPPORT',
+            url: CANONICAL_SITE_ORIGIN,
+            logo: {
+              '@type': 'ImageObject',
+              url: `${CANONICAL_SITE_ORIGIN}/apple-touch-icon.png`,
+            },
+          },
+          datePublished: '2025-01-01T00:00:00Z',
+          dateModified: CONTENT_LAST_MODIFIED,
         },
-        datePublished: '2025-01-01T00:00:00Z',
-        dateModified: new Date().toISOString().split('T')[0],
-      },
-      buildHowToSchema({
-        name: enrichedSEO.primaryH1,
-        description: enrichedSEO.metaDescription,
-        steps: issue.solutionSteps,
-        estimatedTime: issue.estimatedTime,
-        url: canonicalUrl,
-      }),
-      buildFaqSchema(enrichedSEO.faqs),
-    ];
-  }, [issue, enrichedSEO, readingTime]);
+        buildHowToSchema({
+          name: enrichedSEO.primaryH1,
+          description: enrichedSEO.metaDescription,
+          steps: issue.solutionSteps,
+          estimatedTime: issue.estimatedTime,
+          url: canonicalUrl,
+        }),
+        buildFaqSchema(enrichedSEO.faqs),
+      ];
+    }, [issue, enrichedSEO, readingTime]);
 
   const breadcrumbs = useMemo(
     () =>
@@ -294,6 +298,8 @@ export const IssueDetailPage: React.FC = () => {
     canonicalPath: issue ? `/issues/${issue.slug}` : `/issues/${slug || ''}`,
     robots: !issue ? 'noindex, nofollow' : undefined,
     ogType: issue ? 'article' : 'website',
+    publishedTime: issue ? '2025-01-01T00:00:00Z' : undefined,
+    modifiedTime: issue ? CONTENT_LAST_MODIFIED_ISO : undefined,
     breadcrumbs,
     jsonLd: jsonLdPayload,
   });
@@ -378,6 +384,8 @@ export const IssueDetailPage: React.FC = () => {
               <Clock className="h-3.5 w-3.5 text-sky-700 dark:text-[#27d3f0]" />
               {readingTime ? `${readingTime.label} · Fix: ${issue.estimatedTime}` : `Est. ${issue.estimatedTime}`}
             </span>
+            <span>·</span>
+            <span className="text-slate-600 dark:text-slate-400">Reviewed Dec 2026</span>
             {issue.errorCode && (
               <>
                 <span>·</span>
@@ -885,11 +893,11 @@ export const IssueDetailPage: React.FC = () => {
           </section>
         )}
 
-        {/* Related Troubleshooting Video Walkthroughs */}
+        {/* Study Outlines & External Video Searches */}
         <RelatedVideosSection
           videos={relatedVideos}
-          heading={`Related Troubleshooting Videos — ${issue.category}`}
-          subheading="Inspect timestamped video walkthrough chapters or open matching step-by-step tutorials."
+          heading={`Study Outlines & Related Tutorials — ${issue.category}`}
+          subheading="Inspect step-by-step diagnostic study outlines or launch external YouTube tutorial searches."
         />
 
         {/* Automatic Internal Linking: Matched Career Roadmaps, Guides & Interactive Tools */}
@@ -905,6 +913,7 @@ export const IssueDetailPage: React.FC = () => {
               </h2>
               <Link
                 to="/profile"
+                rel="nofollow"
                 className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline"
               >
                 Open Bookmarks &amp; Profile →
@@ -937,12 +946,21 @@ export const IssueDetailPage: React.FC = () => {
         {/* Official Vendor Documentation References */}
         {enrichedSEO && enrichedSEO.officialReferences.length > 0 && (
           <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-3">
-            <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
-              <span>Official Technical References &amp; Standards</span>
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
+                <span>Official Technical References &amp; Standards</span>
+              </h2>
+              <button
+                type="button"
+                onClick={openFeedbackModal}
+                className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline cursor-pointer"
+              >
+                Report Correction or Suggest Improvement
+              </button>
+            </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Verified documentation from official platform vendors for authoritative enterprise configuration:
+              Verified documentation from official platform vendors and technical standards:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               {enrichedSEO.officialReferences.map((ref, idx) => (
@@ -1035,6 +1053,7 @@ export const IssueDetailPage: React.FC = () => {
                 ? `Explain "${issue.title}" (${issue.category}) in simple beginner terms and walk me through fixing it safely.`
                 : `I am troubleshooting "${issue.title}" (${issue.category}), tried the initial steps, and need deeper isolation.`
             )}`}
+            rel="nofollow"
             className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2.5 text-sm font-semibold text-white dark:text-[#06070d] whitespace-nowrap"
           >
             <Sparkles className="h-4 w-4" />

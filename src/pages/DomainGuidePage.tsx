@@ -84,6 +84,7 @@ export const DomainGuidePage: React.FC<DomainGuidePageProps> = ({ guide }) => {
           to={`/ai-assistant?q=${encodeURIComponent(
             `Help me diagnose an issue in ${guide.title}`
           )}`}
+          rel="nofollow"
           className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2.5 text-sm font-semibold text-white dark:text-[#06070d]"
         >
           <Sparkles className="h-4 w-4" />

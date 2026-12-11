@@ -19,6 +19,8 @@ import {
   buildQuizSchema,
   buildWebApplicationSchema,
   CANONICAL_SITE_ORIGIN,
+  CONTENT_LAST_MODIFIED,
+  CONTENT_LAST_MODIFIED_ISO,
   getCanonicalUrl,
 } from './seoSchemas';
 
@@ -462,8 +464,6 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
       const enrichedSEO = enrichRunbookSEO(issue);
       const readingTime = calculateIssueReadingTime(issue);
       const canonicalUrl = `${CANONICAL_SITE_ORIGIN}/issues/${issue.slug}`;
-      const todayIso = new Date().toISOString();
-      const todayDate = todayIso.split('T')[0];
 
       // Ensure auto-internal links calculation runs deterministically without side effects
       extractAutoInternalLinks(issue);
@@ -474,7 +474,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
         canonicalPath: `/issues/${issue.slug}`,
         ogType: 'article',
         publishedTime: '2025-01-01T00:00:00Z',
-        modifiedTime: todayIso,
+        modifiedTime: CONTENT_LAST_MODIFIED_ISO,
         breadcrumbs: [
           { name: 'Home', item: '/' },
           { name: 'IT Issues', item: '/issues' },
@@ -495,6 +495,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
             keywords: issue.keywords.join(', '),
             inLanguage: 'en',
             url: canonicalUrl,
+            image: `${CANONICAL_SITE_ORIGIN}/og-cover.jpg`,
             mainEntityOfPage: {
               '@type': 'WebPage',
               '@id': canonicalUrl,
@@ -511,11 +512,11 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
               url: CANONICAL_SITE_ORIGIN,
               logo: {
                 '@type': 'ImageObject',
-                url: `${CANONICAL_SITE_ORIGIN}/favicon.ico`,
+                url: `${CANONICAL_SITE_ORIGIN}/apple-touch-icon.png`,
               },
             },
             datePublished: '2025-01-01T00:00:00Z',
-            dateModified: todayDate,
+            dateModified: CONTENT_LAST_MODIFIED,
           },
           buildHowToSchema({
             name: enrichedSEO.primaryH1,
@@ -546,9 +547,9 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
 
   if (pathname === '/about') {
     return finalizeSEO({
-      title: 'About IT SUPPORT & Enterprise Knowledge Architecture',
+      title: 'About IT SUPPORT & Editorial Verification Policy',
       description:
-        'Learn how IT SUPPORT empowers Helpdesk Engineers, Network Admins, and SysAdmins with open troubleshooting runbooks and enterprise SOP architecture.',
+        'Learn how IT SUPPORT empowers learners, Helpdesk Engineers, and SysAdmins with open troubleshooting runbooks and transparent editorial standards.',
       canonicalPath: '/about',
       breadcrumbs: [
         { name: 'Home', item: '/' },

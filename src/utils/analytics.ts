@@ -20,15 +20,118 @@ declare global {
 let isInitialized = false;
 let lastTrackedPageKey: string | null = null;
 
+export const CANONICAL_PRODUCTION_HOST = 'it-support-engg.vercel.app';
+
+function getNavigator(): Partial<Navigator> | undefined {
+  if (typeof window !== 'undefined' && (window as unknown as { navigator?: Partial<Navigator> }).navigator) {
+    return (window as unknown as { navigator?: Partial<Navigator> }).navigator;
+  }
+  return typeof navigator !== 'undefined' ? navigator : undefined;
+}
+
 /**
  * Checks whether user has enabled Do-Not-Track in their browser.
  */
 export function isDoNotTrackEnabled(): boolean {
   if (typeof window === 'undefined') return false;
+  const nav = getNavigator();
   return (
-    navigator.doNotTrack === '1' ||
+    nav?.doNotTrack === '1' ||
     (window as unknown as { doNotTrack?: string }).doNotTrack === '1'
   );
+}
+
+/**
+ * Filters out automated browsers, headless lighthouse/crawlers, localhost,
+ * and non-canonical Vercel preview domains to preserve GA4 reporting hygiene.
+ */
+export function isAnalyticsAllowedEnvironment(): boolean {
+  if (typeof window === 'undefined' || isDoNotTrackEnabled()) return false;
+
+  const nav = getNavigator();
+  if (nav?.webdriver) return false;
+
+  const ua = typeof nav?.userAgent === 'string' ? nav.userAgent : '';
+  if (/HeadlessChrome|Lighthouse|PTST|Googlebot|Bingbot|Slurp|DuckDuckBot/i.test(ua)) {
+    return false;
+  }
+
+  let host = typeof window.location?.hostname === 'string' ? window.location.hostname.toLowerCase() : '';
+  if (!host && typeof window.location?.href === 'string') {
+    try {
+      host = new URL(window.location.href).hostname.toLowerCase();
+    } catch {
+      host = '';
+    }
+  }
+
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.endsWith('.local')
+  ) {
+    return false;
+  }
+
+  // Block temporary Vercel preview deployments while allowing the canonical production host
+  if (host.endsWith('.vercel.app') && host !== CANONICAL_PRODUCTION_HOST) {
+    return false;
+  }
+
+  return true;
+}
+
+function scrubUrlParams(searchParams: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams();
+  for (const [key, val] of searchParams.entries()) {
+    const lowerKey = key.toLowerCase();
+    // Strip free-text search queries or personal identifiers before sending to analytics
+    if (lowerKey === 'q' || lowerKey === 'query' || lowerKey === 'email' || lowerKey === 'phone') {
+      continue;
+    }
+    if (/@/.test(val)) {
+      next.set(key, '[REDACTED_EMAIL]');
+    } else if (/\b\d{10,15}\b/.test(val.replace(/[\s\-\(\)\+]/g, ''))) {
+      next.set(key, '[REDACTED_PHONE]');
+    } else {
+      next.set(key, val);
+    }
+  }
+  return next;
+}
+
+/**
+ * Strips free-text search strings (?q=) and any email/phone patterns from tracked paths.
+ */
+export function sanitizeTrackedPath(rawPath: string): string {
+  const cleaned = (rawPath || '/').trim();
+  const qIndex = cleaned.indexOf('?');
+  if (qIndex === -1) return cleaned;
+
+  const basePath = cleaned.slice(0, qIndex) || '/';
+  const rawSearch = cleaned.slice(qIndex + 1);
+  const scrubbed = scrubUrlParams(new URLSearchParams(rawSearch));
+  const qs = scrubbed.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
+}
+
+/**
+ * Strips free-text search strings (?q=) and PII from full window.location.href URLs.
+ */
+export function sanitizeLocationUrl(rawHref: string): string {
+  if (!rawHref) return '';
+  try {
+    const parsed = new URL(rawHref);
+    const scrubbed = scrubUrlParams(parsed.searchParams);
+    parsed.search = scrubbed.toString() ? `?${scrubbed.toString()}` : '';
+    return parsed.toString();
+  } catch {
+    return sanitizeTrackedPath(rawHref);
+  }
 }
 
 /**
@@ -69,10 +172,10 @@ export function getMeasurementId(): string | undefined {
 
 /**
  * Pushes a structured event object to the Google Tag Manager dataLayer.
- * Respects Do Not Track and guarantees window.dataLayer array exists.
+ * Respects Do Not Track, environment hygiene, and guarantees window.dataLayer exists.
  */
 export function pushToDataLayer(payload: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || isDoNotTrackEnabled()) return;
+  if (!isAnalyticsAllowedEnvironment()) return;
 
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push(payload);
@@ -80,12 +183,12 @@ export function pushToDataLayer(payload: Record<string, unknown>): void {
 
 /**
  * Initializes direct Google Analytics 4 if a valid Measurement ID is configured
- * and user has not enabled Do-Not-Track.
+ * and user/environment permits analytics.
  *
  * When only GTM is used (default), this exits gracefully without loading extra scripts.
  */
 export function initGA(): void {
-  if (typeof window === 'undefined' || isInitialized || isDoNotTrackEnabled()) return;
+  if (isInitialized || !isAnalyticsAllowedEnvironment()) return;
 
   const measurementId = getMeasurementId();
   if (!measurementId) {
@@ -123,13 +226,15 @@ export function initGA(): void {
  * Deduplicates rapid consecutive identical triggers and notifies both GTM and direct GA4.
  */
 export function trackPageView(path: string, title?: string): void {
-  if (typeof window === 'undefined' || isDoNotTrackEnabled()) return;
+  if (!isAnalyticsAllowedEnvironment()) return;
 
+  const safePath = sanitizeTrackedPath(path);
   const pageTitle = title || (typeof document !== 'undefined' ? document.title : '');
-  const pageLocation = typeof window !== 'undefined' ? window.location.href : '';
+  const rawLocation = typeof window !== 'undefined' ? window.location?.href || '' : '';
+  const pageLocation = sanitizeLocationUrl(rawLocation);
 
   // Prevent duplicate page view events for rapid re-renders on the same route
-  const currentKey = `${path}:::${pageTitle}`;
+  const currentKey = `${safePath}:::${pageTitle}`;
   if (lastTrackedPageKey === currentKey) {
     return;
   }
@@ -138,7 +243,7 @@ export function trackPageView(path: string, title?: string): void {
   // 1. Notify GTM container via dataLayer virtual_page_view event
   pushToDataLayer({
     event: 'virtual_page_view',
-    page_path: path,
+    page_path: safePath,
     page_title: pageTitle,
     page_location: pageLocation,
   });
@@ -147,7 +252,7 @@ export function trackPageView(path: string, title?: string): void {
   const measurementId = getMeasurementId();
   if (measurementId && window.gtag) {
     window.gtag('event', 'page_view', {
-      page_path: path,
+      page_path: safePath,
       page_title: pageTitle,
       page_location: pageLocation,
       send_to: measurementId,
@@ -163,7 +268,7 @@ export function trackEvent(
   eventName: string,
   eventParams: Record<string, string | number | boolean> = {}
 ): void {
-  if (typeof window === 'undefined' || isDoNotTrackEnabled()) return;
+  if (!isAnalyticsAllowedEnvironment()) return;
 
   // Sanitize params - remove undefined/null/PII
   const cleanParams: Record<string, string | number | boolean> = {};
@@ -201,6 +306,60 @@ export function trackEvent(
       send_to: measurementId,
     });
   }
+}
+
+/**
+ * Coordinates SPA pageview tracking with route SEO updates so React.lazy routes
+ * only fire pageviews after document.title reflects the newly mounted page.
+ */
+export interface SeoUpdateDetail {
+  pathname: string;
+  canonicalPath: string;
+  title: string;
+}
+
+export function createSpaPageViewCoordinator(
+  onTrack: (fullPath: string, pageTitle: string) => void = trackPageView
+) {
+  let pendingRoute: { pathname: string; fullPath: string } | null = null;
+
+  const matchesSeoToRoute = (seo: SeoUpdateDetail | null, pathname: string): boolean => {
+    if (!seo) return false;
+    if (seo.pathname === pathname) return true;
+    // Handle /issues and /quick-desk alias sharing canonical /issues without remounting
+    if (seo.canonicalPath === '/issues' && (pathname === '/issues' || pathname === '/quick-desk')) {
+      return true;
+    }
+    return false;
+  };
+
+  return {
+    onRouteChange(params: {
+      pathname: string;
+      fullPath: string;
+      appliedSeo: SeoUpdateDetail | null;
+    }) {
+      if (matchesSeoToRoute(params.appliedSeo, params.pathname)) {
+        pendingRoute = null;
+        onTrack(params.fullPath, params.appliedSeo!.title);
+        return;
+      }
+      pendingRoute = {
+        pathname: params.pathname,
+        fullPath: params.fullPath,
+      };
+    },
+    onSeoUpdated(seo: SeoUpdateDetail) {
+      if (!pendingRoute) return;
+      if (!matchesSeoToRoute(seo, pendingRoute.pathname)) return;
+      const targetFullPath = pendingRoute.fullPath;
+      pendingRoute = null;
+      onTrack(targetFullPath, seo.title);
+    },
+    hasPendingRoute() {
+      return pendingRoute !== null;
+    },
+  };
 }
 
 /**

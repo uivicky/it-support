@@ -637,6 +637,7 @@ export const BeginnersPage: React.FC = () => {
                   to={`/ai-assistant?mode=tutor&q=${encodeURIComponent(
                     `Explain "${lesson.title}" to a complete beginner with another real-life example`
                   )}`}
+                  rel="nofollow"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs sm:text-sm font-medium text-indigo-800 hover:border-indigo-400 dark:border-[#8b6cff]/50 dark:bg-[#15122b] dark:text-white dark:hover:border-[#27d3f0]"
                 >
                   <Sparkles className="h-4 w-4 text-sky-600 dark:text-[#27d3f0]" />

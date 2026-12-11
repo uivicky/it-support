@@ -163,6 +163,7 @@ export const RoadmapPage: React.FC = () => {
           </div>
           <Link
             to="/profile"
+            rel="nofollow"
             className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap"
           >
             Track Saved Roadmap Goals in Profile →

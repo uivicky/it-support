@@ -6,6 +6,8 @@ export interface BreadcrumbItem {
 }
 
 export const CANONICAL_SITE_ORIGIN = 'https://it-support-engg.vercel.app';
+export const CONTENT_LAST_MODIFIED = '2026-12-10';
+export const CONTENT_LAST_MODIFIED_ISO = '2026-12-10T00:00:00Z';
 
 export function getCanonicalUrl(canonicalPath: string): string {
   const cleanPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
@@ -18,7 +20,7 @@ export function buildOrganizationSchema() {
     '@type': 'Organization',
     name: 'IT SUPPORT',
     url: `${CANONICAL_SITE_ORIGIN}/`,
-    logo: `${CANONICAL_SITE_ORIGIN}/favicon.ico`,
+    logo: `${CANONICAL_SITE_ORIGIN}/apple-touch-icon.png`,
     founder: {
       '@type': 'Person',
       name: DEVELOPER_BRANDING.fullCreditName,

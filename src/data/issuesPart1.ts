@@ -27,42 +27,75 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     id: 'WIN-002',
     title: 'Start Menu and Taskbar Unresponsive in Windows 11',
     category: 'Windows 10 & Windows 11',
-    desc: 'Clicking the Windows Start button, Search icon, or system tray does nothing after login or OS upgrade.',
-    symptoms: ['Start button does not open on click or Windows key press', 'Taskbar icons freeze or disappear'],
-    causes: ['Hung Windows Explorer shell process', 'Corrupted StartMenuExperienceHost AppX registration', 'Damaged system component store'],
-    steps: ['Restart Windows Explorer from Task Manager or PowerShell.', 'Re-register StartMenuExperienceHost and ShellExperienceHost packages.', 'Run System File Checker to repair damaged shell binaries.', 'Reboot the workstation and test Start Menu responsiveness.'],
-    cmds: [
-      ['PowerShell', 'Stop-Process -Name explorer -Force; Start-Process explorer', 'Restart shell immediately'],
-      ['PowerShell', 'Get-AppxPackage Microsoft.Windows.StartMenuExperienceHost | Foreach {Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\\AppXManifest.xml"}', 'Re-register Start Menu package'],
-      ['CMD', 'sfc /scannow', 'Verify core Windows files']
+    desc: 'Clicking the Windows Start button, Search icon, Notification Center, or system tray does nothing after login or a Windows 11 cumulative update.',
+    symptoms: [
+      'Left-clicking the Start button or pressing the Windows key fails to open the menu',
+      'Taskbar system tray icons (WiFi, Sound, Clock) freeze or fail to render flyouts',
+      'Right-click Win+X power user menu still opens while primary Start menu remains dead'
     ],
-    warn: 'Restarting explorer briefly closes open File Explorer windows.',
-    expected: 'Start Menu, Search, and Taskbar respond immediately to mouse and keyboard input.',
-    prevent: ['Install latest cumulative updates', 'Avoid third-party taskbar customization hooks on enterprise builds'],
+    causes: [
+      'Hung Windows Explorer (explorer.exe) or StartMenuExperienceHost.exe UI thread',
+      'Corrupted AppX package registration following a feature update or user profile migration',
+      'Damaged WinSxS shell binaries or incompatible third-party taskbar overlay utility'
+    ],
+    steps: [
+      'Press Ctrl+Shift+Esc to open Task Manager and confirm whether StartMenuExperienceHost.exe is suspended or missing.',
+      'Restart Windows Explorer cleanly from Task Manager or PowerShell without signing out of active work.',
+      'Re-register StartMenuExperienceHost and ShellExperienceHost AppX manifests for the affected Windows profile.',
+      'Run DISM and System File Checker to repair any corrupted shell DLLs, then sign out and sign back in.'
+    ],
+    cmds: [
+      ['PowerShell', 'Stop-Process -Name explorer -Force; Start-Process explorer', 'Restart Windows Explorer shell immediately'],
+      ['PowerShell', 'Get-AppxPackage Microsoft.Windows.StartMenuExperienceHost | ForEach-Object { Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\\AppXManifest.xml" }', 'Re-register Start Menu AppX package'],
+      ['CMD', 'sfc /scannow', 'Repair corrupted core Windows shell files']
+    ],
+    warn: 'Restarting explorer.exe briefly closes open File Explorer windows, and temporarily hides desktop icons while the shell reloads.',
+    expected: 'Start Menu, Windows Search, and Taskbar tray flyouts open immediately with normal responsiveness.',
+    prevent: [
+      'Install current monthly Windows 11 cumulative updates before imaging new endpoints',
+      'Avoid unsupported third-party taskbar modification hooks on managed workstations'
+    ],
     diff: 'Intermediate',
     time: '10-15 minutes',
-    tags: ['start menu not working', 'taskbar frozen', 'explorer.exe', 'startmenuexperiencehost']
+    tags: ['start menu not working', 'taskbar frozen', 'explorer.exe', 'startmenuexperiencehost', 'shellexperiencehost']
   },
   {
     id: 'WIN-003',
     title: 'Blue Screen of Death (BSOD) CRITICAL_PROCESS_DIED',
     category: 'Windows 10 & Windows 11',
     errorCode: '0x000000EF',
-    desc: 'Windows crashes with stop code CRITICAL_PROCESS_DIED when a mandatory kernel or user-mode subsystem terminates unexpectedly.',
-    symptoms: ['Sudden blue screen with 0x000000EF or CRITICAL_PROCESS_DIED', 'Automatic reboot loop into Windows Recovery Environment'],
-    causes: ['Corrupted system binaries or registry hives', 'Faulty NVMe/SATA storage driver', 'Bad RAM sectors or failing SSD'],
-    steps: ['Boot into Safe Mode with Networking via Windows Recovery.', 'Repair the Windows component store using DISM.', 'Run SFC to replace corrupted critical OS files.', 'Review minidump files in C:\\Windows\\Minidump to isolate offending drivers.'],
-    cmds: [
-      ['CMD', 'DISM /Online /Cleanup-Image /RestoreHealth', 'Repair Windows image'],
-      ['CMD', 'sfc /scannow', 'Repair protected OS files'],
-      ['PowerShell', 'Get-WinEvent -FilterHashtable @{LogName="System"; ID=41,1001} -MaxEvents 5', 'Check crash events']
+    desc: 'Windows halts immediately with stop code CRITICAL_PROCESS_DIED (0x000000EF) when csrss.exe, wininit.exe, smss.exe, or services.exe terminates abnormally.',
+    symptoms: [
+      'Instant blue screen displaying CRITICAL_PROCESS_DIED or stop code 0x000000EF',
+      'Automatic reboot loop dropping straight into Windows Recovery Environment (WinRE) Startup Repair',
+      'System hangs on boot or fails to write a complete memory dump when storage driver drops offline'
     ],
-    warn: 'Do not interrupt DISM or SFC while repairing system files.',
-    expected: 'System boots cleanly into normal mode without kernel crashes.',
-    prevent: ['Deploy WHQL-certified storage and chipset drivers', 'Monitor SSD SMART health quarterly'],
+    causes: [
+      'Corrupted system image files, boot configuration data (BCD), or registry SAM/SYSTEM hives',
+      'Failing NVMe SSD controller firmware or buggy third-party SATA/RAID storage driver',
+      'Unstable RAM timings or bad memory sectors corrupting kernel process space'
+    ],
+    steps: [
+      'Boot into Safe Mode with Networking via WinRE (Troubleshoot > Advanced Options > Startup Settings) to isolate third-party drivers.',
+      'Check Event Viewer System log (Event IDs 41 and 1001) and inspect C:\\Windows\\Minidump for faulting module names.',
+      'Repair the Windows component store with DISM /RestoreHealth and run sfc /scannow against the OS volume.',
+      'Run chkdsk C: /scan and Windows Memory Diagnostic (mdsched.exe) if no driver bugcheck explains the crash.'
+    ],
+    cmds: [
+      ['CMD', 'DISM /Online /Cleanup-Image /RestoreHealth', 'Repair Windows component store'],
+      ['CMD', 'sfc /scannow', 'Verify and restore protected OS binaries'],
+      ['PowerShell', 'Get-WinEvent -FilterHashtable @{LogName="System"; ID=41,1001} -MaxEvents 10 | Format-Table TimeCreated, Id, Message -Wrap', 'Inspect recent Kernel-Power and BugCheck logs'],
+      ['CMD', 'chkdsk C: /scan', 'Non-destructive online filesystem health scan']
+    ],
+    warn: 'Do not force power off the machine while DISM, SFC, or offline Startup Repair is writing system files.',
+    expected: 'Protected OS processes initialize cleanly on reboot and Windows remains stable under normal workload without 0x000000EF bugchecks.',
+    prevent: [
+      'Deploy WHQL-certified NVMe firmware and storage controller drivers',
+      'Monitor SSD SMART wear indicators and keep Automated System Restore or image backups enabled'
+    ],
     diff: 'Advanced',
     time: '20-35 minutes',
-    tags: ['bsod', 'critical_process_died', '0x000000ef', 'dism', 'sfc', 'crash']
+    tags: ['bsod', 'critical_process_died', '0x000000ef', 'dism', 'sfc', 'winre', 'minidump']
   },
   {
     id: 'WIN-004',
@@ -109,39 +142,75 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     id: 'WIN-006',
     title: 'Windows Search Bar Cannot Type or Freezes',
     category: 'Windows 10 & Windows 11',
-    desc: 'Users can open Start or Search, but keyboard input is ignored in Search boxes, Settings, and UWP apps.',
-    symptoms: ['Cannot type in Windows Search or Settings search box', 'Keyboard works normally in Notepad and browsers'],
-    causes: ['ctfmon.exe (Text Services Framework) is not running', 'SearchHost.exe process deadlocked'],
-    steps: ['Restart SearchHost.exe to clear UI input deadlocks.', 'Start ctfmon.exe manually to restore Text Input Management.', 'Verify Touch Keyboard and Handwriting Panel Service is set to Manual/Running.'],
-    cmds: [
-      ['CMD', 'C:\\Windows\\System32\\ctfmon.exe', 'Launch Text Services Framework'],
-      ['PowerShell', 'Stop-Process -Name "SearchHost" -Force -ErrorAction SilentlyContinue', 'Reset Windows 11 SearchHost']
+    desc: 'Users can open Start or Windows Search, but keyboard characters never register inside Search boxes, Settings search, or built-in UWP apps.',
+    symptoms: [
+      'Keystrokes do nothing inside Taskbar Search, Start Menu, or Windows Settings search box',
+      'Keyboard works normally inside desktop Win32 apps like Notepad, Chrome, or Command Prompt',
+      'Clicking the search box shows no blinking text cursor or freezes SearchHost.exe'
     ],
-    expected: 'Typing works immediately across Windows Search, Start Menu, and Settings.',
-    prevent: ['Do not disable ctfmon scheduled task in Task Scheduler > TextServicesFramework'],
+    causes: [
+      'ctfmon.exe (Collaborative Translation Framework / Text Services Framework) exited or failed to start at login',
+      'Deadlocked SearchHost.exe or TextInputHost.exe UWP shell host process',
+      'Disabled TabletInputService / TextInputManagementService startup configuration from optimization scripts'
+    ],
+    steps: [
+      'Confirm the keyboard works inside Notepad or Win+R Run dialog to rule out hardware or filter-key issues.',
+      'Press Win+R and run C:\\Windows\\System32\\ctfmon.exe to restore Windows UWP text input handling immediately.',
+      'Restart SearchHost.exe and TextInputHost.exe so Windows spawns clean search UI processes.',
+      'Verify the MsCtfMonitor scheduled task is Enabled in Task Scheduler > Microsoft > Windows > TextServicesFramework.'
+    ],
+    cmds: [
+      ['CMD', 'C:\\Windows\\System32\\ctfmon.exe', 'Launch Text Services Framework manually'],
+      ['PowerShell', 'Stop-Process -Name "SearchHost","TextInputHost" -Force -ErrorAction SilentlyContinue', 'Restart Search and Text Input hosts'],
+      ['PowerShell', 'Get-ScheduledTask -TaskName "MsCtfMonitor" | Select TaskName, State', 'Confirm MsCtfMonitor scheduled task is enabled']
+    ],
+    warn: 'Verify you launch ctfmon.exe exclusively from C:\\Windows\\System32\\ rather than an unverified folder.',
+    expected: 'Typing registers instantaneously across Windows Search, Start Menu, Settings, and Microsoft Store apps.',
+    prevent: [
+      'Never disable MsCtfMonitor in Task Scheduler or strip TextServicesFramework in OS debloat scripts',
+      'Keep Touch Keyboard and Handwriting Panel Service (TabletInputService) at default Manual trigger start'
+    ],
     diff: 'Beginner',
     time: '5 minutes',
-    tags: ['cant type in windows search', 'ctfmon', 'searchhost', 'uwp keyboard']
+    tags: ['cant type in windows search', 'ctfmon', 'searchhost', 'uwp keyboard', 'textinputhost']
   },
   {
     id: 'WIN-007',
     title: 'Windows Activation Error 0xC004F074 (KMS Server Unreachable)',
     category: 'Windows 10 & Windows 11',
     errorCode: '0xC004F074',
-    desc: 'Enterprise Windows client fails volume activation because Key Management Service host cannot be contacted.',
-    symptoms: ['Activate Windows watermark appears on desktop', 'Error 0xC004F074 in Activation settings'],
-    causes: ['Client is off corporate VPN for >180 days', 'Missing _vlmcs._tcp DNS SRV record', 'TCP port 1688 blocked between client and KMS host'],
-    steps: ['Connect the workstation to corporate LAN or VPN.', 'Verify DNS resolution of the KMS SRV record.', 'Test TCP port 1688 connectivity to the KMS server.', 'Trigger KMS activation manually via slmgr.vbs.'],
-    cmds: [
-      ['CMD', 'nslookup -type=srv _vlmcs._tcp', 'Locate corporate KMS server'],
-      ['PowerShell', 'Test-NetConnection -ComputerName kms.corp.local -Port 1688', 'Verify KMS port reachability'],
-      ['CMD', 'cscript //nologo C:\\Windows\\System32\\slmgr.vbs /ato', 'Activate Windows now']
+    desc: 'Volume-licensed Windows workstation reports error 0xC004F074 because no Key Management Service (KMS) host responded within its 180-day activation window.',
+    symptoms: [
+      'Activate Windows watermark appears in the bottom-right corner of the desktop',
+      'Settings > System > Activation fails with 0xC004F074: No Key Management Service could be contacted',
+      'Remote employees on laptops off corporate VPN for 6+ months start seeing expiration warnings'
     ],
-    expected: 'slmgr outputs Product activated successfully and watermark disappears.',
-    prevent: ['Migrate remote-first fleets to Active Directory-Based Activation or Subscription Activation'],
+    causes: [
+      'Workstation is disconnected from corporate LAN/VPN or using external public DNS instead of internal AD DNS',
+      'Missing or misconfigured _vlmcs._tcp DNS SRV record in the Active Directory forward lookup zone',
+      'TCP port 1688 (KMS RPC) blocked by host firewall, split-tunnel VPN ACL, or branch router'
+    ],
+    steps: [
+      'Check current licensing status and installed key channel (GVLK vs MAK/Retail) using slmgr.vbs /dlv.',
+      'Connect the endpoint to corporate LAN or full-route VPN and verify internal DNS suffix resolution.',
+      'Query the _vlmcs._tcp DNS SRV record and confirm TCP port 1688 reachability to the returned KMS host FQDN.',
+      'Point KMS manually only if auto-discovery fails (slmgr /skms), then run slmgr /ato and re-inspect license expiration.'
+    ],
+    cmds: [
+      ['CMD', 'cscript //nologo C:\\Windows\\System32\\slmgr.vbs /dlv', 'Inspect current license channel and KMS host details'],
+      ['CMD', 'nslookup -type=srv _vlmcs._tcp', 'Verify KMS DNS SRV record auto-discovery'],
+      ['PowerShell', 'Test-NetConnection -ComputerName kms.corp.local -Port 1688', 'Confirm TCP 1688 firewall reachability'],
+      ['CMD', 'cscript //nologo C:\\Windows\\System32\\slmgr.vbs /ato', 'Trigger immediate KMS online activation']
+    ],
+    warn: 'Confirm the endpoint has a valid Generic Volume License Key (GVLK) for its Windows edition; never use unauthorized third-party KMS emulators.',
+    expected: 'slmgr.vbs /ato returns "Product activated successfully" and slmgr /xpr confirms a refreshed 180-day volume expiration window.',
+    prevent: [
+      'Adopt Active Directory-Based Activation (ADBA) or Windows Subscription Activation via Microsoft Entra ID for hybrid workers',
+      'Include TCP port 1688 permit rules and _vlmcs._tcp DNS lookup over VPN profiles'
+    ],
     diff: 'Intermediate',
     time: '10 minutes',
-    tags: ['0xc004f074', 'kms activation', 'slmgr', 'activate windows', '1688']
+    tags: ['0xc004f074', 'kms activation', 'slmgr', 'activate windows', '1688', '_vlmcs._tcp']
   },
   {
     id: 'WIN-008',
@@ -165,19 +234,38 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     id: 'WIN-009',
     title: 'Clipboard Copy-Paste Not Working Across Windows Apps',
     category: 'Windows 10 & Windows 11',
-    desc: 'Ctrl+C and Ctrl+V fail silently or paste stale text in Windows 10/11.',
-    symptoms: ['Ctrl+C does not capture new text or files', 'Win+V clipboard history fails to open'],
-    causes: ['Hung rdpclip.exe or Clipboard User Service (cbdhsvc)', 'Third-party password manager locking clipboard chain'],
-    steps: ['Clear the locked Windows clipboard buffer.', 'Restart the per-user Clipboard User Service.', 'If connected via RDP, restart rdpclip.exe.'],
-    cmds: [
-      ['CMD', 'cmd /c "echo off | clip"', 'Flush stuck clipboard buffer'],
-      ['PowerShell', 'Get-Service cbdhsvc* | Restart-Service -Force', 'Restart Clipboard User Service']
+    desc: 'Ctrl+C, Ctrl+V, and Win+V clipboard history fail silently or repeatedly paste outdated text across local Windows apps and Remote Desktop sessions.',
+    symptoms: [
+      'Ctrl+C copies nothing or Ctrl+V pastes stale text from earlier in the session',
+      'Win+V clipboard history overlay fails to open or appears blank',
+      'Copy-paste stops working specifically between a local desktop and an RDP virtual session'
     ],
-    expected: 'Ctrl+C, Ctrl+V, and Win+V clipboard history operate normally.',
-    prevent: ['Update RDP clients and clipboard-sync utilities regularly'],
+    causes: [
+      'Hung per-user Clipboard User Service (cbdhsvc_*) blocking clipboard chain notifications',
+      'Stuck rdpclip.exe clipboard redirection process inside a Remote Desktop (MSTSC) session',
+      'Endpoint DLP software, browser extension, or password manager holding an exclusive clipboard lock'
+    ],
+    steps: [
+      'Flush any corrupted data occupying the Windows clipboard buffer without closing open applications.',
+      'Query and restart the dynamic per-user Clipboard User Service (cbdhsvc_*) via elevated PowerShell.',
+      'If troubleshooting an RDP session, inspect Task Manager for rdpclip.exe, end it, and relaunch rdpclip.exe cleanly.',
+      'Temporarily close third-party screen capture or clipboard manager tools if clipboard locks persist.'
+    ],
+    cmds: [
+      ['CMD', 'cmd /c "echo off | clip"', 'Clear stuck clipboard memory buffer'],
+      ['PowerShell', 'Get-Service cbdhsvc* | Select Name, Status', 'Inspect per-user Clipboard User Service state'],
+      ['PowerShell', 'Get-Service cbdhsvc* | Restart-Service -Force', 'Restart Clipboard User Service cleanly'],
+      ['CMD', 'taskkill /IM rdpclip.exe /F && start rdpclip.exe', 'Reset Remote Desktop clipboard bridge (RDP only)']
+    ],
+    warn: 'Flushing the clipboard discards whatever unsaved text or screenshot is currently in Ctrl+C memory.',
+    expected: 'Ctrl+C, Ctrl+V, Win+V clipboard history, and RDP copy-paste operate instantaneously across apps.',
+    prevent: [
+      'Keep Remote Desktop clients and clipboard-sync tools updated',
+      'Avoid stacking multiple third-party clipboard history managers simultaneously'
+    ],
     diff: 'Beginner',
     time: '5 minutes',
-    tags: ['copy paste not working', 'clipboard broken', 'cbdhsvc', 'rdpclip']
+    tags: ['copy paste not working', 'clipboard broken', 'cbdhsvc', 'rdpclip', 'win+v']
   },
   {
     id: 'WIN-010',
@@ -202,56 +290,110 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     id: 'WIN-011',
     title: 'File Explorer Hangs on Quick Access or Home View',
     category: 'Windows 10 & Windows 11',
-    desc: 'Opening File Explorer shows "Working on it..." indefinitely before rendering folders.',
-    symptoms: ['File Explorer takes 30+ seconds to load Home/Quick Access', 'Green progress bar stalls in address bar'],
-    causes: ['Pinned recent file points to an offline SMB network share', 'Corrupted AutomaticDestinations jump list file'],
-    steps: ['Delete corrupted Quick Access AutomaticDestinations cache files.', 'Clear File Explorer history in Folder Options.', 'Restart Explorer process to reload clean navigation pane.'],
-    cmds: [
-      ['CMD', 'del /f /q "%AppData%\\Microsoft\\Windows\\Recent\\AutomaticDestinations\\*"', 'Clear Quick Access cache'],
-      ['PowerShell', 'Stop-Process -Name explorer -Force', 'Reload File Explorer']
+    desc: 'Opening File Explorer stalls with "Working on it..." and a creeping green address bar while attempting to resolve dead shortcuts.',
+    symptoms: [
+      'File Explorer takes 30-60 seconds to open Home or Quick Access views',
+      'Clicking This PC loads promptly, whereas Quick Access hangs UI threads',
+      'Task Manager shows high Explorer wait chain I/O on SMB client calls'
     ],
-    warn: 'Clearing AutomaticDestinations resets pinned Quick Access shortcuts.',
-    expected: 'File Explorer opens instantaneously in under 1 second.',
-    prevent: ['Map network drives via DFS namespaces rather than pinning transient IP paths'],
+    causes: [
+      'Pinned Quick Access folders or recent file entries pointing to an unreachable SMB server or offline NAS',
+      'Corrupted AutomaticDestinations or CustomDestinations jump-list database under AppData',
+      'Broken third-party cloud shell extension (stale Dropbox, Nextcloud, or OneDrive overlay handler)'
+    ],
+    steps: [
+      'Set File Explorer Options > Open File Explorer to "This PC" temporarily to test if Home/Quick Access is the trigger.',
+      'Check Recent/AutomaticDestinations for bloated or corrupted jump-list cache files and clear them safely.',
+      'Inspect mapped network drives via net use and remove disconnected or unreachable UNC mappings.',
+      'Restart explorer.exe to reload a clean shell namespace.'
+    ],
+    cmds: [
+      ['CMD', 'net use', 'Check for unavailable or disconnected SMB network shares'],
+      ['CMD', 'del /f /q "%AppData%\\Microsoft\\Windows\\Recent\\AutomaticDestinations\\*"', 'Clear corrupted Quick Access jump lists'],
+      ['PowerShell', 'Stop-Process -Name explorer -Force; Start-Process explorer', 'Reload clean File Explorer shell']
+    ],
+    warn: 'Deleting AutomaticDestinations removes user-pinned Quick Access folders and Jump List pinned items (saved user files are untouched).',
+    expected: 'File Explorer opens Home and This PC in under one second without green progress-bar hangs.',
+    prevent: [
+      'Open File Explorer directly to "This PC" via Group Policy or Folder Options on enterprise laptops',
+      'Use DFS namespaces and auto-unmap retired file server shares cleanly'
+    ],
     diff: 'Beginner',
     time: '5 minutes',
-    tags: ['file explorer slow', 'working on it', 'quick access hang', 'automaticdestinations']
+    tags: ['file explorer slow', 'working on it', 'quick access hang', 'automaticdestinations', 'net use']
   },
   {
     id: 'WIN-012',
     title: 'Windows Time Out of Sync Causing SSL and Login Failures',
     category: 'Windows 10 & Windows 11',
-    desc: 'System clock drifts by more than 5 minutes, breaking Kerberos authentication and HTTPS certificates.',
-    symptoms: ['NET::ERR_CERT_DATE_INVALID in browsers', 'Kerberos ticket rejection on domain resources'],
-    causes: ['Windows Time (w32time) service stopped', 'UDP port 123 NTP blocked', 'Failing CMOS coin-cell battery'],
-    steps: ['Ensure Windows Time service is running and set to Automatic.', 'Force an immediate NTP resynchronization.', 'Verify current NTP source (domain controller vs time.windows.com).'],
-    cmds: [
-      ['PowerShell', 'Start-Service w32time; w32tm /resync /force', 'Force clock resync'],
-      ['CMD', 'w32tm /query /status', 'Check active time source and stratum']
+    desc: 'System clock drifts beyond 5 minutes, triggering Kerberos authentication rejections on Active Directory and TLS certificate date errors in browsers.',
+    symptoms: [
+      'Web browsers display NET::ERR_CERT_DATE_INVALID on valid HTTPS sites',
+      'Active Directory logons, SSO tokens, or MFA TOTP codes fail with time-skew errors',
+      'Windows clock reverts to an old BIOS date after every cold shutdown'
     ],
-    expected: 'System clock synchronizes within milliseconds of authoritative NTP server.',
-    prevent: ['Ensure domain-joined clients use NT5DS hierarchy; standalone clients reach UDP 123'],
+    causes: [
+      'Windows Time service (w32time) stopped or stuck using Local CMOS Clock instead of NTP/NT5DS',
+      'Outbound UDP port 123 blocked by corporate firewall or guest hotel WiFi portal',
+      'Depleted motherboard CMOS coin-cell (CR2032) battery losing RTC clock state when AC is unplugged'
+    ],
+    steps: [
+      'Check current time source, stratum, and last successful sync timestamp via w32tm /query /status.',
+      'Inspect Windows Time service status and verify whether a domain PC is correctly set to NT5DS rather than NTP.',
+      'Run w32tm /resync /force (and check w32tm /stripchart against an authorized NTP server to verify UDP 123).',
+      'Replace the CMOS battery or verify hypervisor guest time-sync integration if hardware clock drifts on reboot.'
+    ],
+    cmds: [
+      ['CMD', 'w32tm /query /status', 'Check active NTP source, stratum, and last sync error'],
+      ['PowerShell', 'Start-Service w32time; w32tm /resync /force', 'Start Windows Time service and force clock resync'],
+      ['CMD', 'w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly', 'Test UDP 123 NTP offset reachability']
+    ],
+    warn: 'On Active Directory domain-joined hosts, always sync against the domain hierarchy (NT5DS / PDC Emulator) rather than pointing clients at external NTP pools.',
+    expected: 'System clock aligns within milliseconds of the authoritative NTP source, resolving Kerberos and HTTPS date errors immediately.',
+    prevent: [
+      'Configure the PDC Emulator VM to sync reliably with external NTP peers and disable Hyper-V/VMware host-time override on DCs',
+      'Monitor w32time Event IDs 129 and 134 across workstation fleets'
+    ],
     diff: 'Beginner',
-    time: '5 minutes',
-    tags: ['clock wrong', 'w32tm', 'ntp sync', 'err_cert_date_invalid', 'kerberos skew']
+    time: '5-10 minutes',
+    tags: ['clock wrong', 'w32tm', 'ntp sync', 'err_cert_date_invalid', 'kerberos skew', 'udp 123']
   },
   {
     id: 'WIN-013',
     title: 'Microsoft Store Apps Immediately Close on Launch',
     category: 'Windows 10 & Windows 11',
-    desc: 'Built-in UWP apps such as Calculator, Snipping Tool, or Photos flash briefly and close.',
-    symptoms: ['Calculator or Snipping Tool opens for 1 second and vanishes', 'Event ID 5973 AppModel-Runtime logged'],
-    causes: ['Corrupted Microsoft Store licensing or AppX cache', 'Broken VCLibs framework dependency'],
-    steps: ['Reset the Microsoft Store cache using wsreset.', 'Repair or reset the affected app in Settings > Apps > Installed apps.', 'Update Microsoft.VCLibs and UI.Xaml packages via winget.'],
-    cmds: [
-      ['CMD', 'wsreset.exe', 'Clear Microsoft Store cache'],
-      ['PowerShell', 'Get-AppxPackage *WindowsCalculator* | Reset-AppxPackage', 'Reset broken UWP app']
+    desc: 'Built-in UWP applications such as Calculator, Snipping Tool, Photos, or New Outlook flash briefly on screen and crash without an error dialog.',
+    symptoms: [
+      'Snipping Tool, Calculator, or Photos opens for 1 second then vanishes silently',
+      'Event Viewer Application or AppModel-Runtime log records Event ID 5973 or 1000',
+      'Apps work under a test local admin account but fail inside the primary user profile'
     ],
-    expected: 'Built-in Windows apps launch cleanly and retain user preferences.',
-    prevent: ['Do not run aggressive debloat scripts that strip shared VCLibs runtimes'],
+    causes: [
+      'Corrupted Microsoft Store licensing cache or broken per-user AppData LocalCache package state',
+      'Missing or outdated Microsoft.VCLibs / Microsoft.UI.Xaml shared framework runtime dependency',
+      'Damaged AppxDeployment cache or restricted permissions on C:\\Program Files\\WindowsApps'
+    ],
+    steps: [
+      'Inspect Event Viewer > Applications and Services Logs > Microsoft > Windows > Apps > Microsoft-Windows-TWinUI/Operational for exact failure codes.',
+      'Run wsreset.exe to flush the Microsoft Store cache safely.',
+      'Use PowerShell Reset-AppxPackage (or Settings > Apps > Installed apps > Advanced options > Repair/Reset) on the crashing UWP package.',
+      'Update Microsoft Store and shared UWP framework runtimes via winget or re-register built-in packages if multiple Store apps crash.'
+    ],
+    cmds: [
+      ['CMD', 'wsreset.exe', 'Reset Microsoft Store local cache'],
+      ['PowerShell', 'Get-AppxPackage *WindowsCalculator* | Reset-AppxPackage', 'Reset built-in Calculator package cleanly'],
+      ['PowerShell', 'Get-AppxPackage -AllUsers *VCLibs* | Select Name, Version, Architecture', 'Verify VCLibs shared runtime installation'],
+      ['PowerShell', 'Get-WinEvent -LogName Application -MaxEvents 15 | Where-Object {$_.Message -like "*WindowsApps*" -or $_.Id -eq 1000}', 'Check recent UWP crash logs']
+    ],
+    warn: 'Reset-AppxPackage clears saved in-app configuration for that specific UWP app (personal files in Pictures or Documents remain safe).',
+    expected: 'Calculator, Snipping Tool, Photos, and Microsoft Store launch normally and remain responsive.',
+    prevent: [
+      'Avoid running aggressive Windows debloat scripts that remove Microsoft.VCLibs or Store dependencies',
+      'Keep Microsoft Store app auto-updates enabled or managed via Intune/winget'
+    ],
     diff: 'Beginner',
     time: '5-10 minutes',
-    tags: ['snipping tool crashing', 'calculator not opening', 'wsreset', 'uwp crash']
+    tags: ['snipping tool crashing', 'calculator not opening', 'wsreset', 'uwp crash', 'event 5973', 'vclibs']
   },
 
   // ================= 2. Networking & TCP/IP (13 issues) =================
@@ -389,20 +531,38 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     title: 'Proxy Server Misconfiguration Blocking Browser and CLI Traffic',
     category: 'Networking & TCP/IP',
     errorCode: 'ERR_PROXY_CONNECTION_FAILED',
-    desc: 'Browsers display ERR_PROXY_CONNECTION_FAILED and CLI tools fail while direct ping and DNS succeed due to stale local proxy settings.',
-    symptoms: ['ERR_PROXY_CONNECTION_FAILED in Chrome/Edge', 'winget, npm, or PowerShell Invoke-WebRequest fail to connect'],
-    causes: ['Leftover localhost proxy (127.0.0.1:8080/8888) from Fiddler, Charles, or uninstalled VPN', 'WinHTTP proxy out of sync'],
-    steps: ['Check current user WinINET proxy registry values.', 'Disable unintended manual proxy in Settings > Network & internet > Proxy.', 'Reset system-wide WinHTTP proxy configuration.'],
-    cmds: [
-      ['CMD', 'netsh winhttp show proxy', 'Inspect system WinHTTP proxy'],
-      ['CMD', 'netsh winhttp reset proxy', 'Reset WinHTTP to direct access'],
-      ['PowerShell', 'Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" | Select ProxyEnable, ProxyServer', 'Check user WinINET proxy']
+    desc: 'Web browsers return ERR_PROXY_CONNECTION_FAILED and CLI package managers fail while direct ping and nslookup continue working due to orphaned local proxy settings.',
+    symptoms: [
+      'Chrome and Edge fail to load any site with ERR_PROXY_CONNECTION_FAILED',
+      'winget, npm, curl, or PowerShell Invoke-WebRequest time out hitting 127.0.0.1:8080 or 8888',
+      'ICMP ping 1.1.1.1 and nslookup succeed normally on the exact same workstation'
     ],
-    expected: 'Browsers and system tools connect directly without proxy interception errors.',
-    prevent: ['Close packet capture proxies cleanly before shutting down so proxy hooks revert'],
+    causes: [
+      'Orphaned localhost proxy entry (127.0.0.1:8080/8888) left behind by Fiddler, Charles, Burp Suite, or an uninstalled VPN/filter',
+      'WinHTTP system proxy configuration out of sync with user WinINET Internet Settings',
+      'Environmental HTTP_PROXY / HTTPS_PROXY shell variables pointing to a retired corporate proxy'
+    ],
+    steps: [
+      'Inspect WinHTTP proxy settings from an elevated prompt alongside per-user WinINET registry keys.',
+      'Check user and machine environment variables for lingering HTTP_PROXY or HTTPS_PROXY overrides.',
+      'Disable manual proxy in Windows Settings > Network & internet > Proxy (unless managed by corporate PAC policy).',
+      'Reset WinHTTP to direct access using netsh winhttp reset proxy and test HTTPS connectivity.'
+    ],
+    cmds: [
+      ['CMD', 'netsh winhttp show proxy', 'Inspect system-wide WinHTTP proxy setting'],
+      ['PowerShell', 'Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" | Select ProxyEnable, ProxyServer, AutoConfigURL', 'Inspect per-user WinINET proxy settings'],
+      ['PowerShell', 'Get-ChildItem Env: | Where-Object {$_.Name -match "PROXY"}', 'Check shell HTTP_PROXY / HTTPS_PROXY variables'],
+      ['CMD', 'netsh winhttp reset proxy', 'Reset WinHTTP to direct connection (no proxy)']
+    ],
+    warn: 'In managed corporate networks using a mandatory SSL-inspection proxy or PAC script, verify with network operations before clearing AutoConfigURL.',
+    expected: 'Browsers, PowerShell, winget, and developer CLI tools reach HTTPS endpoints directly without ERR_PROXY_CONNECTION_FAILED.',
+    prevent: [
+      'Close packet-debugging proxies gracefully via File > Exit rather than killing the process in Task Manager',
+      'Push corporate PAC/WPAD URLs cleanly via GPO or Intune so temporary local overrides auto-revert'
+    ],
     diff: 'Beginner',
-    time: '5 minutes',
-    tags: ['err_proxy_connection_failed', 'winhttp', 'proxy stuck', '127.0.0.1:8080']
+    time: '5-10 minutes',
+    tags: ['err_proxy_connection_failed', 'winhttp', 'proxy stuck', '127.0.0.1:8080', 'wininet']
   },
   {
     id: 'NET-009',
@@ -620,19 +780,38 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     title: 'DNSSEC Validation Failure (SERVFAIL) for Specific External Domain',
     category: 'DNS & DHCP',
     errorCode: 'SERVFAIL',
-    desc: 'A single partner or vendor domain fails with SERVFAIL while all other internet domains resolve normally.',
-    symptoms: ['nslookup vendor.com returns Server failed (SERVFAIL)', 'Query with +cd (Checking Disabled) returns an IP'],
-    causes: ['Remote domain has expired RRSIG signature or mismatched DS record at registrar', 'Local DNS server system clock skewed'],
-    steps: ['Test domain with DNSSEC validation disabled (+cd flag) or check dnsviz.net.', 'Verify local DNS server NTP clock accuracy.', 'Notify vendor domain admin if their DS/DNSKEY chain is broken.'],
-    cmds: [
-      ['PowerShell', 'Resolve-DnsName vendor.com -Server 1.1.1.1', 'Test against validating public resolver'],
-      ['Bash', 'dig vendor.com +cd @1.1.1.1', 'Test with DNSSEC Checking Disabled']
+    desc: 'A single partner or vendor domain fails resolution with SERVFAIL across validating DNS resolvers while the rest of the internet works normally.',
+    symptoms: [
+      'nslookup or Resolve-DnsName returns Server failed (SERVFAIL) solely for one specific external domain',
+      'Re-running the exact lookup with Checking Disabled (+cd) immediately returns valid A/MX records',
+      'Non-validating resolvers resolve the site while strict resolvers (1.1.1.1, 8.8.8.8, AD DNS with DNSSEC) reject it'
     ],
-    expected: 'Root cause confirmed as broken upstream DNSSEC signature vs local clock skew.',
-    prevent: ['Monitor DNSSEC RRSIG expiration dates when managing signed public zones'],
+    causes: [
+      'Upstream domain owner let RRSIG signatures expire or rotated DNSKEYs without updating the parent DS record at the registrar',
+      'Local DNS server system clock skewed past signature validity windows',
+      'Firewall stripping large EDNS0 (>512-byte) UDP or TCP 53 DNSSEC packets containing RRSIG payloads'
+    ],
+    steps: [
+      'Compare validating resolver output against a +cd (Checking Disabled) query to isolate DNSSEC cryptographic failure from network outages.',
+      'Check system clock accuracy (w32tm /query /status) on internal DNS servers to confirm signatures are not failing due to clock skew.',
+      'Inspect the domain chain using DNSViz or DNSKEY/DS queries against the parent TLD nameservers.',
+      'Notify the external domain owner with the broken DS/RRSIG mismatch; avoid disabling DNSSEC validation globally on corporate resolvers.'
+    ],
+    cmds: [
+      ['PowerShell', 'Resolve-DnsName vendor.com -Server 1.1.1.1 -DnssecOk', 'Query domain against validating resolver'],
+      ['Bash', 'dig vendor.com +cd @1.1.1.1', 'Compare response with DNSSEC Checking Disabled (+cd)'],
+      ['Bash', 'dig vendor.com DS +trace', 'Inspect parent DS delegation record chain'],
+      ['CMD', 'w32tm /query /status', 'Rule out local DNS server clock skew']
+    ],
+    warn: 'Never permanently disable DNSSEC validation across internal corporate resolvers as a workaround for an external vendor zone signing error.',
+    expected: 'Clear diagnostic proof separates an external vendor DS/RRSIG mismatch from local NTP clock skew or firewall EDNS0 drops.',
+    prevent: [
+      'Automate DNSSEC RRSIG monitoring and rollover alerts on domains your organization manages',
+      'Permit both UDP and TCP port 53 outbound with EDNS0 support from corporate DNS servers'
+    ],
     diff: 'Advanced',
     time: '15 minutes',
-    tags: ['servfail', 'dnssec', 'dig +cd', 'domain not resolving']
+    tags: ['servfail', 'dnssec', 'dig +cd', 'domain not resolving', 'rrsig', 'ds record']
   },
   {
     id: 'DNS-008',
@@ -710,20 +889,38 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     id: 'DNS-012',
     title: 'DHCP Failover Partner Out of Sync (MCLT / Communications Interrupted)',
     category: 'DNS & DHCP',
-    desc: 'Secondary Windows DHCP server enters Communications Interrupted state and stops replicating leases.',
-    symptoms: ['DHCP Failover status shows Communications Interrupted', 'Event ID 20252 logged on DHCP servers'],
-    causes: ['Time difference >1 minute between DHCP failover partners', 'TCP port 647 blocked by Windows Firewall'],
-    steps: ['Synchronize clocks on both DHCP servers via w32tm.', 'Verify TCP port 647 connectivity between primary and partner servers.', 'Replicate failover scopes from PowerShell.'],
-    cmds: [
-      ['PowerShell', 'Get-DhcpServerv4Failover', 'Check failover relationship state'],
-      ['PowerShell', 'Test-NetConnection -ComputerName dhcp02.corp.local -Port 647', 'Verify failover port 647'],
-      ['PowerShell', 'Invoke-DhcpServerv4FailoverReplication -Force', 'Sync scope configuration']
+    desc: 'Secondary Windows DHCP failover partner enters Communications Interrupted or Partner Down state, halting lease state synchronization and risking scope exhaustion.',
+    symptoms: [
+      'DHCP management console flags the failover relationship as Communications Interrupted',
+      'Event Viewer Microsoft-Windows-DHCP-Server records Event ID 20252 or 20296',
+      'Lease expirations or reservations created on DHCP01 do not appear on DHCP02'
     ],
-    expected: 'Failover state returns to Normal on both DHCP servers.',
-    prevent: ['Monitor Event ID 20252 and ensure NTP sync across all infrastructure servers'],
+    causes: [
+      'System time difference exceeding 60 seconds between the primary and failover DHCP servers',
+      'TCP port 647 (DHCP Failover protocol) blocked by Windows Defender Firewall or site ACL',
+      'Unplanned reboot or scope property mismatch created out-of-band without replicating failover scopes'
+    ],
+    steps: [
+      'Run Get-DhcpServerv4Failover on both servers to capture the exact State, PartnerServer, and MaxClientLeadTime (MCLT).',
+      'Verify clock offset between DHCP01 and DHCP02 via w32tm /stripchart and resync time if skew exceeds a few seconds.',
+      'Test TCP port 647 bi-directionally between failover partners and inspect DHCP Server operational logs.',
+      'Trigger Invoke-DhcpServerv4FailoverReplication -Force once clocks and TCP 647 are healthy, then confirm state returns to Normal.'
+    ],
+    cmds: [
+      ['PowerShell', 'Get-DhcpServerv4Failover | Format-List Name, PartnerServer, State, Mode, MaxClientLeadTime', 'Inspect DHCP failover status and MCLT'],
+      ['PowerShell', 'Test-NetConnection -ComputerName dhcp02.corp.local -Port 647', 'Verify TCP port 647 between DHCP partners'],
+      ['CMD', 'w32tm /stripchart /computer:dhcp02.corp.local /samples:3 /dataonly', 'Check clock skew between failover servers'],
+      ['PowerShell', 'Invoke-DhcpServerv4FailoverReplication -Force', 'Force failover scope configuration replication']
+    ],
+    warn: 'Do not force Partner Down manually unless the other DHCP server is genuinely offline and past its MCLT interval, or duplicate IP leases can occur.',
+    expected: 'Failover relationship transitions back to Normal on both servers and scope changes replicate cleanly.',
+    prevent: [
+      'Alert automatically on Event ID 20252 in server monitoring',
+      'Always edit reservations and options on one node followed by Replicate Failover Scopes'
+    ],
     diff: 'Advanced',
-    time: '15 minutes',
-    tags: ['dhcp failover', 'communications interrupted', 'port 647', 'event 20252']
+    time: '15-20 minutes',
+    tags: ['dhcp failover', 'communications interrupted', 'port 647', 'event 20252', 'mclt']
   },
   {
     id: 'DNS-013',

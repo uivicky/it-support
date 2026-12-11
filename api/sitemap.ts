@@ -31,14 +31,12 @@ const STATIC_ROUTES = [
   '/terms',
 ];
 
-export default function handler(req: any, res: any) {
-  const proto = req.headers?.['x-forwarded-proto'] || 'https';
-  const host = req.headers?.host || 'it-support-engg.vercel.app';
-  const baseUrl =
-    process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
-      ? process.env.APP_URL.replace(/\/$/, '')
-      : `${proto}://${host}`;
-  const today = new Date().toISOString().split('T')[0];
+const CANONICAL_ORIGIN = 'https://it-support-engg.vercel.app';
+const CONTENT_LAST_MODIFIED = '2026-12-10';
+const LOW_PRIORITY_INFO_ROUTES = new Set(['/about', '/contact', '/privacy-policy', '/terms']);
+
+export default function handler(_req: any, res: any) {
+  const baseUrl = CANONICAL_ORIGIN;
 
   const staticEntries = STATIC_ROUTES.map((route) => {
     const priority =
@@ -46,13 +44,15 @@ export default function handler(req: any, res: any) {
         ? '1.0'
         : route.includes('troubleshooting') || route === '/issues'
         ? '0.9'
+        : LOW_PRIORITY_INFO_ROUTES.has(route)
+        ? '0.3'
         : '0.8';
-    return `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+    return `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <lastmod>${CONTENT_LAST_MODIFIED}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
   });
 
   const issueEntries = ALL_ISSUES.map(
     (issue) =>
-      `  <url>\n    <loc>${baseUrl}/issues/${issue.slug}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`
+      `  <url>\n    <loc>${baseUrl}/issues/${issue.slug}</loc>\n    <lastmod>${CONTENT_LAST_MODIFIED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`
   );
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[

@@ -685,6 +685,465 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     assert.equal(missingSeo.isNotFound, true);
     assert.equal(missingSeo.robots, 'noindex, nofollow');
   });
+
+  it('verifies production assets, Consent Mode v2 head config, API routes, sitemap static lastmod, and GA4 privacy/bot filters', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    // 1. Prototype deleted & brand assets exist
+    assert.equal(
+      fs.existsSync(path.resolve(process.cwd(), 'public/assets/aistudio/index_84beecad.html')),
+      false,
+      'Legacy AI Studio prototype file must remain deleted'
+    );
+    for (const asset of [
+      'public/favicon.ico',
+      'public/favicon.svg',
+      'public/apple-touch-icon.png',
+      'public/og-cover.jpg',
+    ]) {
+      const fullPath = path.resolve(process.cwd(), asset);
+      assert.ok(fs.existsSync(fullPath), `${asset} must exist`);
+      assert.ok(fs.statSync(fullPath).size > 100, `${asset} must be non-empty`);
+    }
+
+    // 2. Vercel API endpoints exist
+    for (const apiFile of ['api/health.ts', 'api/indexnow.ts', 'api/contact.ts', 'api/sitemap.ts']) {
+      assert.ok(fs.existsSync(path.resolve(process.cwd(), apiFile)), `${apiFile} must exist`);
+    }
+
+    // 3. Consent Mode v2 initialized before GTM in index.html
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    const consentIdx = indexHtml.indexOf("gtag('consent', 'default'");
+    const gtmIdx = indexHtml.indexOf("'GTM-N8XQFGK3'");
+    assert.ok(consentIdx !== -1 && gtmIdx !== -1 && consentIdx < gtmIdx, 'Consent Mode v2 default must load before GTM');
+
+    // 4. Google Form URL normalization & placeholder rejection
+    const {
+      getConfiguredContactEmail,
+      normalizeGoogleFormEmbedUrl,
+    } = await import('./siteConfig');
+    assert.equal(
+      normalizeGoogleFormEmbedUrl('https://docs.google.com/forms/d/e/1FAIpQLSeSampleId123/viewform?usp=sf_link'),
+      'https://docs.google.com/forms/d/e/1FAIpQLSeSampleId123/viewform?usp=sf_link&embedded=true'
+    );
+    assert.equal(normalizeGoogleFormEmbedUrl('https://evil.example.com/forms/d/e/123'), undefined);
+    assert.equal(normalizeGoogleFormEmbedUrl('https://docs.google.com/forms/d/e/YOUR_FORM_ID/viewform'), undefined);
+    assert.equal(getConfiguredContactEmail('support@example.com'), undefined);
+    assert.equal(getConfiguredContactEmail('desk@vickyvictorix.in'), 'desk@vickyvictorix.in');
+
+    // 5. Static lastmod and legal priority 0.3 in sitemap.xml
+    const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
+    const xml = buildSitemapXml('https://it-support-engg.vercel.app');
+    assert.ok(xml.includes('<lastmod>2026-12-10</lastmod>'));
+    assert.match(xml, /<loc>https:\/\/it-support-engg\.vercel\.app\/privacy-policy<\/loc>\s*<lastmod>2026-12-10<\/lastmod>\s*<changefreq>weekly<\/changefreq>\s*<priority>0\.3<\/priority>/);
+
+    // 6. GA4 URL query scrubbing & localhost/webdriver suppression
+    const {
+      resetAnalyticsForTesting,
+      sanitizeLocationUrl,
+      sanitizeTrackedPath,
+      trackPageView,
+    } = await import('./analytics');
+
+    assert.equal(
+      sanitizeTrackedPath('/issues?q=secret+password+john@acme.com&category=DNS'),
+      '/issues?category=DNS'
+    );
+    assert.equal(
+      sanitizeLocationUrl('https://it-support-engg.vercel.app/ai-assistant?mode=tutor&q=my+email@test.com'),
+      'https://it-support-engg.vercel.app/ai-assistant?mode=tutor'
+    );
+
+    const localWin = {
+      dataLayer: [] as unknown[],
+      location: { href: 'http://localhost:3000/issues', hostname: 'localhost' },
+      document: { title: 'Issues' },
+      navigator: { doNotTrack: '0', webdriver: false },
+    };
+    (globalThis as unknown as { window: typeof localWin }).window = localWin;
+    resetAnalyticsForTesting();
+    trackPageView('/issues', 'Issues');
+    assert.equal(localWin.dataLayer.length, 0, 'localhost page views must be suppressed');
+
+    const botWin = {
+      dataLayer: [] as unknown[],
+      location: { href: 'https://it-support-engg.vercel.app/issues', hostname: 'it-support-engg.vercel.app' },
+      document: { title: 'Issues' },
+      navigator: { doNotTrack: '0', webdriver: true },
+    };
+    (globalThis as unknown as { window: typeof botWin }).window = botWin;
+    resetAnalyticsForTesting();
+    trackPageView('/issues', 'Issues');
+    assert.equal(botWin.dataLayer.length, 0, 'automated webdriver page views must be suppressed');
+  });
+});
+
+describe('Pre-Deployment Security & Reliability Fixes', () => {
+  it('enforces IndexNow server authentication, canonical host validation, external URL rejection, and rate limiting', async () => {
+    const {
+      handleIndexNowRequest,
+      isValidCanonicalIndexNowUrl,
+      resetIndexNowRateLimitForTesting,
+    } = await import('../../api/indexnow');
+
+    assert.equal(isValidCanonicalIndexNowUrl('https://it-support-engg.vercel.app/issues'), true);
+    assert.equal(isValidCanonicalIndexNowUrl('https://evil.com/it-support-engg.vercel.app'), false);
+    assert.equal(isValidCanonicalIndexNowUrl('http://it-support-engg.vercel.app/issues'), false);
+    assert.equal(isValidCanonicalIndexNowUrl('https://it-support-engg.vercel.app:8443/issues'), false);
+
+    const origAdmin = process.env.INDEXNOW_ADMIN_SECRET;
+    const origKey = process.env.INDEXNOW_API_KEY;
+    const origFetch = globalThis.fetch;
+
+    try {
+      resetIndexNowRateLimitForTesting();
+
+      // GET method blocked
+      const getRes = await handleIndexNowRequest({ method: 'GET' });
+      assert.equal(getRes.status, 405);
+
+      // Fail closed when INDEXNOW_ADMIN_SECRET is unset even if API key exists
+      delete process.env.INDEXNOW_ADMIN_SECRET;
+      process.env.INDEXNOW_API_KEY = 'sample-indexnow-key-1234';
+      const missingSecretRes = await handleIndexNowRequest({
+        method: 'POST',
+        headers: { authorization: 'Bearer anything' },
+        body: { urlList: ['https://it-support-engg.vercel.app/'] },
+      });
+      assert.equal(missingSecretRes.status, 503);
+
+      // Reject unauthorized / wrong Bearer secret
+      process.env.INDEXNOW_ADMIN_SECRET = 'super-private-admin-token-999';
+      const noAuthRes = await handleIndexNowRequest({
+        method: 'POST',
+        clientIp: '203.0.113.10',
+        body: { urlList: ['https://it-support-engg.vercel.app/'] },
+      });
+      assert.equal(noAuthRes.status, 401);
+
+      const wrongAuthRes = await handleIndexNowRequest({
+        method: 'POST',
+        clientIp: '203.0.113.10',
+        headers: { authorization: 'Bearer wrong-token' },
+        body: { urlList: ['https://it-support-engg.vercel.app/'] },
+      });
+      assert.equal(wrongAuthRes.status, 401);
+
+      // Reject external URLs without calling upstream fetch
+      let fetchCalled = false;
+      globalThis.fetch = (async () => {
+        fetchCalled = true;
+        return new Response(null, { status: 200, statusText: 'OK' });
+      }) as typeof fetch;
+
+      const externalUrlRes = await handleIndexNowRequest({
+        method: 'POST',
+        clientIp: '203.0.113.11',
+        headers: { authorization: 'Bearer super-private-admin-token-999' },
+        body: {
+          urlList: [
+            'https://it-support-engg.vercel.app/',
+            'https://attacker.example/phishing',
+          ],
+        },
+      });
+      assert.equal(externalUrlRes.status, 400);
+      assert.equal(fetchCalled, false, 'External URLs must be rejected before calling IndexNow');
+
+      // Accept valid authenticated canonical submission and deduplicate URLs
+      const okRes = await handleIndexNowRequest({
+        method: 'POST',
+        clientIp: '203.0.113.12',
+        headers: { authorization: 'Bearer super-private-admin-token-999' },
+        body: {
+          urlList: [
+            'https://it-support-engg.vercel.app/',
+            'https://it-support-engg.vercel.app/',
+            'https://it-support-engg.vercel.app/issues',
+          ],
+        },
+      });
+      assert.equal(okRes.status, 200);
+      assert.equal(okRes.payload.submittedUrls, 2);
+      assert.equal(fetchCalled, true);
+
+      // Rate limit check (10 requests/min allowed, 11th rejected with 429)
+      resetIndexNowRateLimitForTesting();
+      for (let i = 0; i < 10; i++) {
+        const res = await handleIndexNowRequest({
+          method: 'POST',
+          clientIp: '203.0.113.13',
+          headers: { 'x-indexnow-admin-secret': 'super-private-admin-token-999' },
+          body: { urlList: ['https://it-support-engg.vercel.app/'] },
+        });
+        assert.equal(res.status, 200);
+      }
+      const rateLimitedRes = await handleIndexNowRequest({
+        method: 'POST',
+        clientIp: '203.0.113.13',
+        headers: { 'x-indexnow-admin-secret': 'super-private-admin-token-999' },
+        body: { urlList: ['https://it-support-engg.vercel.app/'] },
+      });
+      assert.equal(rateLimitedRes.status, 429);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origAdmin === undefined) delete process.env.INDEXNOW_ADMIN_SECRET;
+      else process.env.INDEXNOW_ADMIN_SECRET = origAdmin;
+      if (origKey === undefined) delete process.env.INDEXNOW_API_KEY;
+      else process.env.INDEXNOW_API_KEY = origKey;
+      resetIndexNowRateLimitForTesting();
+    }
+  });
+
+  it('enforces Contact API honeypot blocking, AbortController timeout, IP filtering, and rate limiting', async () => {
+    const {
+      handleContactRequest,
+      isAllowedWebhookUrl,
+      resetContactRateLimitForTesting,
+    } = await import('../../api/contact');
+
+    assert.equal(isAllowedWebhookUrl('https://hooks.slack.com/services/T00/B00/XXX'), true);
+    assert.equal(isAllowedWebhookUrl('http://hooks.slack.com/services/T00/B00/XXX'), false);
+    assert.equal(isAllowedWebhookUrl('https://127.0.0.1/hook'), false);
+    assert.equal(isAllowedWebhookUrl('https://169.254.169.254/latest/meta-data'), false);
+    assert.equal(isAllowedWebhookUrl('https://192.168.1.10/webhook'), false);
+    assert.equal(isAllowedWebhookUrl('https://10.0.0.5/webhook'), false);
+
+    const origWebhook = process.env.CONTACT_WEBHOOK_URL;
+    const origFetch = globalThis.fetch;
+
+    try {
+      process.env.CONTACT_WEBHOOK_URL = 'https://webhook.example.org/contact';
+      resetContactRateLimitForTesting();
+
+      // Honeypot blocks spam before any webhook fetch
+      let webhookCalled = false;
+      globalThis.fetch = (async () => {
+        webhookCalled = true;
+        return new Response(null, { status: 200 });
+      }) as typeof fetch;
+
+      const spamRes = await handleContactRequest({
+        clientIp: '198.51.100.1',
+        body: {
+          name: 'Spam Bot',
+          email: 'bot@spam.example.org',
+          message: 'Buy backlinks now',
+          website: 'https://spam.example.org',
+        },
+      });
+      assert.equal(spamRes.status, 400);
+      assert.equal(spamRes.payload.spamBlocked, true);
+      assert.equal(webhookCalled, false, 'Honeypot spam must not forward to webhook');
+
+      // AbortController timeout returns 504
+      globalThis.fetch = ((_url: unknown, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            const abortErr = new Error('The operation was aborted');
+            abortErr.name = 'AbortError';
+            reject(abortErr);
+          });
+        })) as typeof fetch;
+
+      const timeoutRes = await handleContactRequest({
+        clientIp: '198.51.100.2',
+        timeoutMs: 25,
+        body: {
+          name: 'Alex Engineer',
+          email: 'alex@company.org',
+          topic: 'Runbook Fix',
+          message: 'Please check step 3 syntax on Windows 11 24H2.',
+          website: '',
+        },
+      });
+      assert.equal(timeoutRes.status, 504);
+      assert.equal(timeoutRes.payload.timedOut, true);
+
+      // Valid submission succeeds when webhook responds 200
+      globalThis.fetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
+      const okRes = await handleContactRequest({
+        clientIp: '198.51.100.3',
+        body: {
+          name: 'Alex Engineer',
+          email: 'alex@company.org',
+          topic: 'Runbook Fix',
+          message: 'Please check step 3 syntax on Windows 11 24H2.',
+          website: '',
+        },
+      });
+      assert.equal(okRes.status, 200);
+      assert.equal(okRes.payload.delivered, true);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origWebhook === undefined) delete process.env.CONTACT_WEBHOOK_URL;
+      else process.env.CONTACT_WEBHOOK_URL = origWebhook;
+      resetContactRateLimitForTesting();
+    }
+  });
+
+  it('tracks SPA pageviews only after lazy route title updates and eliminates 60ms setTimeout', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const {
+      createSpaPageViewCoordinator,
+      resetAnalyticsForTesting,
+      trackPageView,
+    } = await import('./analytics');
+
+    // Confirm arbitrary 60ms timeout was removed from App.tsx
+    const appSource = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    assert.equal(/setTimeout\s*\(/.test(appSource), false, 'App.tsx must not rely on setTimeout for GA4 tracking');
+
+    const tracked: Array<{ path: string; title: string }> = [];
+    const mockWin = {
+      dataLayer: [] as unknown[],
+      location: { href: 'https://it-support-engg.vercel.app/' },
+      document: { title: 'IT SUPPORT' },
+      navigator: { doNotTrack: '0' },
+    };
+    (globalThis as unknown as { window: typeof mockWin }).window = mockWin;
+    resetAnalyticsForTesting();
+
+    const coordinator = createSpaPageViewCoordinator((fullPath, pageTitle) => {
+      tracked.push({ path: fullPath, title: pageTitle });
+      trackPageView(fullPath, pageTitle);
+    });
+
+    // 1. Navigating to a lazy route must wait until SEO updates document.title
+    coordinator.onRouteChange({
+      pathname: '/issues/fix-dns-server-not-responding',
+      fullPath: '/issues/fix-dns-server-not-responding',
+      appliedSeo: {
+        pathname: '/',
+        canonicalPath: '/',
+        title: 'IT SUPPORT — Home',
+      },
+    });
+    assert.equal(tracked.length, 0, 'Must not track while lazy route still has old title');
+    assert.equal(coordinator.hasPendingRoute(), true);
+
+    // 2. Lazy chunk mounts and dispatches updated title
+    coordinator.onSeoUpdated({
+      pathname: '/issues/fix-dns-server-not-responding',
+      canonicalPath: '/issues/fix-dns-server-not-responding',
+      title: 'Fix DNS Server Not Responding | IT SUPPORT',
+    });
+    assert.equal(tracked.length, 1);
+    assert.deepEqual(tracked[0], {
+      path: '/issues/fix-dns-server-not-responding',
+      title: 'Fix DNS Server Not Responding | IT SUPPORT',
+    });
+    assert.equal(coordinator.hasPendingRoute(), false);
+
+    // 3. Re-emitting SEO update for the same route does not create duplicate pageviews
+    coordinator.onSeoUpdated({
+      pathname: '/issues/fix-dns-server-not-responding',
+      canonicalPath: '/issues/fix-dns-server-not-responding',
+      title: 'Fix DNS Server Not Responding | IT SUPPORT',
+    });
+    assert.equal(tracked.length, 1);
+    assert.equal(mockWin.dataLayer.length, 1);
+
+    // 4. Rapid route change cancels stale lazy route
+    coordinator.onRouteChange({
+      pathname: '/linux-troubleshooting',
+      fullPath: '/linux-troubleshooting',
+      appliedSeo: {
+        pathname: '/issues/fix-dns-server-not-responding',
+        canonicalPath: '/issues/fix-dns-server-not-responding',
+        title: 'Fix DNS Server Not Responding | IT SUPPORT',
+      },
+    });
+    coordinator.onRouteChange({
+      pathname: '/about',
+      fullPath: '/about',
+      appliedSeo: {
+        pathname: '/issues/fix-dns-server-not-responding',
+        canonicalPath: '/issues/fix-dns-server-not-responding',
+        title: 'Fix DNS Server Not Responding | IT SUPPORT',
+      },
+    });
+    // Late stale update ignored
+    coordinator.onSeoUpdated({
+      pathname: '/linux-troubleshooting',
+      canonicalPath: '/linux-troubleshooting',
+      title: 'Linux Troubleshooting | IT SUPPORT',
+    });
+    assert.equal(tracked.length, 1);
+
+    coordinator.onSeoUpdated({
+      pathname: '/about',
+      canonicalPath: '/about',
+      title: 'About IT SUPPORT | IT SUPPORT',
+    });
+    assert.equal(tracked.length, 2);
+    assert.equal(tracked[1].title, 'About IT SUPPORT | IT SUPPORT');
+  });
+
+  it('aligns ConsentBanner defaults with regional Consent Mode and validates 3-field Google Forms feedback config', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const {
+      getDefaultConsentPreferences,
+      getGoogleFormSubmissionConfig,
+      normalizeGoogleFormResponseUrl,
+    } = await import('./siteConfig');
+
+    // Regional Consent defaults align with index.html
+    assert.deepEqual(getDefaultConsentPreferences('Europe/Berlin', 'de-DE'), {
+      analytics: false,
+      ads: false,
+    });
+    assert.deepEqual(getDefaultConsentPreferences('Europe/London', 'en-GB'), {
+      analytics: false,
+      ads: false,
+    });
+    assert.deepEqual(getDefaultConsentPreferences('America/New_York', 'en-US'), {
+      analytics: true,
+      ads: true,
+    });
+    assert.deepEqual(getDefaultConsentPreferences('Asia/Kolkata', 'en-IN'), {
+      analytics: true,
+      ads: true,
+    });
+
+    // Google Form response URL + entry ID validation never invents values
+    assert.equal(getGoogleFormSubmissionConfig(), null);
+    assert.equal(
+      normalizeGoogleFormResponseUrl('https://docs.google.com/forms/d/e/1FAIpQLSeSample123/viewform?usp=sf_link'),
+      'https://docs.google.com/forms/d/e/1FAIpQLSeSample123/formResponse'
+    );
+    assert.deepEqual(
+      getGoogleFormSubmissionConfig({
+        formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeSample123/viewform',
+        nameEntry: 'entry.111222333',
+        locationEntry: 'entry.444555666',
+        descriptionEntry: 'entry.777888999',
+      }),
+      {
+        actionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeSample123/formResponse',
+        nameEntry: 'entry.111222333',
+        locationEntry: 'entry.444555666',
+        descriptionEntry: 'entry.777888999',
+      }
+    );
+
+    // Feedback modal contains only the 3 requested fields and removed fallback/warning UI
+    const devBrandingSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/DeveloperBranding.tsx'),
+      'utf8'
+    );
+    const modalSlice = devBrandingSrc.slice(devBrandingSrc.indexOf('export const FloatingFeedbackWidget'));
+    assert.ok(modalSlice.includes('Your Name'));
+    assert.ok(modalSlice.includes('Your Location'));
+    assert.ok(modalSlice.includes('City and Country'));
+    assert.ok(modalSlice.includes('Description &amp; Suggestions'));
+    assert.equal(modalSlice.includes('Google Form Embed Not Configured Yet'), false);
+    assert.equal(modalSlice.includes('WhatsAppContactButton'), false);
+    assert.equal(modalSlice.includes('Contact Page'), false);
+  });
 });
 
 

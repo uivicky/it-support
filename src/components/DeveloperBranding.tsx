@@ -1,7 +1,19 @@
-import React from 'react';
-import { Code2, ExternalLink, Layers, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Code2,
+  ExternalLink,
+  Layers,
+  Loader2,
+  MessageSquareHeart,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { trackEvent } from '../utils/analytics';
+import { getGoogleFormSubmissionConfig } from '../utils/siteConfig';
+import { CONSENT_BANNER_VISIBILITY_EVENT } from './ConsentBanner';
 
 export const WhatsAppIcon: React.FC<{ className?: string }> = ({
   className = 'h-5 w-5',
@@ -158,19 +170,296 @@ export const FooterDeveloperBanner: React.FC = () => (
   </div>
 );
 
-export const FloatingWhatsAppButton: React.FC = () => (
-  <a
-    href={DEVELOPER_BRANDING.whatsappUrl}
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="Contact Developer VICKY VICTORIX on WhatsApp"
-    title={DEVELOPER_BRANDING.ctaLabel}
-    data-testid="floating-whatsapp-button"
-    onClick={() => {
-      trackEvent('whatsapp_contact_click', { button_location: 'floating_icon' });
-    }}
-    className="fixed bottom-5 right-5 z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.38)] transition-transform duration-200 hover:scale-105 hover:bg-[#1ebe5d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
-  >
-    <WhatsAppIcon className="h-7 w-7" />
-  </a>
-);
+export const OPEN_FEEDBACK_MODAL_EVENT = 'itsupport-open-feedback-modal';
+
+export function openFeedbackModal(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(OPEN_FEEDBACK_MODAL_EVENT));
+  }
+}
+
+export const FloatingFeedbackWidget: React.FC = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [consentBannerVisible, setConsentBannerVisible] = useState(false);
+  const [visitorName, setVisitorName] = useState('');
+  const [visitorLocation, setVisitorLocation] = useState('');
+  const [suggestions, setSuggestions] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const googleFormConfig = getGoogleFormSubmissionConfig();
+
+  useEffect(() => {
+    const onExternalOpen = () => {
+      setIsOpen(true);
+      trackEvent('feedback_modal_opened', { source: 'page_trigger' });
+    };
+    const onConsentVisibility = (event: Event) => {
+      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
+      setConsentBannerVisible(Boolean(detail?.visible));
+    };
+
+    window.addEventListener(OPEN_FEEDBACK_MODAL_EVENT, onExternalOpen);
+    window.addEventListener(CONSENT_BANNER_VISIBILITY_EVENT, onConsentVisibility);
+    return () => {
+      window.removeEventListener(OPEN_FEEDBACK_MODAL_EVENT, onExternalOpen);
+      window.removeEventListener(CONSENT_BANNER_VISIBILITY_EVENT, onConsentVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    closeRef.current?.focus();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  const handleClose = () => {
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const cleanName = visitorName.trim();
+    const cleanLocation = visitorLocation.trim();
+    const cleanDescription = suggestions.trim();
+
+    if (!cleanName || !cleanLocation || !cleanDescription) {
+      setSubmitError('Please complete Your Name, Your Location, and Description & Suggestions.');
+      return;
+    }
+
+    if (!googleFormConfig) {
+      setSubmitError(
+        'Google Forms submission is not configured yet for this deployment. Your feedback was not submitted.'
+      );
+      return;
+    }
+
+    setSubmitError('');
+    setSubmitting(true);
+
+    try {
+      const formBody = new URLSearchParams();
+      formBody.set(googleFormConfig.nameEntry, cleanName);
+      formBody.set(googleFormConfig.locationEntry, cleanLocation);
+      formBody.set(googleFormConfig.descriptionEntry, cleanDescription);
+
+      await fetch(googleFormConfig.actionUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        },
+        body: formBody.toString(),
+      });
+
+      setSubmitted(true);
+      setVisitorName('');
+      setVisitorLocation('');
+      setSuggestions('');
+      trackEvent('feedback_submitted', { destination: 'google_forms' });
+    } catch {
+      setSubmitError(
+        'Unable to reach Google Forms right now. Please verify your internet connection and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => {
+          setIsOpen(true);
+          trackEvent('feedback_modal_opened', { button_location: 'floating_feedback' });
+        }}
+        aria-label="Open visitor feedback form"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        data-testid="floating-feedback-button"
+        className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 items-center gap-2 rounded-xl border border-indigo-400/50 bg-[#0d101b] dark:border-[#27d3f0]/40 dark:bg-[#0d101b] px-3.5 py-3 text-xs sm:text-sm font-semibold text-white shadow-[0_10px_28px_rgba(13,16,27,0.45)] transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#27d3f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27d3f0] cursor-pointer ${
+          consentBannerVisible ? 'hidden sm:inline-flex' : 'inline-flex'
+        }`}
+      >
+        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-[#8b6cff] to-[#27d3f0] text-[#06070d]">
+          <MessageSquareHeart className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <span className="hidden sm:inline whitespace-nowrap">Feedback</span>
+      </button>
+
+      {isOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="feedback-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClose();
+          }}
+        >
+          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#263154] dark:bg-[#0d101b] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-[#1c233a] px-5 py-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] text-white dark:text-[#06070d]">
+                  <MessageSquareHeart className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h2
+                    id="feedback-modal-title"
+                    className="font-['Sora',sans-serif] text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate"
+                  >
+                    Share Feedback &amp; Suggestions
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Help us improve IT SUPPORT runbooks and learning guides
+                  </p>
+                </div>
+              </div>
+
+              <button
+                ref={closeRef}
+                type="button"
+                onClick={handleClose}
+                aria-label="Close feedback modal"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-500 hover:text-slate-950 dark:border-[#253052] dark:bg-[#131829] dark:text-slate-300 dark:hover:border-[#27d3f0] dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+              {submitted ? (
+                <div className="py-6 text-center space-y-4">
+                  <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600 dark:text-emerald-400" />
+                  <h3 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
+                    Thank You for Your Feedback
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    Your submission has been sent to our Google Form inbox.
+                  </p>
+                  <div className="flex items-center justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSubmitted(false)}
+                      className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 hover:border-sky-600 dark:border-[#242c46] dark:bg-[#131829] dark:text-white dark:hover:border-[#27d3f0] cursor-pointer"
+                    >
+                      Submit Another
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClose}
+                      className="rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2 text-xs font-semibold text-white dark:text-[#06070d] cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4" data-testid="feedback-modal-form">
+                  <div>
+                    <label
+                      htmlFor="feedback-name"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      Your Name <span className="text-rose-600 dark:text-amber-400">*</span>
+                    </label>
+                    <input
+                      id="feedback-name"
+                      name="visitorName"
+                      type="text"
+                      required
+                      maxLength={120}
+                      value={visitorName}
+                      onChange={(e) => setVisitorName(e.target.value)}
+                      placeholder="Enter your name"
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#27d3f0]"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="feedback-location"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      Your Location <span className="text-rose-600 dark:text-amber-400">*</span>
+                    </label>
+                    <input
+                      id="feedback-location"
+                      name="visitorLocation"
+                      type="text"
+                      required
+                      maxLength={160}
+                      value={visitorLocation}
+                      onChange={(e) => setVisitorLocation(e.target.value)}
+                      placeholder="City and Country"
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#27d3f0]"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="feedback-description"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      Description &amp; Suggestions <span className="text-rose-600 dark:text-amber-400">*</span>
+                    </label>
+                    <textarea
+                      id="feedback-description"
+                      name="suggestions"
+                      required
+                      rows={5}
+                      maxLength={3000}
+                      value={suggestions}
+                      onChange={(e) => setSuggestions(e.target.value)}
+                      placeholder="Share your feedback, issue details, or suggestions..."
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#27d3f0]"
+                    />
+                  </div>
+
+                  {submitError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-rose-600 dark:text-amber-400"
+                    >
+                      {submitError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-5 py-3 text-sm font-bold text-white dark:text-[#06070d] hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    <span>{submitting ? 'Submitting...' : 'Submit Feedback'}</span>
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

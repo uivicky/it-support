@@ -151,80 +151,185 @@ export function buildRunbookMetaDescription(issue: ITIssue): string {
   return `${assembled} (${issue.difficulty})`;
 }
 
-export function buildOfficialReferences(category: string): { name: string; url: string; note: string }[] {
+export function buildOfficialReferences(
+  category: string,
+  issue?: ITIssue
+): { name: string; url: string; note: string }[] {
   const cat = category.toLowerCase();
+  const context = issue
+    ? `${issue.title} ${issue.errorCode || ''} ${issue.keywords.join(' ')}`.toLowerCase()
+    : '';
 
   if (cat.includes('azure') || cat.includes('cloud')) {
+    if (context.includes('nsg') || context.includes('vnet') || context.includes('peering') || context.includes('private endpoint')) {
+      return [
+        {
+          name: 'Microsoft Learn: Azure Virtual Network Troubleshooting',
+          url: 'https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-troubleshoot-connectivity',
+          note: 'Official effective routes, NSG flow diagnostics, and peering validation steps.',
+        },
+        {
+          name: 'Microsoft Learn: Azure Private Link & DNS Integration',
+          url: 'https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns',
+          note: 'Private Endpoint DNS zones and split-horizon hybrid cloud resolution architecture.',
+        },
+      ];
+    }
     return [
       {
         name: 'Microsoft Learn: Azure Architecture & Troubleshooting',
         url: 'https://learn.microsoft.com/en-us/azure/architecture/',
-        note: 'Official Microsoft cloud architecture and diagnostic runbooks.',
+        note: 'Official Microsoft cloud architecture, identity, and diagnostic runbooks.',
       },
       {
         name: 'Azure Status & Service Health',
         url: 'https://azure.status.microsoft/status',
-        note: 'Global Azure infrastructure status and active incident tracking.',
+        note: 'Global Azure infrastructure status and active service incident tracking.',
       },
     ];
   }
 
   if (cat.includes('active directory') || cat.includes('group policy')) {
+    if (cat.includes('group policy') || context.includes('gpo') || context.includes('gpresult')) {
+      return [
+        {
+          name: 'Microsoft Learn: Group Policy Overview & Processing',
+          url: 'https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-overview',
+          note: 'Authoritative GPO LSDOU precedence, security filtering, and WMI scope documentation.',
+        },
+        {
+          name: 'Microsoft Learn: gpresult Command Reference',
+          url: 'https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/gpresult',
+          note: 'Official syntax for inspecting Resultant Set of Policy (RSoP) HTML reports.',
+        },
+      ];
+    }
     return [
       {
         name: 'Microsoft Learn: Active Directory Domain Services',
         url: 'https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/active-directory-domain-services',
-        note: 'Domain Controller health, replication, Kerberos, and GPO precedence specifications.',
+        note: 'Domain Controller health, AD replication, Kerberos, and FSMO documentation.',
       },
       {
-        name: 'Microsoft Learn: Group Policy Administrative Reference',
-        url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/hh831791(v=ws.11)',
-        note: 'Group Policy processing, WMI filters, and registry CSE documentation.',
+        name: 'Microsoft Learn: AD Replication & DCDiag Reference',
+        url: 'https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dcdiag',
+        note: 'Official dcdiag tests for DNS, NetLogon, SysVol, and Domain Controller trust channels.',
       },
     ];
   }
 
   if (cat.includes('microsoft 365') || cat.includes('outlook') || cat.includes('email')) {
+    if (context.includes('entra') || context.includes('mfa') || context.includes('dsregcmd') || context.includes('sso')) {
+      return [
+        {
+          name: 'Microsoft Learn: Hybrid Identity & dsregcmd Reference',
+          url: 'https://learn.microsoft.com/en-us/entra/identity/devices/troubleshoot-device-dsregcmd',
+          note: 'Official guide to interpreting dsregcmd /status, PRT tokens, and device join health.',
+        },
+        {
+          name: 'Microsoft 365 Admin Center Documentation',
+          url: 'https://learn.microsoft.com/en-us/microsoft-365/admin/',
+          note: 'Exchange Online mail flow, Conditional Access, and tenant troubleshooting.',
+        },
+      ];
+    }
     return [
       {
-        name: 'Microsoft 365 Admin Center Documentation',
-        url: 'https://learn.microsoft.com/en-us/microsoft-365/admin/',
-        note: 'Exchange Online mail flow, tenant security, and account management.',
+        name: 'Microsoft Learn: Exchange Online & Mail Flow Diagnostics',
+        url: 'https://learn.microsoft.com/en-us/exchange/monitoring/mail-flow-reports/mail-flow-reports',
+        note: 'Message trace, SPF/DKIM/DMARC records, and Outlook client connectivity guides.',
       },
       {
-        name: 'Microsoft Community & Diagnostics Support',
-        url: 'https://support.microsoft.com/',
-        note: 'Client Outlook, Teams, and Entra ID authentication fixes.',
+        name: 'Microsoft Support: Classic & New Outlook Troubleshooting',
+        url: 'https://support.microsoft.com/outlook',
+        note: 'Official OST/PST cache repair, Autodiscover, and authentication fixes.',
       },
     ];
   }
 
-  if (cat.includes('network') || cat.includes('dns') || cat.includes('dhcp') || cat.includes('wifi') || cat.includes('vpn')) {
+  if (cat.includes('dns') || cat.includes('dhcp')) {
+    if (context.includes('dhcp') || context.includes('scope') || context.includes('failover') || context.includes('relay')) {
+      return [
+        {
+          name: 'Microsoft Learn: DHCP Server & Failover Reference',
+          url: 'https://learn.microsoft.com/en-us/windows-server/networking/technologies/dhcp/dhcp-top',
+          note: 'Official Windows DHCP scopes, relay agents, MCLT failover, and scope reconciliation.',
+        },
+        {
+          name: 'RFC 2131: Dynamic Host Configuration Protocol',
+          url: 'https://www.rfc-editor.org/rfc/rfc2131',
+          note: 'Core IETF DORA discovery, lease renewal, and DHCP option standards.',
+        },
+      ];
+    }
     return [
       {
-        name: 'Cisco Networking Documentation & Best Practices',
-        url: 'https://www.cisco.com/c/en/us/support/index.html',
-        note: 'Enterprise switching, VLAN routing, MTU boundaries, and TCP/IP standards.',
+        name: 'Microsoft Learn: DNS Server Troubleshooting & Aging',
+        url: 'https://learn.microsoft.com/en-us/windows-server/networking/dns/dns-top',
+        note: 'Authoritative AD-integrated DNS forwarders, pinpoint zones, scavenging, and DNSSEC.',
       },
       {
-        name: 'IANA Root Zone & RFC Standards',
+        name: 'IANA Root Zone & DNS Standards',
         url: 'https://www.iana.org/domains/root',
-        note: 'Authoritative DNS specifications and RFC standards.',
+        note: 'Authoritative root hints, TLD delegation, and DNSSEC trust anchor specifications.',
+      },
+    ];
+  }
+
+  if (cat.includes('network') || cat.includes('wifi') || cat.includes('vpn')) {
+    if (context.includes('wifi') || context.includes('wlan') || context.includes('wpa') || context.includes('dfs')) {
+      return [
+        {
+          name: 'Microsoft Learn: Netsh WLAN & Wireless Troubleshooting',
+          url: 'https://learn.microsoft.com/en-us/windows-server/networking/technologies/netsh/netsh-wlan',
+          note: 'Official Windows wireless profile management, BSSID inspection, and driver trace tools.',
+        },
+        {
+          name: 'Cisco Enterprise Wireless LAN Design & Roaming Guide',
+          url: 'https://www.cisco.com/c/en/us/support/wireless/index.html',
+          note: 'RF channel width, 802.11k/v roaming, DFS channels, and WPA3 transition best practices.',
+        },
+      ];
+    }
+    return [
+      {
+        name: 'Microsoft Learn: TCP/IP & PowerShell NetTCPIP Reference',
+        url: 'https://learn.microsoft.com/en-us/powershell/module/nettcpip/',
+        note: 'Official Test-NetConnection, Get-NetAdapter, and routing table diagnostics.',
+      },
+      {
+        name: 'Cisco Enterprise Routing & Switching Documentation',
+        url: 'https://www.cisco.com/c/en/us/support/index.html',
+        note: 'VLAN switching, Spanning Tree BPDU Guard, MTU clamping, and PoE standards.',
       },
     ];
   }
 
   if (cat.includes('linux')) {
+    if (context.includes('systemd') || context.includes('journalctl') || context.includes('selinux')) {
+      return [
+        {
+          name: 'Red Hat Enterprise Linux: Systemd & SELinux Guides',
+          url: 'https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/',
+          note: 'Authoritative systemd unit management, journalctl querying, and SELinux policy booleans.',
+        },
+        {
+          name: 'systemd.service Manual (freedesktop.org)',
+          url: 'https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html',
+          note: 'Official service unit definitions, exit codes, and socket activation reference.',
+        },
+      ];
+    }
     return [
       {
-        name: 'Ubuntu & Debian System Administration Guides',
-        url: 'https://help.ubuntu.com/',
-        note: 'Official systemd daemon handling, storage, and networking configuration.',
+        name: 'Ubuntu Server Documentation',
+        url: 'https://ubuntu.com/server/docs',
+        note: 'Official Ubuntu storage, Netplan networking, filesystem mounts, and package management.',
       },
       {
         name: 'Red Hat Enterprise Linux Documentation',
-        url: 'https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux',
-        note: 'Enterprise kernel diagnostics, SELinux, LVM, and firewall policies.',
+        url: 'https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/',
+        note: 'Enterprise LVM, fstab, kernel tuning, and firewalld operational documentation.',
       },
     ];
   }
@@ -232,28 +337,58 @@ export function buildOfficialReferences(category: string): { name: string; url: 
   if (cat.includes('server') || cat.includes('storage') || cat.includes('backup') || cat.includes('virtualization')) {
     return [
       {
-        name: 'Microsoft Learn: Windows Server Administration',
+        name: 'Microsoft Learn: Windows Server Storage, VSS & Hyper-V',
         url: 'https://learn.microsoft.com/en-us/windows-server/',
-        note: 'Failover Clustering, VSS Writers, Storage Spaces, and Hyper-V guides.',
+        note: 'Failover Clustering, VSS Writer health, Storage Spaces, and Hyper-V guides.',
       },
       {
-        name: 'VMware Documentation by Broadcom',
-        url: 'https://docs.vmware.com/',
-        note: 'vSphere ESXi virtualization and storage multipathing documentation.',
+        name: 'Broadcom VMware vSphere Documentation',
+        url: 'https://techdocs.broadcom.com/us/en/vmware-cis/vsphere.html',
+        note: 'Official ESXi virtualization, snapshot consolidation, and storage multipathing docs.',
+      },
+    ];
+  }
+
+  if (context.includes('bitlocker') || context.includes('tpm')) {
+    return [
+      {
+        name: 'Microsoft Learn: BitLocker Overview & Recovery Troubleshooting',
+        url: 'https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/',
+        note: 'Official TPM PCR sealing behavior, manage-bde commands, and Entra/AD key recovery.',
+      },
+      {
+        name: 'Microsoft Support: Find Your BitLocker Recovery Key',
+        url: 'https://support.microsoft.com/windows/finding-your-bitlocker-recovery-key-in-windows-6b71ad27-0b89-ea08-f143-056f5ab347d6',
+        note: 'End-user and enterprise guidance for locating 48-digit BitLocker recovery keys.',
+      },
+    ];
+  }
+
+  if (context.includes('update') || context.includes('0x800') || context.includes('dism') || context.includes('sfc')) {
+    return [
+      {
+        name: 'Microsoft Learn: Troubleshoot Windows Update Errors',
+        url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-client/installing-updates-features-roles/common-windows-update-errors',
+        note: 'Official reference for 0x80070005, 0x800f0922, SoftwareDistribution reset, and servicing logs.',
+      },
+      {
+        name: 'Microsoft Learn: Repair a Windows Image (DISM & SFC)',
+        url: 'https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/repair-a-windows-image',
+        note: 'Official execution order and flags for DISM /RestoreHealth and sfc /scannow.',
       },
     ];
   }
 
   return [
     {
-      name: 'Microsoft Learn: Windows Client Management',
-      url: 'https://learn.microsoft.com/en-us/windows/client-management/',
-      note: 'Official Windows 10 & 11 deployment, servicing, and driver architecture.',
+      name: 'Microsoft Learn: Windows Client Troubleshooting',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-client/',
+      note: 'Official Windows 10 & 11 boot, shell, activation, driver, and storage troubleshooting guides.',
     },
     {
-      name: 'Microsoft Support Knowledge Base',
+      name: 'Microsoft Support: Windows Help & Learning',
       url: 'https://support.microsoft.com/windows',
-      note: 'Verified Windows client troubleshooting and update recovery procedures.',
+      note: 'Verified Windows client servicing, security, and recovery procedures.',
     },
   ];
 }
@@ -280,78 +415,78 @@ function getDomainProfile(category: string): DomainProfile {
       actor: 'identity & directory administrator',
       telemetryTool: 'Event Viewer Security logs, repadmin, and gpresult telemetry',
       escalationLayer: 'PDC Emulator replication, Kerberos tickets, or GPO security filtering',
-      antiPattern: 'unjoining/rejoining domain hosts or deleting GPOs before checking LSDOU precedence',
+      antiPattern: 'unjoining domain hosts or deleting GPOs before checking LSDOU precedence',
     };
   }
   if (cat.includes('microsoft 365') || cat.includes('outlook') || cat.includes('email')) {
     return {
-      actor: 'M365 Messaging & Identity admin',
+      actor: 'M365 messaging administrator',
       telemetryTool: 'Message Trace, Entra sign-in logs, and dsregcmd /status',
       escalationLayer: 'Conditional Access tokens, Exchange transport rules, or OST cache sync',
-      antiPattern: 'rebuilding the entire Outlook mailbox profile blindly before checking sign-in or mail trace logs',
+      antiPattern: 'rebuilding Outlook profiles blindly before inspecting sign-in or mail trace logs',
     };
   }
   if (cat.includes('dns') || cat.includes('dhcp')) {
     return {
       actor: 'network infrastructure engineer',
-      telemetryTool: 'ipconfig/dig/nslookup output and DHCP lease tables',
-      escalationLayer: 'UDP/TCP port 53 forwarding, DHCP scope availability, or VLAN helper relays',
-      antiPattern: 'hardcoding public DNS 8.8.8.8 on domain-joined adapters instead of fixing local resolvers',
+      telemetryTool: 'ipconfig/dig/nslookup output and DHCP lease statistics',
+      escalationLayer: 'UDP/TCP port 53 forwarding, DHCP scope health, or VLAN relays',
+      antiPattern: 'hardcoding public DNS 8.8.8.8 on domain-joined adapters instead of fixing internal resolvers',
     };
   }
   if (cat.includes('network') || cat.includes('wifi') || cat.includes('vpn')) {
     return {
-      actor: 'NOC / network support engineer',
-      telemetryTool: 'link negotiation speed, gateway latency, and Test-NetConnection socket traces',
+      actor: 'network support engineer',
+      telemetryTool: 'link speed negotiation, gateway latency, and Test-NetConnection socket traces',
       escalationLayer: 'Layer 1 cabling/RF channels, VLAN tagging, or tunnel MTU clamping',
-      antiPattern: 'relying solely on ICMP ping results while ignoring asymmetric firewall drops or MTU fragmentation',
+      antiPattern: 'relying solely on ICMP ping results while ignoring asymmetric drops or MTU fragmentation',
     };
   }
   if (cat.includes('azure') || cat.includes('cloud')) {
     return {
       actor: 'cloud platform engineer',
-      telemetryTool: 'Azure Network Watcher effective routes, NSG flow logs, and RBAC assignments',
-      escalationLayer: 'VNet peering transitivity, Private Link DNS zones, or control vs data-plane RBAC',
+      telemetryTool: 'Azure Network Watcher effective routes, NSG rules, and RBAC assignments',
+      escalationLayer: 'VNet peering transitivity, Private Link DNS zones, or control/data-plane RBAC',
       antiPattern: 'assigning static IPs inside the Azure guest OS instead of on the Azure virtual NIC',
     };
   }
   if (cat.includes('printer') || cat.includes('hardware')) {
     return {
-      actor: 'desktop hardware & peripherals specialist',
-      telemetryTool: 'Device Manager status codes, SMART/thermal counters, and spooler queues',
+      actor: 'desktop hardware technician',
+      telemetryTool: 'Device Manager status codes, SMART counters, and print spooler queues',
       escalationLayer: 'driver compatibility, port monitor settings, or physical power/PCIe rails',
-      antiPattern: 'replacing physical hardware or deleting shared queues before clearing stuck jobs and resetting drivers',
+      antiPattern: 'swapping hardware prematurely before clearing hung queues and testing OEM drivers',
     };
   }
   if (cat.includes('server') || cat.includes('storage') || cat.includes('backup') || cat.includes('virtualization')) {
     return {
-      actor: 'systems & infrastructure administrator',
+      actor: 'systems administrator',
       telemetryTool: 'Server Manager alerts, VSS writer state, and hypervisor/RAID metrics',
       escalationLayer: 'VSS snapshot writers, storage queue latency, or cluster quorum votes',
-      antiPattern: 'rebooting production hosts or deleting snapshot chains mid-backup without checking writer health',
+      antiPattern: 'rebooting production hosts or pruning snapshot chains before inspecting writer health',
     };
   }
   if (cat.includes('cybersecurity') || cat.includes('antivirus') || cat.includes('firewall')) {
     return {
-      actor: 'security operations & endpoint engineer',
+      actor: 'security operations engineer',
       telemetryTool: 'EDR quarantine logs, firewall packet drops, and signed process hashes',
-      escalationLayer: 'false-positive behavioral heuristics, certificate inspection, or rule ordering',
-      antiPattern: 'disabling firewall or EDR protection globally instead of scoping a hash-verified exception',
+      escalationLayer: 'behavioral heuristics, TLS inspection, or rule ordering',
+      antiPattern: 'disabling firewall or EDR protection globally instead of scoping verified exceptions',
     };
   }
   if (cat.includes('helpdesk') || cat.includes('ticketing') || cat.includes('remote desktop')) {
     return {
       actor: 'senior service desk engineer',
-      telemetryTool: 'ITSM escalation artifacts, session event logs, and access-control audits',
-      escalationLayer: 'RBAC workflow state, session broker handshakes, or SLA pause triggers',
-      antiPattern: 'escalating tickets with missing hostnames, timestamps, or error details ("ping-pong triage")',
+      telemetryTool: 'ticket reproduction steps, session event logs, and access audits',
+      escalationLayer: 'RBAC workflow state, session broker handshakes, or SLA triggers',
+      antiPattern: 'escalating tickets without hostnames, timestamps, or error codes',
     };
   }
   return {
     actor: 'desktop support engineer',
-    telemetryTool: 'Windows Event Viewer, Task Manager/Resource Monitor, and servicing logs',
-    escalationLayer: 'protected OS components, user profile permissions, or background services',
-    antiPattern: 'reimaging a user workstation prematurely before inspecting event logs and running safe repairs',
+    telemetryTool: 'Event Viewer, Task Manager/Resource Monitor, and servicing logs',
+    escalationLayer: 'protected OS components, user profile state, or background services',
+    antiPattern: 'reimaging a workstation before checking event logs and running safe repairs',
   };
 }
 
@@ -360,44 +495,36 @@ export function generateRealWorldExample(issue: ITIssue): string {
   const firstSymptom = (issue.symptoms[0] || issue.shortDescription).replace(/\.$/, '');
   const primaryCause = (issue.possibleCauses[0] || issue.category).replace(/\.$/, '');
   const cmd1 = issue.commands[0];
-  const cmdText = cmd1 ? `\`${cmd1.command.split('\n')[0]}\` (${cmd1.note || cmd1.shell})` : profile.telemetryTool;
+  const cmdText = cmd1 ? `\`${cmd1.command.split('\n')[0]}\`` : profile.telemetryTool;
   const stepOne = (issue.solutionSteps[0] || '').replace(/\.$/, '');
-  const codeText = issue.errorCode ? ` showing ${issue.errorCode}` : '';
+  const codeText = issue.errorCode ? ` (${issue.errorCode})` : '';
   const expectedClean = issue.expectedResult.replace(/\.$/, '');
 
-  if (issue.difficulty === 'Advanced') {
-    return `Production Triage (${issue.id}): During a high-impact ${issue.category} incident${codeText}, telemetry flags "${firstSymptom}". Before risking downtime by ${profile.antiPattern}, a ${profile.actor} isolates ${primaryCause} using ${cmdText}, applies "${stepOne}", and signs off only after ${expectedClean}.`;
-  }
-  if (issue.difficulty === 'Beginner') {
-    return `Service Desk Scenario (${issue.id}): An end user reports "${firstSymptom}"${codeText}. Instead of ${profile.antiPattern}, the technician checks ${profile.telemetryTool}, confirms ${primaryCause}, runs ${cmdText} alongside "${stepOne}", and verifies ${expectedClean}.`;
-  }
-  return `Escalation Walkthrough (${issue.id}): A ${profile.actor} investigates "${issue.title}"${codeText} triggered by "${firstSymptom}". Correlating ${profile.telemetryTool} exposes ${primaryCause}. Avoiding ${profile.antiPattern}, the team executes "${stepOne}" with ${cmdText} until ${expectedClean}.`;
+  return `Ticket Context (${issue.id}): When "${firstSymptom}" appears${codeText}, a ${profile.actor} avoids ${profile.antiPattern} and first checks ${cmdText} to isolate ${primaryCause}. Applying "${stepOne}" and confirming ${expectedClean} closes the incident cleanly.`;
 }
 
 export function generateCommonMistakes(issue: ITIssue): string[] {
   const profile = getDomainProfile(issue.category);
   const primaryCmd = issue.commands[0];
-  const shellName = primaryCmd?.shell || 'administrative CLI';
-  const cmdLabel = primaryCmd?.command?.split('\n')[0] || issue.category;
+  const shellName = primaryCmd?.shell || 'elevated CLI';
   const primaryCause = (issue.possibleCauses[0] || profile.escalationLayer).replace(/\.$/, '');
   const safetyNote = issue.safetyWarning
     ? issue.safetyWarning.replace(/\.$/, '')
-    : (issue.preventionTips[0] || `Document baseline ${issue.category} configuration before editing`).replace(/\.$/, '');
+    : (issue.preventionTips[0] || `Verify ${issue.category} baseline before editing`).replace(/\.$/, '');
 
   return [
-    `Skipping ${profile.telemetryTool} and jumping straight to ${profile.antiPattern} before confirming ${primaryCause}.`,
-    `Running \`${cmdLabel}\` without proper ${shellName} scope or elevation when diagnosing "${issue.title}".`,
-    `Treating the temporary symptom clear as a fix while leaving ${profile.escalationLayer} unresolved (${safetyNote}).`,
+    `Jumping straight to ${profile.antiPattern} instead of checking ${profile.telemetryTool} to confirm ${primaryCause}.`,
+    `Executing commands in a standard session without required ${shellName} permissions or backup verification.`,
+    `Closing the ticket after a temporary restart while ignoring ${profile.escalationLayer} (${safetyNote}).`,
   ];
 }
 
 export function generateConclusionSummary(issue: ITIssue): string {
-  const profile = getDomainProfile(issue.category);
   const primaryCause = (issue.possibleCauses[0] || issue.category).replace(/\.$/, '');
   const primaryCmd = issue.commands[0]?.command?.split('\n')[0];
   const cmdClause = primaryCmd ? ` using \`${primaryCmd}\`` : '';
 
-  return `Resolving "${issue.title}" (${issue.difficulty}, est. ${issue.estimatedTime}) requires isolating ${profile.escalationLayer}—typically ${primaryCause}—validating ${issue.category} health${cmdClause}, and verifying "${issue.expectedResult.replace(/\.$/, '')}".`;
+  return `Fixing "${issue.title}" (${issue.difficulty}, ~${issue.estimatedTime}) focuses on confirming ${primaryCause}${cmdClause}, executing non-destructive steps first, and verifying: ${issue.expectedResult.replace(/\.$/, '')}.`;
 }
 
 export function generateRunbookFAQs(issue: ITIssue): { question: string; answer: string }[] {
@@ -409,22 +536,22 @@ export function generateRunbookFAQs(issue: ITIssue): { question: string; answer:
 
   return [
     {
-      question: `How do you troubleshoot "${issue.title}"${codeSuffix} without losing data?`,
-      answer: `Begin with non-destructive triage: ${(issue.solutionSteps[0] || 'inspect service health').replace(/\.$/, '')}. Capture baseline output using ${cmdStr} before making configuration edits, and confirm: ${issue.expectedResult}`,
+      question: `How do you troubleshoot "${issue.title}"${codeSuffix} safely?`,
+      answer: `Start with read-only triage: ${(issue.solutionSteps[0] || 'check service and log status').replace(/\.$/, '')}. Capture baseline telemetry via ${cmdStr} before applying system edits, and verify: ${issue.expectedResult}`,
     },
     {
-      question: `What are the top root causes behind "${issue.title}" in ${issue.category}?`,
-      answer: `Primary root causes verified in production tickets include: ${issue.possibleCauses.slice(0, 3).join('; ')}. Checking ${profile.telemetryTool} helps pinpoint the active failure layer quickly.`,
+      question: `What commonly causes "${issue.title}" in ${issue.category}?`,
+      answer: `Frequent root causes include: ${issue.possibleCauses.slice(0, 3).join('; ')}. Reviewing ${profile.telemetryTool} isolates which layer is failing.`,
     },
     {
-      question: `What diagnostic command helps verify "${issue.title}"?`,
+      question: `Which command helps diagnose "${issue.title}" first?`,
       answer: cmd1
-        ? `Run \`${cmd1.command.split('\n')[0]}\` in ${cmd1.shell} (${cmd1.note || `inspect ${issue.category} status`}). ${issue.safetyWarning ? `Caution: ${issue.safetyWarning}` : `Estimated fix time for this ${issue.difficulty.toLowerCase()} runbook is ${issue.estimatedTime}.`}`
-        : `Use ${profile.telemetryTool} to inspect ${profile.escalationLayer}. Estimated fix time is ${issue.estimatedTime}.`,
+        ? `Run \`${cmd1.command.split('\n')[0]}\` in ${cmd1.shell} (${cmd1.note || `inspect ${issue.category} health`}). ${issue.safetyWarning ? `Caution: ${issue.safetyWarning}` : `Estimated fix time is ${issue.estimatedTime}.`}`
+        : `Inspect ${profile.telemetryTool} targeting ${profile.escalationLayer}. Estimated fix time is ${issue.estimatedTime}.`,
     },
     {
-      question: `How can IT teams prevent "${issue.title}" from coming back?`,
-      answer: `Operational safeguards: ${preventionCombined || `standardize ${issue.category} baselines and audit recent changes`}. Avoid ${profile.antiPattern}.`,
+      question: `How can teams prevent "${issue.title}" from recurring?`,
+      answer: `${preventionCombined || `Audit ${issue.category} baselines after updates`}. Avoid ${profile.antiPattern}.`,
     },
   ];
 }
@@ -434,18 +561,14 @@ export function generateVerificationProcedure(issue: ITIssue): string[] {
   const cmd1 = issue.commands[0]?.command?.split('\n')[0];
   const cmd2 = issue.commands[1]?.command?.split('\n')[0];
   const primarySymptom = (issue.symptoms[0] || issue.shortDescription).replace(/\.$/, '');
-  const keywordHint = issue.keywords.slice(0, 2).join(', ');
   const primaryCause = (issue.possibleCauses[0] || issue.category).replace(/\.$/, '');
 
   return [
-    `Outcome Verification: Confirm ${issue.expectedResult.replace(/\.$/, '')}.`,
+    `Target Outcome: Verify ${issue.expectedResult.replace(/\.$/, '')}.`,
     cmd2
-      ? `Follow-Up Probe: Re-run \`${cmd2}\` and verify "${primarySymptom}" no longer reproduces.`
-      : `Workflow Retest: Repeat the failing action ("${primarySymptom}") from the affected host or user session.`,
-    `Log & Health Check: Confirm ${profile.telemetryTool} shows clean status across ${keywordHint || issue.category} with no repeat warnings.`,
-    cmd1
-      ? `Ticket Documentation: Record root cause (${primaryCause}) and clean \`${cmd1}\` output before closing ${issue.id}.`
-      : `Ticket Documentation: Log confirmed root cause (${primaryCause}) and verified remediation steps before closing ${issue.id}.`,
+      ? `Follow-Up Verification: Re-run \`${cmd2}\` and confirm "${primarySymptom}" no longer occurs.`
+      : `Reproduction Retest: Repeat the failing workflow ("${primarySymptom}") inside the affected user or system context.`,
+    `Log Cleanliness: Check ${profile.telemetryTool} to ensure no repeat warnings remain tied to ${primaryCause}${cmd1 ? ` (validated with \`${cmd1}\`)` : ''}.`,
   ];
 }
 
@@ -457,14 +580,14 @@ export function generateAdvancedDiagnostics(issue: ITIssue): string[] {
 
   return [
     cmd1
-      ? `Baseline Capture (${cmd1.shell}): Execute \`${cmd1.command.split('\n')[0]}\` (${cmd1.note || 'inspect live health'}) before changing settings.`
-      : `Baseline Capture: Audit ${profile.telemetryTool} across affected endpoints and compare against a known-good system.`,
+      ? `Baseline Check (${cmd1.shell}): Run \`${cmd1.command.split('\n')[0]}\` (${cmd1.note || 'capture initial state'}) before altering configuration.`
+      : `Baseline Check: Inspect ${profile.telemetryTool} and compare against an unaffected peer host.`,
     cmd2
-      ? `Secondary Probe (${cmd2.shell}): Run \`${cmd2.command.split('\n')[0]}\` (${cmd2.note || 'verify remediation target'}) to rule out ${cause2}.`
-      : `Isolate Secondary Layer: Rule out ${cause2} by checking ${profile.escalationLayer} on an unaffected peer host.`,
+      ? `Secondary Isolation (${cmd2.shell}): Validate \`${cmd2.command.split('\n')[0]}\` to rule out ${cause2}.`
+      : `Secondary Isolation: Rule out ${cause2} across ${profile.escalationLayer}.`,
     issue.safetyWarning
-      ? `Safety Guardrail: ${issue.safetyWarning}`
-      : `Blast-Radius Check: Confirm whether "${issue.title}" affects a single workstation/user or shares ${profile.escalationLayer} across the site.`,
+      ? `Operational Guardrail: ${issue.safetyWarning}`
+      : `Scope Verification: Confirm whether "${issue.title}" is isolated to one host or impacts multiple devices sharing ${profile.escalationLayer}.`,
   ];
 }
 
@@ -478,7 +601,7 @@ export function enrichRunbookSEO(issue: ITIssue): EnrichedSEOData {
   const faqs = generateRunbookFAQs(issue);
   const verificationProcedure = generateVerificationProcedure(issue);
   const advancedDiagnostics = generateAdvancedDiagnostics(issue);
-  const officialReferences = buildOfficialReferences(issue.category);
+  const officialReferences = buildOfficialReferences(issue.category, issue);
 
   return {
     searchIntentTitle,

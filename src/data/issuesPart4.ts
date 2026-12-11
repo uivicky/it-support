@@ -246,19 +246,37 @@ const SEEDS_PART_4: CompactIssueSeed[] = [
     id: 'WIF-001',
     title: 'WiFi Connected But No Internet Access',
     category: 'WiFi & LAN',
-    desc: 'WiFi connects with full signal bars, but Windows shows No Internet, Secured and websites do not open.',
-    symptoms: ['WiFi connected, websites not opening', 'Status reads No Internet, Secured'],
-    causes: ['Router WAN uplink down', 'Stale DNS or DHCP lease', 'Unaccepted hotel/guest captive portal'],
-    steps: ['Restart router and modem if all devices lack internet; open http://neverssl.com if on guest WiFi.', 'Open CMD as Administrator on PC.', 'Run ipconfig /flushdns and ipconfig /release && ipconfig /renew.', 'Test ping 1.1.1.1 and verify browser connectivity.'],
-    cmds: [
-      ['CMD', 'ipconfig /flushdns', 'Flush local DNS cache'],
-      ['CMD', 'ipconfig /release && ipconfig /renew', 'Renew IPv4 DHCP lease']
+    desc: 'Device associates with the WiFi SSID at strong signal bars, yet Windows displays "No Internet, Secured" and browsers cannot load websites.',
+    symptoms: [
+      'WiFi icon displays a small globe or "No Internet, Secured" status in Quick Settings',
+      'Webpages stall in all browsers while local router admin page (192.168.x.1) may still open',
+      'ping 1.1.1.1 either succeeds (pointing to DNS) or fails at gateway/ISP hop'
     ],
-    expected: 'Internet works normally across browsers and apps.',
-    prevent: ['Keep wireless NIC drivers updated via OEM utility'],
+    causes: [
+      'Unaccepted hotel, airport, or guest WiFi captive portal login intercepting HTTPS connections',
+      'Stale or conflicting IPv4 DHCP lease, 169.254.x.x APIPA fallback, or unreachable upstream DNS server',
+      'Router WAN modem link offline or ISP outage affecting all devices on the SSID'
+    ],
+    steps: [
+      'Test a second phone or laptop on the same SSID to confirm whether the outage affects the entire router or just one workstation.',
+      'Inspect ipconfig /all to check for a valid subnet IP, Default Gateway, and reachable DNS servers.',
+      'Flush DNS cache and renew the DHCP lease; if on guest WiFi, open http://neverssl.com in a browser to trigger captive portals.',
+      'Compare ping 1.1.1.1 against nslookup example.com to confirm whether IP routing or DNS resolution failed.'
+    ],
+    cmds: [
+      ['CMD', 'ipconfig /all', 'Inspect IPv4 address, Default Gateway, and DNS servers'],
+      ['CMD', 'ipconfig /flushdns && ipconfig /release && ipconfig /renew', 'Flush DNS cache and renew DHCP lease'],
+      ['CMD', 'ping 1.1.1.1 -n 4 && nslookup example.com', 'Separate raw IP connectivity from DNS failure']
+    ],
+    warn: 'On domain-joined corporate laptops, clear temporary manual DNS entries before disconnecting from home troubleshooting.',
+    expected: 'Laptop obtains a valid DHCP lease, resolves external hostnames promptly, and Quick Settings transitions to "Connected, secured".',
+    prevent: [
+      'Keep OEM Intel/Qualcomm/Realtek wireless adapter drivers current',
+      'Prefer trusted DNS resolvers or corporate VPN rather than leaving static guest DNS overrides active'
+    ],
     diff: 'Beginner',
     time: '5-10 minutes',
-    tags: ['wifi connected no internet', 'no internet secured', 'flushdns']
+    tags: ['wifi connected no internet', 'no internet secured', 'flushdns', 'captive portal', 'apipa']
   },
   {
     id: 'WIF-002',
@@ -298,18 +316,37 @@ const SEEDS_PART_4: CompactIssueSeed[] = [
     id: 'WIF-004',
     title: 'WiFi Icon Missing Completely From Windows 11 Taskbar',
     category: 'WiFi & LAN',
-    desc: 'Wireless toggle disappears and Intel AX201/AX211 shows Code 10 or Code 43 in Device Manager.',
-    symptoms: ['Only Airplane Mode shown in Quick Settings', 'Wi-Fi adapter Code 43'],
-    causes: ['CNVi PCIe radio hang on sleep/resume or stopped WlanSvc'],
-    steps: ['Ensure WlanSvc is running.', 'Perform a full Cold Shutdown, unplug AC, and hold Power button 20 seconds to reset CNVi rail.', 'Update Intel Wireless driver once adapter reappears.'],
-    cmds: [
-      ['PowerShell', 'Start-Service WlanSvc; Get-NetAdapter -Physical', 'Check WLAN service and NICs']
+    desc: 'Wireless network selection vanishes from Quick Settings and Network Connections while Intel AX201/AX211 or Realtek Wi-Fi reports Code 10 or Code 43 in Device Manager.',
+    symptoms: [
+      'Only Airplane Mode and Mobile Hotspot appear in Windows 11 Quick Settings flyout',
+      'Device Manager > Network adapters shows a yellow warning triangle (Code 10 or Code 43) on the Wi-Fi card',
+      'ncpa.cpl no longer lists a Wi-Fi network adapter after Modern Standby sleep/resume'
     ],
-    expected: 'Wireless adapter resets cleanly and WiFi networks reappear.',
-    prevent: ['Deploy latest OEM-validated Intel/Qualcomm WLAN drivers'],
+    causes: [
+      'Intel CNVi / PCIe wireless radio hung during low-power sleep state (Modern Standby S0ix transition)',
+      'WLAN AutoConfig service (WlanSvc) stopped or hardware RF kill switch disabled',
+      'Corrupted wireless driver installation following a Windows Cumulative or BIOS firmware update'
+    ],
+    steps: [
+      'Check Settings > System > Troubleshoot or run PowerShell to confirm WlanSvc is Running and inspect physical adapter status.',
+      'Inspect Device Manager > Network adapters for Code 10/43 or disabled state, and verify the laptop does not have an Fn hardware Wi-Fi kill switch toggled.',
+      'Perform a full EC/power-rail reset: shut down completely (do not use Sleep/Fast Startup), unplug AC power, and hold the power button for 20 seconds.',
+      'Once the Wi-Fi adapter re-enumerates on boot, install the latest OEM-validated WLAN driver package.'
+    ],
+    cmds: [
+      ['PowerShell', 'Start-Service WlanSvc; Get-NetAdapter -Physical | Format-Table Name, InterfaceDescription, Status', 'Verify WlanSvc and physical adapter detection'],
+      ['CMD', 'pnputil /scan-devices', 'Trigger PCIe Plug-and-Play device re-scan'],
+      ['PowerShell', 'Get-PnpDevice -Class Net | Where-Object {$_.FriendlyName -match "Wi-Fi|Wireless|AX"} | Select FriendlyName, Status, Problem', 'Inspect Device Manager status code']
+    ],
+    warn: 'Save open work before running a hard EC power discharge shutdown; avoid deleting the driver from disk unless you have a LAN cable or USB installer ready.',
+    expected: 'Wireless NIC initializes cleanly in Device Manager without Code 10/43 errors and nearby SSIDs reappear in Quick Settings.',
+    prevent: [
+      'Deploy current OEM-tested Intel/Qualcomm wireless drivers alongside BIOS/UEFI firmware updates',
+      'Disable "Allow the computer to turn off this device to save power" under Wi-Fi adapter Power Management if drops recur after sleep'
+    ],
     diff: 'Beginner',
     time: '5-10 minutes',
-    tags: ['wifi icon missing', 'ax211 code 43', 'wlansvc']
+    tags: ['wifi icon missing', 'ax211 code 43', 'wlansvc', 'code 10', 'modern standby']
   },
   {
     id: 'WIF-005',

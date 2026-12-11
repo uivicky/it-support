@@ -91,7 +91,7 @@ function injectRouteIntoTemplate(
   if (seo.ogType === 'article') {
     const articleTags = [
       `<meta property="article:published_time" content="${escapeHtmlAttr(seo.publishedTime || '2025-01-01T00:00:00Z')}" />`,
-      `<meta property="article:modified_time" content="${escapeHtmlAttr(seo.modifiedTime || new Date().toISOString())}" />`,
+      `<meta property="article:modified_time" content="${escapeHtmlAttr(seo.modifiedTime || '2026-12-10T00:00:00Z')}" />`,
       `<meta property="article:author" content="${escapeHtmlAttr(DEVELOPER_BRANDING.fullCreditName)}" />`,
     ].join('\n    ');
     html = html.replace('</head>', () => `    ${articleTags}\n  </head>`);
