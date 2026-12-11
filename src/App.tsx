@@ -79,6 +79,11 @@ const CareerRoadmapDetailPage = lazy(() =>
     default: m.CareerRoadmapDetailPage,
   }))
 );
+const GoogleFormsPage = lazy(() =>
+  import('./pages/GoogleFormsPage').then((m) => ({
+    default: m.GoogleFormsPage,
+  }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -232,6 +237,7 @@ export default function App() {
             <Route path="/roadmap" element={<RoadmapPage />} />
             <Route path="/roadmap/:slug" element={<CareerRoadmapDetailPage />} />
             <Route path="/profile" element={<ProfileDashboardPage />} />
+            <Route path="/google-forms" element={<GoogleFormsPage />} />
 
             {/* Informational & Legal Pages */}
             <Route path="/about" element={<AboutPage />} />

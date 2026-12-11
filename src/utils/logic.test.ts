@@ -660,8 +660,8 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
       }
     }
 
-    // 3. Static route SEO resolver covers all 355 concrete paths (353 canonical + 2 aliases)
-    assert.equal(getAllPrerenderPaths().length, 355);
+    // 3. Static route SEO resolver covers all 356 concrete paths (353 canonical + 3 utility/alias)
+    assert.equal(getAllPrerenderPaths().length, 356);
 
     const homeSeo = resolveStaticRouteSEO('/');
     assert.equal(homeSeo.canonicalUrl, 'https://it-support-engg.vercel.app/');
@@ -676,6 +676,9 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
 
     const profileSeo = resolveStaticRouteSEO('/profile');
     assert.equal(profileSeo.robots, 'noindex, follow');
+
+    const googleFormsSeo = resolveStaticRouteSEO('/google-forms');
+    assert.equal(googleFormsSeo.robots, 'noindex, follow');
 
     const quickDeskSeo = resolveStaticRouteSEO('/quick-desk');
     assert.equal(quickDeskSeo.canonicalPath, '/issues');
@@ -1143,6 +1146,38 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
     assert.equal(modalSlice.includes('Google Form Embed Not Configured Yet'), false);
     assert.equal(modalSlice.includes('WhatsAppContactButton'), false);
     assert.equal(modalSlice.includes('Contact Page'), false);
+  });
+
+  it('configures Google Forms & Drive OAuth scopes with in-memory token caching and sanitized form URLs', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { SCOPES } = await import('./googleWorkspaceAuth');
+    const { buildDriveFileApiUrl, buildFormsApiUrl } = await import('./googleFormsApi');
+
+    assert.deepEqual([...SCOPES], [
+      'https://www.googleapis.com/auth/drive',
+      'https://www.googleapis.com/auth/drive.file',
+      'https://www.googleapis.com/auth/drive.readonly',
+      'https://www.googleapis.com/auth/forms.body',
+      'https://www.googleapis.com/auth/forms.body.readonly',
+      'https://www.googleapis.com/auth/forms.responses.readonly',
+    ]);
+
+    const authSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/utils/googleWorkspaceAuth.ts'),
+      'utf8'
+    );
+    assert.equal(/\blocalStorage\s*\./.test(authSrc), false, 'Access token must never use localStorage');
+    assert.equal(/\bsessionStorage\s*\./.test(authSrc), false, 'Access token must never use sessionStorage');
+
+    assert.equal(
+      buildFormsApiUrl(' 1FAIpQLSc/test?id ', '/responses'),
+      'https://forms.googleapis.com/v1/forms/1FAIpQLSc%2Ftest%3Fid/responses'
+    );
+    assert.equal(
+      buildDriveFileApiUrl(' file/123 '),
+      'https://www.googleapis.com/drive/v3/files/file%2F123'
+    );
   });
 });
 

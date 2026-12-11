@@ -24,6 +24,7 @@ import {
 } from './pages/StaticPages';
 import { ProfileDashboardPage } from './pages/ProfileDashboardPage';
 import { CareerRoadmapDetailPage } from './pages/CareerRoadmapDetailPage';
+import { GoogleFormsPage } from './pages/GoogleFormsPage';
 import { usePageSEO } from './utils/seo';
 
 function NotFoundPageSSR() {
@@ -122,6 +123,7 @@ export function renderRoute(url: string): string {
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/roadmap/:slug" element={<CareerRoadmapDetailPage />} />
           <Route path="/profile" element={<ProfileDashboardPage />} />
+          <Route path="/google-forms" element={<GoogleFormsPage />} />
 
           {/* Informational & Legal Pages */}
           <Route path="/about" element={<AboutPage />} />

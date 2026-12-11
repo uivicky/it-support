@@ -37,6 +37,7 @@ const PRIMARY_NAV = [
 
 const SECONDARY_TOOLS = [
   { label: 'My Profile & Bookmarks', to: '/profile' },
+  { label: 'Google Forms Studio', to: '/google-forms' },
   { label: 'Real-World Simulator', to: '/simulator' },
   { label: '3D Quick Desk', to: '/quick-desk' },
   { label: 'Commands Trainer', to: '/commands' },
@@ -148,7 +149,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    rel={tool.to === '/profile' ? 'nofollow' : undefined}
+                    rel={tool.to === '/profile' || tool.to === '/google-forms' ? 'nofollow' : undefined}
                     className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#14192b]"
                   >
                     {tool.label}
@@ -294,6 +295,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <li>
                   <Link to="/networking-tools" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
                     Subnet &amp; Networking Tools
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/google-forms" rel="nofollow" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    Google Forms Studio
                   </Link>
                 </li>
               </ul>

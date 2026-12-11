@@ -58,7 +58,7 @@ export const CANONICAL_STATIC_ROUTES: string[] = [
   '/terms',
 ];
 
-export const UTILITY_ALIAS_ROUTES: string[] = ['/profile', '/quick-desk'];
+export const UTILITY_ALIAS_ROUTES: string[] = ['/profile', '/quick-desk', '/google-forms'];
 
 export interface ResolvedRouteSEO {
   title: string;
@@ -541,6 +541,20 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
       breadcrumbs: [
         { name: 'Home', item: '/' },
         { name: 'Profile & Bookmarks Dashboard', item: '/profile' },
+      ],
+    });
+  }
+
+  if (pathname === '/google-forms') {
+    return finalizeSEO({
+      title: 'Google Forms & Drive Workspace',
+      description:
+        'Connect Google Forms and Google Drive to browse forms, inspect questions and submissions, create a 3-field IT feedback form, and manage responses.',
+      canonicalPath: '/google-forms',
+      robots: 'noindex, follow',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'Google Forms Studio', item: '/google-forms' },
       ],
     });
   }
