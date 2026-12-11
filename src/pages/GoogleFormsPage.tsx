@@ -37,6 +37,26 @@ import {
   trashGoogleForm,
   updateGoogleForm,
 } from '../utils/googleFormsApi';
+import { DEFAULT_PUBLIC_GOOGLE_FORM_URL } from '../utils/siteConfig';
+
+interface PublicFormInspection {
+  formUrl: string;
+  actionUrl: string;
+  acceptingResponses: boolean;
+  requiresSignIn: boolean;
+  collectsEmail: boolean;
+  fields: Array<{
+    title: string;
+    entryId: string;
+    required: boolean;
+  }>;
+  matchedEntries: {
+    nameEntry?: string;
+    locationEntry?: string;
+    descriptionEntry?: string;
+  };
+  statusReason?: string;
+}
 
 interface PendingMutationAction {
   title: string;
@@ -138,6 +158,8 @@ export const GoogleFormsPage: React.FC = () => {
   const [copiedId, setCopiedId] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingMutationAction | null>(null);
   const [executingMutation, setExecutingMutation] = useState(false);
+  const [publicInspection, setPublicInspection] = useState<PublicFormInspection | null>(null);
+  const [inspectingPublic, setInspectingPublic] = useState(false);
 
   const handleApiError = useCallback((err: unknown, fallback: string) => {
     if (err instanceof GoogleWorkspaceApiError && err.status === 401) {
@@ -171,8 +193,41 @@ export const GoogleFormsPage: React.FC = () => {
     [handleApiError]
   );
 
+  const inspectPublicResponderUrl = useCallback(async (targetUrl: string) => {
+    setInspectingPublic(true);
+    setErrorMsg('');
+    try {
+      const res = await fetch(
+        `/api/feedback?formUrl=${encodeURIComponent(targetUrl.trim())}`
+      );
+      const data = (await res.json()) as PublicFormInspection & { error?: string };
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Unable to inspect public Google Form entry IDs.');
+        return;
+      }
+      setPublicInspection(data);
+    } catch {
+      setErrorMsg('Unable to reach public Google Form inspector.');
+    } finally {
+      setInspectingPublic(false);
+    }
+  }, []);
+
   const openFormById = useCallback(
-    async (formId: string, explicitToken?: string) => {
+    async (rawInput: string, explicitToken?: string) => {
+      const trimmed = rawInput.trim();
+      if (!trimmed) return;
+
+      // Support pasting a public /d/e/<responderId>/viewform URL
+      if (/\/forms\/d\/e\/[A-Za-z0-9_-]+/i.test(trimmed)) {
+        await inspectPublicResponderUrl(trimmed);
+        return;
+      }
+
+      // Extract Drive file ID if a /forms/d/<driveId>/edit URL was pasted
+      const editMatch = trimmed.match(/\/forms\/d\/([A-Za-z0-9_-]+)/i);
+      const formId = editMatch?.[1] || trimmed;
+
       const token = explicitToken ?? (await getAccessToken());
       if (!token) {
         setNeedsAuth(true);
@@ -182,6 +237,7 @@ export const GoogleFormsPage: React.FC = () => {
       setLoadingDetail(true);
       setErrorMsg('');
       setStatusMsg('');
+      setPublicInspection(null);
       try {
         const [doc, respList] = await Promise.all([
           getGoogleForm(token, formId),
@@ -191,13 +247,16 @@ export const GoogleFormsPage: React.FC = () => {
         setResponses(respList);
         setEditTitle(doc.info?.title || '');
         setEditDesc(doc.info?.description || '');
+        if (doc.responderUri) {
+          void inspectPublicResponderUrl(doc.responderUri);
+        }
       } catch (err) {
         handleApiError(err, 'Unable to load the selected Google Form.');
       } finally {
         setLoadingDetail(false);
       }
     },
-    [handleApiError]
+    [handleApiError, inspectPublicResponderUrl]
   );
 
   useEffect(() => {
@@ -432,9 +491,50 @@ export const GoogleFormsPage: React.FC = () => {
               Sign in with Google to view your Google Forms and Drive files, inspect form questions and responses, or create and update IT SUPPORT feedback forms. Your access token stays strictly in memory for this session.
             </p>
           </div>
-          <div className="flex justify-center pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <GoogleSignInButton onClick={handleLogin} loading={isLoggingIn} />
+            <button
+              type="button"
+              onClick={() => void inspectPublicResponderUrl(DEFAULT_PUBLIC_GOOGLE_FORM_URL)}
+              disabled={inspectingPublic}
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-4 text-xs font-semibold text-slate-800 hover:border-sky-600 dark:border-[#242c46] dark:bg-[#131829] dark:text-slate-200 cursor-pointer"
+            >
+              {inspectingPublic && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>Check Connected Feedback Form Status</span>
+            </button>
           </div>
+          {publicInspection && (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs dark:border-[#1c233a] dark:bg-[#080a12] space-y-2">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                Public Feedback Form Status:{' '}
+                <span
+                  className={
+                    publicInspection.acceptingResponses
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-amber-400'
+                  }
+                >
+                  {publicInspection.acceptingResponses
+                    ? 'Accepting Responses'
+                    : 'Not Accepting Responses'}
+                </span>
+              </p>
+              {publicInspection.statusReason && (
+                <p className="text-slate-600 dark:text-slate-300">
+                  {publicInspection.statusReason}
+                </p>
+              )}
+              {publicInspection.fields.length > 0 && (
+                <ul className="space-y-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                  {publicInspection.fields.map((f) => (
+                    <li key={f.entryId}>
+                      {f.title}: <strong>{f.entryId}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -584,20 +684,62 @@ export const GoogleFormsPage: React.FC = () => {
           {/* Right Panel: Form Inspector, Question Editor & Responses */}
           <section className="lg:col-span-7">
             <div className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 min-h-[420px]">
-              {loadingDetail ? (
+              {loadingDetail || inspectingPublic && !selectedForm ? (
                 <div className="py-16 flex items-center justify-center gap-2.5 text-sm text-slate-600 dark:text-slate-400">
                   <Loader2 className="h-5 w-5 animate-spin text-sky-600 dark:text-[#27d3f0]" />
                   <span>Loading Google Form details &amp; responses...</span>
                 </div>
               ) : !selectedForm ? (
-                <div className="py-16 text-center space-y-2">
+                <div className="py-12 text-center space-y-4">
                   <FileText className="mx-auto h-10 w-10 text-slate-400 dark:text-slate-600" />
                   <h2 className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white">
-                    Select or Create a Google Form
+                    Select or Inspect a Google Form
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                    Choose a form on the left to inspect its questions, read submitted user responses, edit details, or create a 3-field IT Feedback Form.
+                    Choose a form on the left to inspect its questions, read submitted user responses, edit details, or paste a public Google Form URL to inspect its live entry IDs.
                   </p>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => void inspectPublicResponderUrl(DEFAULT_PUBLIC_GOOGLE_FORM_URL)}
+                      disabled={inspectingPublic}
+                      className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-sky-600 dark:border-[#242c46] dark:bg-[#131829] dark:text-slate-200 cursor-pointer"
+                    >
+                      Inspect Connected IT SUPPORT Feedback Form
+                    </button>
+                  </div>
+                  {publicInspection && (
+                    <div className="mx-auto max-w-lg rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs dark:border-[#1c233a] dark:bg-[#080a12] space-y-2">
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        Public Form Status:{' '}
+                        <span
+                          className={
+                            publicInspection.acceptingResponses
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-amber-400'
+                          }
+                        >
+                          {publicInspection.acceptingResponses
+                            ? 'Open & Accepting Responses'
+                            : 'Closed or Restricted'}
+                        </span>
+                      </p>
+                      {publicInspection.statusReason && (
+                        <p className="text-slate-600 dark:text-slate-300">
+                          {publicInspection.statusReason}
+                        </p>
+                      )}
+                      {publicInspection.fields.length > 0 && (
+                        <ul className="space-y-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                          {publicInspection.fields.map((f) => (
+                            <li key={f.entryId}>
+                              {f.title}: <strong>{f.entryId}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -687,7 +829,54 @@ export const GoogleFormsPage: React.FC = () => {
                   </div>
 
                   {activeTab === 'questions' && (
-                    <div className="space-y-3">
+                    <div className="space-y-4">
+                      {publicInspection && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 dark:border-[#1c233a] dark:bg-[#080a12] p-4 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                              Public Submission Status:{' '}
+                              <span
+                                className={
+                                  publicInspection.acceptingResponses
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-amber-400'
+                                }
+                              >
+                                {publicInspection.acceptingResponses
+                                  ? 'Open & Public'
+                                  : 'Closed or Restricted'}
+                              </span>
+                            </p>
+                            {selectedForm.responderUri && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void inspectPublicResponderUrl(selectedForm.responderUri!)
+                                }
+                                disabled={inspectingPublic}
+                                className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline cursor-pointer"
+                              >
+                                {inspectingPublic ? 'Inspecting...' : 'Re-check Live Entry IDs'}
+                              </button>
+                            )}
+                          </div>
+                          {publicInspection.statusReason && (
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                              {publicInspection.statusReason}
+                            </p>
+                          )}
+                          {publicInspection.fields.length > 0 && (
+                            <ul className="space-y-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                              {publicInspection.fields.map((f) => (
+                                <li key={f.entryId}>
+                                  {f.title}: <strong>{f.entryId}</strong>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+
                       {(selectedForm.items || []).length === 0 ? (
                         <p className="text-sm text-slate-500 dark:text-slate-400">
                           This form currently has no questions. Switch to &ldquo;Edit &amp; Add Question&rdquo; to add fields.

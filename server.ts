@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { handleTroubleshootRequest, isGeminiConfigured } from './api/ai/troubleshoot.ts';
 import { handleInlineAiRequest } from './api/ai.ts';
 import { handleContactRequest } from './api/contact.ts';
+import { handleFeedbackInspectRequest, handleFeedbackRequest } from './api/feedback.ts';
 import { handleIndexNowRequest } from './api/indexnow.ts';
 import { ALL_ISSUES } from './src/data/issuesIndex.ts';
 
@@ -68,6 +69,31 @@ async function startServer() {
       clientIp,
       body: req.body || {},
     });
+    res.status(result.status).json(result.payload);
+  });
+
+  app.get('/api/feedback', async (req, res) => {
+    const formUrl = typeof req.query?.formUrl === 'string' ? req.query.formUrl : undefined;
+    const result = await handleFeedbackInspectRequest({ formUrl });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.status).json(result.payload);
+  });
+
+  app.post('/api/feedback', async (req, res) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      'anonymous';
+    const result = await handleFeedbackRequest({
+      clientIp,
+      body: req.body || {},
+    });
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
+    }
     res.status(result.status).json(result.payload);
   });
 

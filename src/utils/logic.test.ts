@@ -1179,6 +1179,137 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       'https://www.googleapis.com/drive/v3/files/file%2F123'
     );
   });
+
+  it('verifies /api/feedback inspects public Google Forms, rejects closed/login forms, and only succeeds on genuine acceptance', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const {
+      extractGoogleFormInspection,
+      handleFeedbackRequest,
+      resetFeedbackRateLimitForTesting,
+    } = await import('../../api/feedback');
+
+    // Feedback modal must no longer show the unconfigured error or use no-cors fake success
+    const devBrandingSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/DeveloperBranding.tsx'),
+      'utf8'
+    );
+    const modalSlice = devBrandingSrc.slice(
+      devBrandingSrc.indexOf('export const FloatingFeedbackWidget')
+    );
+    assert.equal(
+      modalSlice.includes('Google Forms submission is not configured yet'),
+      false
+    );
+    assert.equal(modalSlice.includes("mode: 'no-cors'"), false);
+    assert.ok(modalSlice.includes("fetch('/api/feedback'"));
+
+    // Parse real FB_PUBLIC_LOAD_DATA_ format for 3 required fields
+    const sampleHtml = `
+      <html><body>
+      <input type="hidden" name="fbzx" value="9876543210">
+      <script>var FB_PUBLIC_LOAD_DATA_ = [null,["Feedback",[[101,"Your Name",null,0,[[111222333,null,1]]],[102,"Your Location (City, Country)",null,0,[[444555666,null,1]]],[103,"Description & Suggestions",null,1,[[777888999,null,1]]]]],null,null];</script>
+      </body></html>
+    `;
+    const openInspection = extractGoogleFormInspection({
+      formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/viewform',
+      actionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/formResponse',
+      status: 200,
+      html: sampleHtml,
+    });
+    assert.equal(openInspection.acceptingResponses, true);
+    assert.equal(openInspection.fbzx, '9876543210');
+    assert.deepEqual(openInspection.matchedEntries, {
+      nameEntry: 'entry.111222333',
+      locationEntry: 'entry.444555666',
+      descriptionEntry: 'entry.777888999',
+    });
+
+    // Closed form detection
+    const closedInspection = extractGoogleFormInspection({
+      formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/viewform',
+      actionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/formResponse',
+      status: 302,
+      locationHeader: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/closedform',
+      html: '',
+    });
+    assert.equal(closedInspection.acceptingResponses, false);
+
+    // End-to-end handleFeedbackRequest tests with mocked fetch
+    const origFetch = globalThis.fetch;
+    try {
+      resetFeedbackRateLimitForTesting();
+
+      // 1. Closed form must fail (never report accepted: true)
+      globalThis.fetch = (async () =>
+        new Response('no longer accepting responses', {
+          status: 302,
+          headers: {
+            location: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/closedform',
+          },
+        })) as typeof fetch;
+
+      const closedRes = await handleFeedbackRequest({
+        clientIp: '198.51.100.51',
+        body: {
+          visitorName: 'Aarav',
+          visitorLocation: 'Delhi, India',
+          suggestions: 'Great DNS guide.',
+        },
+      });
+      assert.equal(closedRes.status, 503);
+      assert.equal(closedRes.payload.accepted, false);
+
+      // 2. Open form + Google Forms HTTP 400 rejection must fail
+      globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+        if (!init?.method || init.method === 'GET') {
+          return new Response(sampleHtml, { status: 200 });
+        }
+        return new Response('Bad Request', { status: 400 });
+      }) as typeof fetch;
+
+      const rejectedRes = await handleFeedbackRequest({
+        clientIp: '198.51.100.52',
+        body: {
+          visitorName: 'Aarav',
+          visitorLocation: 'Delhi, India',
+          suggestions: 'Great DNS guide.',
+        },
+      });
+      assert.equal(rejectedRes.status, 400);
+      assert.equal(rejectedRes.payload.accepted, false);
+
+      // 3. Open form + confirmed Google Forms response succeeds with accepted: true
+      let submittedFormBody = '';
+      globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+        if (!init?.method || init.method === 'GET') {
+          return new Response(sampleHtml, { status: 200 });
+        }
+        submittedFormBody = String(init.body || '');
+        return new Response(
+          '<div class="freebirdFormviewerViewResponseConfirmationMessage">Your response has been recorded.</div>',
+          { status: 200 }
+        );
+      }) as typeof fetch;
+
+      const okRes = await handleFeedbackRequest({
+        clientIp: '198.51.100.53',
+        body: {
+          visitorName: 'Aarav',
+          visitorLocation: 'Delhi, India',
+          suggestions: 'Add BitLocker TPM recovery steps.',
+        },
+      });
+      assert.equal(okRes.status, 200);
+      assert.equal(okRes.payload.accepted, true);
+      assert.ok(submittedFormBody.includes('entry.111222333=Aarav'));
+      assert.ok(submittedFormBody.includes('entry.444555666=Delhi'));
+      assert.ok(submittedFormBody.includes('entry.777888999=Add+BitLocker'));
+    } finally {
+      globalThis.fetch = origFetch;
+      resetFeedbackRateLimitForTesting();
+    }
+  });
 });
 
 

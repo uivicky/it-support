@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { trackEvent } from '../utils/analytics';
-import { getGoogleFormSubmissionConfig } from '../utils/siteConfig';
 import { CONSENT_BANNER_VISIBILITY_EVENT } from './ConsentBanner';
 
 export const WhatsAppIcon: React.FC<{ className?: string }> = ({
@@ -191,8 +190,6 @@ export const FloatingFeedbackWidget: React.FC = () => {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  const googleFormConfig = getGoogleFormSubmissionConfig();
-
   useEffect(() => {
     const onExternalOpen = () => {
       setIsOpen(true);
@@ -242,30 +239,35 @@ export const FloatingFeedbackWidget: React.FC = () => {
       return;
     }
 
-    if (!googleFormConfig) {
-      setSubmitError(
-        'Google Forms submission is not configured yet for this deployment. Your feedback was not submitted.'
-      );
-      return;
-    }
-
     setSubmitError('');
     setSubmitting(true);
 
     try {
-      const formBody = new URLSearchParams();
-      formBody.set(googleFormConfig.nameEntry, cleanName);
-      formBody.set(googleFormConfig.locationEntry, cleanLocation);
-      formBody.set(googleFormConfig.descriptionEntry, cleanDescription);
-
-      await fetch(googleFormConfig.actionUrl, {
+      const response = await fetch('/api/feedback', {
         method: 'POST',
-        mode: 'no-cors',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'Content-Type': 'application/json',
         },
-        body: formBody.toString(),
+        body: JSON.stringify({
+          visitorName: cleanName,
+          visitorLocation: cleanLocation,
+          suggestions: cleanDescription,
+        }),
       });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        accepted?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok || data?.accepted !== true) {
+        setSubmitError(
+          typeof data?.error === 'string' && data.error.trim()
+            ? data.error
+            : 'Google Forms could not accept your feedback right now. Please try again later.'
+        );
+        return;
+      }
 
       setSubmitted(true);
       setVisitorName('');
@@ -274,7 +276,7 @@ export const FloatingFeedbackWidget: React.FC = () => {
       trackEvent('feedback_submitted', { destination: 'google_forms' });
     } catch {
       setSubmitError(
-        'Unable to reach Google Forms right now. Please verify your internet connection and try again.'
+        'Unable to reach the feedback service right now. Please verify your internet connection and try again.'
       );
     } finally {
       setSubmitting(false);

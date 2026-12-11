@@ -5,6 +5,8 @@
 
 export const CONSENT_STORAGE_KEY = 'itsupport_consent_v1';
 export const CONSENT_DISMISSED_SESSION_KEY = 'itsupport_consent_dismissed_v1';
+export const DEFAULT_PUBLIC_GOOGLE_FORM_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLScfb3REGo8YJ0OJsoFaV9UZmdR4CC-IoG_I9CLE9huASGvhqg/viewform';
 
 const EEA_UK_CH_COUNTRY_CODES = new Set([
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
