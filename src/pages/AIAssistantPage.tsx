@@ -18,7 +18,7 @@ import { AIDiagnosticResponse, ChatMessage, ITIssue } from '../types';
 import { searchIssues } from '../utils/searchEngine';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { trackEvent } from '../utils/analytics';
+import { trackAiAssistantUsed } from '../utils/analytics';
 import {
   buildWebApplicationSchema,
   CANONICAL_SITE_ORIGIN,
@@ -114,11 +114,7 @@ export const AIAssistantPage: React.FC = () => {
     const cleanProblem = rawProblem.trim();
     if (!cleanProblem || loading) return;
 
-    trackEvent('ai_assistant_submit', {
-      mode,
-      learner_level: learnerLevel,
-      hinglish,
-    });
+    trackAiAssistantUsed(learnerLevel, mode);
 
     const kbMatches = searchIssues(ALL_ISSUES, { query: cleanProblem }).slice(0, 5);
     if (kbMatches.length > 0) {

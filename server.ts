@@ -6,8 +6,17 @@ import { fileURLToPath } from 'url';
 import { handleTroubleshootRequest, isGeminiConfigured } from './api/ai/troubleshoot.ts';
 import { handleInlineAiRequest } from './api/ai.ts';
 import { handleContactRequest } from './api/contact.ts';
-import { handleFeedbackInspectRequest, handleFeedbackRequest } from './api/feedback.ts';
+import {
+  handleFeedbackInspectRequest,
+  handleFeedbackRequest,
+  isFeedbackStorageConfigured,
+} from './api/feedback.ts';
 import { handleIndexNowRequest } from './api/indexnow.ts';
+import {
+  handleNewsletterRequest,
+  handleNewsletterUnsubscribe,
+  isNewsletterConfigured,
+} from './api/newsletter.ts';
 import { ALL_ISSUES } from './src/data/issuesIndex.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -55,6 +64,8 @@ async function startServer() {
       status: 'ok',
       aiConfigured: isGeminiConfigured(),
       contactConfigured: Boolean(process.env.CONTACT_WEBHOOK_URL?.trim()),
+      feedbackConfigured: isFeedbackStorageConfigured(),
+      newsletterConfigured: isNewsletterConfigured(),
       issueCount: ALL_ISSUES.length,
     });
   });
@@ -86,6 +97,66 @@ async function startServer() {
       req.ip ||
       'anonymous';
     const result = await handleFeedbackRequest({
+      clientIp,
+      body: req.body || {},
+    });
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
+    }
+    res.status(result.status).json(result.payload);
+  });
+
+  app.get('/api/newsletter', async (req, res) => {
+    const action = typeof req.query?.action === 'string' ? req.query.action : '';
+    if (action !== 'unsubscribe') {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({ configured: isNewsletterConfigured() });
+      return;
+    }
+
+    const email = typeof req.query?.email === 'string' ? req.query.email : '';
+    const token = typeof req.query?.token === 'string' ? req.query.token : '';
+    const result = await handleNewsletterUnsubscribe({
+      email,
+      token,
+      requireToken: true,
+    });
+
+    const accept = String(req.headers?.accept || '');
+    if (accept.includes('application/json')) {
+      res.status(result.status).json(result.payload);
+      return;
+    }
+
+    const ok = result.status === 200;
+    const message = String(result.payload.message || result.payload.error || 'Unsubscribe processed.')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    res.status(result.status).type('text/html').send(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Newsletter Preferences | IT SUPPORT</title></head>
+<body style="font-family:Inter,Arial,sans-serif;background:#06070d;color:#e9ebf7;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;">
+  <div style="max-width:460px;background:#0d101b;border:1px solid #242e4e;border-radius:16px;padding:28px;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:20px;color:${ok ? '#27d3f0' : '#fbbf24'};">${
+      ok ? 'Unsubscribed Successfully' : 'Unsubscribe Error'
+    }</h1>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#cbd5e1;">${message}</p>
+    <a href="/" style="display:inline-block;background:#27d3f0;color:#06070d;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;">Return to IT SUPPORT</a>
+  </div>
+</body>
+</html>`);
+  });
+
+  app.post('/api/newsletter', async (req, res) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      'anonymous';
+    const result = await handleNewsletterRequest({
       clientIp,
       body: req.body || {},
     });

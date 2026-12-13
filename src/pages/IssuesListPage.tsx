@@ -8,7 +8,7 @@ import {
   POPULAR_SEARCH_EXAMPLES,
   searchIssues,
 } from '../utils/searchEngine';
-import { trackEvent } from '../utils/analytics';
+import { trackEvent, trackSearchUsed } from '../utils/analytics';
 import { IssueCard } from '../components/IssueCard';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
@@ -275,6 +275,26 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
                       setQuery(val);
                       updateFilters(val, selectedCategory, selectedDifficulty);
                     }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && query.trim()) {
+                        trackSearchUsed(
+                          query.trim().length,
+                          filteredIssues.length,
+                          'issues_grid',
+                          selectedCategory
+                        );
+                      }
+                    }}
+                    onBlur={() => {
+                      if (query.trim().length >= 3) {
+                        trackSearchUsed(
+                          query.trim().length,
+                          filteredIssues.length,
+                          'issues_grid',
+                          selectedCategory
+                        );
+                      }
+                    }}
                     placeholder="e.g., 0x80070005, Printer offline, ipconfig /flushdns, Kerberos..."
                     className="w-full rounded-lg border border-slate-300 bg-slate-50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#080a12] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#8b6cff]"
                   />
@@ -442,6 +462,11 @@ export const IssuesListPage: React.FC<IssuesListPageProps> = ({
                         setSelectedCategory('All');
                         setSelectedDifficulty('All');
                         updateFilters(suggestion, 'All', 'All');
+                        trackSearchUsed(
+                          suggestion.length,
+                          searchIssues(ALL_ISSUES, { query: suggestion }).length,
+                          'issues_suggestion'
+                        );
                       }}
                       className="rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 hover:border-sky-600 dark:border-[#242c46] dark:bg-[#121728] dark:text-slate-200 dark:hover:border-[#27d3f0] cursor-pointer"
                     >

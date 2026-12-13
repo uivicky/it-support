@@ -514,7 +514,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           Privacy Policy
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Effective Date: December 10, 2026 · Last Updated: December 10, 2026
+          Effective Date: December 10, 2026 · Last Updated: December 13, 2026
         </p>
       </header>
 
@@ -617,10 +617,13 @@ export const PrivacyPolicyPage: React.FC = () => {
 
         <section className="space-y-2">
           <h2 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
-            6. External Links &amp; Feedback Submissions
+            6. Visitor Feedback, Newsletter &amp; External Links
           </h2>
           <p>
-            IT SUPPORT links to external sites including official Microsoft, Cisco, Ubuntu, and Red Hat documentation, YouTube tutorial searches, optional embedded Google Forms feedback (subject to Google&apos;s Privacy Policy when submitted), and direct WhatsApp links (<code className="font-mono text-xs">wa.me</code>). Clicking outbound links leaves this website and is governed by the destination platform&apos;s privacy policy.
+            When you voluntarily submit the Visitor Feedback Form (<code className="font-mono text-xs">/api/feedback</code>) or subscribe to email updates (<code className="font-mono text-xs">/api/newsletter</code>), only the fields you enter (such as your name, city/country, suggestions, or newsletter email address) are processed over HTTPS to our configured Google Sheets storage, Resend transactional email service, or secure webhook destination solely to review feedback or deliver IT runbook digests.
+          </p>
+          <p>
+            Every newsletter email and endpoint response supports instant one-click or self-service unsubscribe without creating a site account. IT SUPPORT also links to external sites including official Microsoft, Cisco, Ubuntu, and Red Hat documentation, YouTube tutorial searches, and direct WhatsApp links (<code className="font-mono text-xs">wa.me</code>), which are governed by each destination platform&apos;s own privacy policy.
           </p>
         </section>
 
@@ -683,7 +686,7 @@ export const TermsPage: React.FC = () => {
           Terms &amp; Conditions
         </h1>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          Effective Date: December 10, 2026 · Last Updated: December 10, 2026
+          Effective Date: December 10, 2026 · Last Updated: December 13, 2026
         </p>
       </header>
 
@@ -720,7 +723,7 @@ export const TermsPage: React.FC = () => {
             4. Acceptable Use &amp; Third-Party References
           </h2>
           <p>
-            Automated scraping attacks, denial-of-service flooding, or attempts to bypass server rate limits on <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/ai/troubleshoot</code> or <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/contact</code> are prohibited. Trademarks and external documentation links belong to their respective platform vendors.
+            Automated scraping attacks, spam submissions, or attempts to bypass server rate limits on <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/ai/troubleshoot</code>, <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/feedback</code>, <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/newsletter</code>, or <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/contact</code> are prohibited. Trademarks and external documentation links belong to their respective platform vendors.
           </p>
         </section>
       </div>

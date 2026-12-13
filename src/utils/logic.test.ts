@@ -1312,5 +1312,299 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
   });
 });
 
+describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, Analytics & AdSense', () => {
+  it('routes feedback reliably through Google Sheets, Resend, and Webhook with dedup and honeypot protection', async () => {
+    const crypto = await import('node:crypto');
+    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const pemKey = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+
+    const { handleFeedbackRequest, resetFeedbackRateLimitForTesting } = await import(
+      '../../api/feedback'
+    );
+    const { resetGoogleTokenCacheForTesting } = await import('../../api/_lib/integrations');
+
+    const origEnv = {
+      GOOGLE_SHEETS_SPREADSHEET_ID: process.env.GOOGLE_SHEETS_SPREADSHEET_ID,
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+      GOOGLE_PRIVATE_KEY: process.env.GOOGLE_PRIVATE_KEY,
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      FEEDBACK_NOTIFY_EMAIL: process.env.FEEDBACK_NOTIFY_EMAIL,
+      FEEDBACK_WEBHOOK_URL: process.env.FEEDBACK_WEBHOOK_URL,
+    };
+    const origFetch = globalThis.fetch;
+
+    try {
+      resetFeedbackRateLimitForTesting();
+      resetGoogleTokenCacheForTesting();
+
+      process.env.GOOGLE_SHEETS_SPREADSHEET_ID = 'sheet-test-id-123';
+      process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = 'svc@test-project.iam.gserviceaccount.com';
+      process.env.GOOGLE_PRIVATE_KEY = pemKey;
+      process.env.RESEND_API_KEY = 're_test_key_123';
+      process.env.FEEDBACK_NOTIFY_EMAIL = 'admin@example.org';
+      process.env.FEEDBACK_WEBHOOK_URL = 'https://hooks.example.org/feedback';
+
+      const calledUrls: string[] = [];
+      globalThis.fetch = (async (url: unknown) => {
+        const u = String(url);
+        calledUrls.push(u);
+        if (u.includes('oauth2.googleapis.com/token')) {
+          return new Response(JSON.stringify({ access_token: 'mock-token', expires_in: 3600 }), {
+            status: 200,
+          });
+        }
+        return new Response(JSON.stringify({ ok: true, id: 'msg_123' }), { status: 200 });
+      }) as typeof fetch;
+
+      // 1. Honeypot rejection before external API calls
+      const spamRes = await handleFeedbackRequest({
+        clientIp: '198.51.100.60',
+        body: {
+          visitorName: 'Spammer',
+          visitorLocation: 'Unknown',
+          suggestions: 'Click here for cheap SEO links',
+          website: 'https://spam.invalid',
+        },
+      });
+      assert.equal(spamRes.status, 400);
+      assert.equal(spamRes.payload.spamBlocked, true);
+      assert.equal(calledUrls.length, 0);
+
+      // 2. Valid structured submission hits Sheets + Webhook + Resend
+      const okRes = await handleFeedbackRequest({
+        clientIp: '198.51.100.61',
+        body: {
+          visitorName: 'Rohan Sharma',
+          visitorLocation: 'Bengaluru, India',
+          suggestions: 'Add Windows 11 24H2 Kerberos PKINIT event ID 19 troubleshooting.',
+          userExperience: 'Helpful Runbook',
+          pagePath: '/issues/kerberos-error',
+        },
+      });
+      assert.equal(okRes.status, 200);
+      assert.equal(okRes.payload.accepted, true);
+      assert.match(String(okRes.payload.submissionId), /^FB-\d{8}-[A-F0-9]{6}$/);
+      assert.deepEqual(okRes.payload.channels, ['google_sheets', 'webhook', 'email']);
+      assert.ok(calledUrls.some((u) => u.includes('sheets.googleapis.com')));
+      assert.ok(calledUrls.some((u) => u.includes('api.resend.com/emails')));
+      assert.ok(calledUrls.some((u) => u.includes('hooks.example.org/feedback')));
+
+      // 3. Immediate duplicate submission returns 409
+      const dupRes = await handleFeedbackRequest({
+        clientIp: '198.51.100.62',
+        body: {
+          visitorName: 'Rohan Sharma',
+          visitorLocation: 'Bengaluru, India',
+          suggestions: 'Add Windows 11 24H2 Kerberos PKINIT event ID 19 troubleshooting.',
+        },
+      });
+      assert.equal(dupRes.status, 409);
+      assert.equal(dupRes.payload.duplicate, true);
+    } finally {
+      globalThis.fetch = origFetch;
+      resetFeedbackRateLimitForTesting();
+      resetGoogleTokenCacheForTesting();
+      for (const [k, v] of Object.entries(origEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  it('validates Newsletter API fail-closed 503, consent enforcement, duplicate protection, and HMAC unsubscribe', async () => {
+    const {
+      handleNewsletterRequest,
+      handleNewsletterUnsubscribe,
+      resetNewsletterStateForTesting,
+      signNewsletterUnsubscribeToken,
+      verifyNewsletterUnsubscribeToken,
+    } = await import('../../api/newsletter');
+
+    const origEnv = {
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      RESEND_AUDIENCE_ID: process.env.RESEND_AUDIENCE_ID,
+      GOOGLE_SHEETS_SPREADSHEET_ID: process.env.GOOGLE_SHEETS_SPREADSHEET_ID,
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+      GOOGLE_PRIVATE_KEY: process.env.GOOGLE_PRIVATE_KEY,
+      NEWSLETTER_WEBHOOK_URL: process.env.NEWSLETTER_WEBHOOK_URL,
+      NEWSLETTER_UNSUBSCRIBE_SECRET: process.env.NEWSLETTER_UNSUBSCRIBE_SECRET,
+    };
+    const origFetch = globalThis.fetch;
+
+    try {
+      resetNewsletterStateForTesting();
+      delete process.env.RESEND_API_KEY;
+      delete process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
+      delete process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
+      delete process.env.GOOGLE_PRIVATE_KEY;
+      delete process.env.NEWSLETTER_WEBHOOK_URL;
+      process.env.NEWSLETTER_UNSUBSCRIBE_SECRET = 'test-newsletter-hmac-secret-2026';
+
+      // 1. Fails closed with 503 when unconfigured
+      const unconfigured = await handleNewsletterRequest({
+        clientIp: '203.0.113.70',
+        body: { email: 'reader@example.org', topic: 'network', consentAccepted: true },
+      });
+      assert.equal(unconfigured.status, 503);
+      assert.equal(unconfigured.payload.configured, false);
+
+      // 2. Requires email + consent when webhook/Resend is configured
+      process.env.NEWSLETTER_WEBHOOK_URL = 'https://hooks.example.org/newsletter';
+      process.env.RESEND_API_KEY = 're_test_newsletter_key';
+
+      const noConsent = await handleNewsletterRequest({
+        clientIp: '203.0.113.71',
+        body: { email: 'reader@example.org', topic: 'network', consentAccepted: false },
+      });
+      assert.equal(noConsent.status, 400);
+
+      // 3. Valid subscription succeeds and triggers Resend + webhook
+      const targets: string[] = [];
+      globalThis.fetch = (async (url: unknown) => {
+        targets.push(String(url));
+        return new Response(JSON.stringify({ id: 'email_1' }), { status: 200 });
+      }) as typeof fetch;
+
+      const subRes = await handleNewsletterRequest({
+        clientIp: '203.0.113.72',
+        body: {
+          email: 'reader@example.org',
+          topic: 'network',
+          source: 'home_section',
+          consentAccepted: true,
+        },
+      });
+      assert.equal(subRes.status, 200);
+      assert.equal(subRes.payload.subscribed, true);
+      assert.equal(subRes.payload.alreadySubscribed, false);
+      assert.ok(targets.some((u) => u.includes('api.resend.com/emails')));
+      assert.ok(targets.some((u) => u.includes('hooks.example.org/newsletter')));
+
+      // 4. Repeat subscription detects duplicate gracefully
+      const dupRes = await handleNewsletterRequest({
+        clientIp: '203.0.113.73',
+        body: { email: 'reader@example.org', topic: 'network', consentAccepted: true },
+      });
+      assert.equal(dupRes.status, 200);
+      assert.equal(dupRes.payload.alreadySubscribed, true);
+
+      // 5. HMAC unsubscribe verification rejects forged tokens and accepts signed tokens
+      const validToken = signNewsletterUnsubscribeToken('reader@example.org');
+      assert.equal(verifyNewsletterUnsubscribeToken('reader@example.org', validToken), true);
+      assert.equal(verifyNewsletterUnsubscribeToken('reader@example.org', 'forged-token'), false);
+
+      const badUnsub = await handleNewsletterUnsubscribe({
+        email: 'reader@example.org',
+        token: 'forged-token',
+        requireToken: true,
+      });
+      assert.equal(badUnsub.status, 403);
+
+      const goodUnsub = await handleNewsletterUnsubscribe({
+        email: 'reader@example.org',
+        token: validToken,
+        requireToken: true,
+      });
+      assert.equal(goodUnsub.status, 200);
+      assert.equal(goodUnsub.payload.unsubscribed, true);
+    } finally {
+      globalThis.fetch = origFetch;
+      resetNewsletterStateForTesting();
+      for (const [k, v] of Object.entries(origEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  it('validates internal traffic exclusion, standardized GA4 helpers, engagement state, and inert AdSense defaults', async () => {
+    const {
+      inferContentCategory,
+      resetAnalyticsForTesting,
+      syncInternalTrafficFlagFromUrl,
+      trackFeedbackSubmitted,
+      trackNewsletterSubscribed,
+      trackScrollDepth,
+      trackSearchUsed,
+    } = await import('./analytics');
+    const {
+      getWeeklyActivityCount,
+      recordArticleHelpfulVote,
+      recordIssueRead,
+      recordIssueViewed,
+      recordWeeklyGoalTarget,
+    } = await import('./gamification');
+    const { isAdPlacementEnabled } = await import('./adsense');
+
+    // 1. AdSense remains disabled when unconfigured
+    assert.deepEqual(isAdPlacementEnabled('home'), { enabled: false });
+    assert.deepEqual(isAdPlacementEnabled('article'), { enabled: false });
+    assert.deepEqual(isAdPlacementEnabled('guide'), { enabled: false });
+
+    // 2. Weekly goals, helpful voting, and recently viewed runbooks
+    let prog = createInitialProgressState();
+    prog = recordIssueViewed(prog, 'iss-1');
+    prog = recordIssueViewed(prog, 'iss-2');
+    prog = recordIssueViewed(prog, 'iss-1');
+    assert.deepEqual(prog.recentIssueIds, ['iss-1', 'iss-2']);
+
+    prog = recordIssueRead(prog, 'iss-1', '2026-12-13').nextState;
+    prog = recordIssueRead(prog, 'iss-2', '2026-12-13').nextState;
+    prog = recordWeeklyGoalTarget(prog, 10);
+    assert.equal(prog.weeklyGoalTarget, 10);
+    assert.equal(getWeeklyActivityCount(prog, '2026-12-13'), 2);
+
+    prog = recordArticleHelpfulVote(prog, 'iss-1', 'helpful');
+    assert.equal(prog.articleFeedback?.['iss-1'], 'helpful');
+
+    // 3. Analytics standardized events and ?internal_traffic=1 exclusion
+    const store = new Map<string, string>();
+    const mockWin = {
+      dataLayer: [] as Array<Record<string, unknown>>,
+      location: {
+        href: 'https://it-support-engg.vercel.app/issues/dns-fix',
+        hostname: 'it-support-engg.vercel.app',
+        pathname: '/issues/dns-fix',
+        search: '',
+      },
+      document: { title: 'DNS Fix | IT SUPPORT' },
+      navigator: { doNotTrack: '0', webdriver: false },
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+        removeItem: (k: string) => {
+          store.delete(k);
+        },
+      },
+    };
+    (globalThis as unknown as { window: typeof mockWin }).window = mockWin;
+    resetAnalyticsForTesting();
+
+    assert.equal(inferContentCategory('/issues/test-slug'), 'runbook');
+    assert.equal(inferContentCategory('/windows-troubleshooting'), 'windows');
+
+    trackScrollDepth(75, '/issues/dns-fix');
+    trackSearchUsed(12, 4, 'home_hero', 'Networking');
+    trackFeedbackSubmitted('Helpful Runbook', 'google_sheets');
+    trackNewsletterSubscribed('network', 'home_section');
+
+    assert.equal(mockWin.dataLayer.length, 4);
+    assert.equal(mockWin.dataLayer[0].event, 'scroll_depth');
+    assert.equal(mockWin.dataLayer[0].percent_scrolled, 75);
+    assert.equal(mockWin.dataLayer[1].event, 'search_used');
+    assert.equal(mockWin.dataLayer[2].event, 'feedback_submitted');
+    assert.equal(mockWin.dataLayer[3].event, 'newsletter_subscribed');
+
+    // Enabling ?internal_traffic=1 suppresses subsequent GA4 events
+    mockWin.location.search = '?internal_traffic=1';
+    syncInternalTrafficFlagFromUrl();
+    trackSearchUsed(5, 1, 'issues_grid');
+    assert.equal(mockWin.dataLayer.length, 4, 'Internal traffic opt-out must suppress analytics');
+  });
+});
+
+
 
 

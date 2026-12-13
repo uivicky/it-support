@@ -37,7 +37,9 @@ export const ProfileDashboardPage: React.FC = () => {
     levelInfo,
     badgeCatalog,
     bookmarkedIds,
+    weeklyCompletedCount,
     toggleBookmark,
+    setWeeklyGoal,
     updateProfile,
     resetProgress,
   } = useLearningProgress();
@@ -78,6 +80,17 @@ export const ProfileDashboardPage: React.FC = () => {
         .filter((item): item is NonNullable<typeof item> => Boolean(item)),
     [progress.readIssueIds]
   );
+
+  const recentIssues = useMemo(
+    () =>
+      (progress.recentIssueIds || [])
+        .map((id) => ALL_ISSUES.find((item) => item.id === id))
+        .filter((item): item is NonNullable<typeof item> => Boolean(item)),
+    [progress.recentIssueIds]
+  );
+
+  const weeklyTarget = progress.weeklyGoalTarget || 5;
+  const weeklyPct = Math.min(100, Math.round((weeklyCompletedCount / weeklyTarget) * 100));
 
   const completedStages = progress.completedRoadmapStageIds || [];
   const targetTrack =
@@ -265,6 +278,44 @@ export const ProfileDashboardPage: React.FC = () => {
               <p className="mt-1 font-['Sora',sans-serif] text-xl font-bold text-slate-900 dark:text-white tabular-nums">
                 {solvedIssues.length}
               </p>
+            </div>
+          </div>
+
+          {/* Weekly Learning Goal Tracker */}
+          <div className="rounded-xl border border-slate-200 bg-white dark:border-[#1f2742] dark:bg-[#0b0e19] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  Weekly Learning Goal (Last 7 Days)
+                </span>
+                <span className="font-mono font-semibold text-sky-700 dark:text-[#27d3f0] tabular-nums">
+                  {weeklyCompletedCount} / {weeklyTarget} activities ({weeklyPct}%)
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#171d32]">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-sky-500 transition-all duration-300"
+                  style={{ width: `${Math.max(weeklyPct, 3)}%` }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">Target:</span>
+              {[3, 5, 10].map((targetOption) => (
+                <button
+                  key={targetOption}
+                  type="button"
+                  onClick={() => setWeeklyGoal(targetOption)}
+                  aria-pressed={weeklyTarget === targetOption}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                    weeklyTarget === targetOption
+                      ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-[#27d3f0] dark:bg-[#27d3f0]/15 dark:text-[#27d3f0]'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-[#242c46] dark:bg-[#080a12] dark:text-slate-300'
+                  }`}
+                >
+                  {targetOption}/wk
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -587,6 +638,23 @@ export const ProfileDashboardPage: React.FC = () => {
                 {progress.practicedCommands.length} Unique Commands
               </p>
             </Link>
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="font-['Sora',sans-serif] text-xl font-bold text-slate-900 dark:text-white">
+              Recently Viewed Runbooks ({recentIssues.length})
+            </h2>
+            {recentIssues.length > 0 ? (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {recentIssues.map((issue) => (
+                  <IssueCard key={issue.id} issue={issue} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Runbooks you open will automatically appear here for quick continuation.
+              </p>
+            )}
           </div>
 
           <div className="space-y-4">

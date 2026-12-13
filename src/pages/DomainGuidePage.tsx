@@ -9,6 +9,7 @@ import { IssueCard } from '../components/IssueCard';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { ShareBar } from '../components/ShareBar';
 import { NewsletterForm } from '../components/NewsletterForm';
+import { AdSlot } from '../components/AdSlot';
 import { usePageSEO } from '../utils/seo';
 
 interface DomainGuidePageProps {
@@ -168,6 +169,9 @@ export const DomainGuidePage: React.FC<DomainGuidePageProps> = ({ guide }) => {
           </div>
         </aside>
       </div>
+
+      {/* Consent-Gated Ad Slot */}
+      <AdSlot placement="guide" />
 
       {/* Domain Runbooks Directory */}
       <section>

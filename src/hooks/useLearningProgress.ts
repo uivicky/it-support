@@ -2,17 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   BADGE_CATALOG,
   getLevelInfo,
+  getWeeklyActivityCount,
   LearningProgressState,
   loadProgressFromStorage,
+  recordArticleHelpfulVote,
   recordBookmarkToggled,
   recordCommandPracticed,
   recordIssueRead,
+  recordIssueViewed,
   recordLabExplored,
   recordLessonCompleted,
   recordProfileUpdated,
   recordQuizCompleted,
   recordRoadmapStageToggled,
   recordScenarioSolved,
+  recordWeeklyGoalTarget,
   createInitialProgressState,
   saveProgressToStorage,
 } from '../utils/gamification';
@@ -157,6 +161,16 @@ export function useLearningProgress() {
     return res;
   }, []);
 
+  const viewIssue = useCallback((issueId: string) => {
+    const current = loadProgressFromStorage();
+    const next = recordIssueViewed(current, issueId);
+    if (next !== current) {
+      saveProgressToStorage(next);
+      setProgress(next);
+    }
+    return next;
+  }, []);
+
   const toggleBookmark = useCallback((issueId: string) => {
     const current = loadProgressFromStorage();
     const res = recordBookmarkToggled(current, issueId);
@@ -171,6 +185,25 @@ export function useLearningProgress() {
     }
     return res;
   }, []);
+
+  const setWeeklyGoal = useCallback((target: number) => {
+    const current = loadProgressFromStorage();
+    const next = recordWeeklyGoalTarget(current, target);
+    saveProgressToStorage(next);
+    setProgress(next);
+    return next;
+  }, []);
+
+  const voteArticleHelpful = useCallback(
+    (issueId: string, vote: 'helpful' | 'not_helpful') => {
+      const current = loadProgressFromStorage();
+      const next = recordArticleHelpfulVote(current, issueId, vote);
+      saveProgressToStorage(next);
+      setProgress(next);
+      return next;
+    },
+    []
+  );
 
   const updateProfile = useCallback(
     (updates: { profileName?: string; targetRoadmapId?: string }) => {
@@ -197,6 +230,7 @@ export function useLearningProgress() {
   );
 
   const bookmarkedIds = progress.bookmarkedIssueIds || [];
+  const weeklyCompletedCount = getWeeklyActivityCount(progress);
 
   return {
     progress,
@@ -204,6 +238,7 @@ export function useLearningProgress() {
     unlockedBadges,
     badgeCatalog: BADGE_CATALOG,
     bookmarkedIds,
+    weeklyCompletedCount,
     recentReward,
     clearReward,
     completeLesson,
@@ -214,7 +249,10 @@ export function useLearningProgress() {
     practiceCommand,
     toggleRoadmapStage,
     markIssueRead,
+    viewIssue,
     toggleBookmark,
+    setWeeklyGoal,
+    voteArticleHelpful,
     updateProfile,
     resetProgress,
   };

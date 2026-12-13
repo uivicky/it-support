@@ -16,6 +16,7 @@ import {
 import { ConsentBanner, openConsentSettings } from './ConsentBanner';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { useTheme } from '../hooks/useTheme';
+import { trackInternalNavClicked } from '../utils/analytics';
 
 const GUIDE_LINKS = [
   { label: 'Windows Troubleshooting', to: '/windows-troubleshooting' },
@@ -80,6 +81,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <NavLink
                 key={item.to}
                 to={item.to}
+                onClick={() => trackInternalNavClicked(item.to, item.label, 'header_nav')}
                 className={({ isActive }) =>
                   `px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                     isActive
@@ -259,7 +261,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
                 {GUIDE_LINKS.map((g) => (
                   <li key={g.to}>
-                    <Link to={g.to} className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    <Link
+                      to={g.to}
+                      onClick={() => trackInternalNavClicked(g.to, g.label, 'footer_guides')}
+                      className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors"
+                    >
                       {g.label}
                     </Link>
                   </li>

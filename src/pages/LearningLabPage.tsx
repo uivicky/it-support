@@ -17,7 +17,7 @@ import { CopyButton } from '../components/CopyButton';
 import { AnimatedPacketPipeline } from '../components/TechVisuals';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-import { trackEvent } from '../utils/analytics';
+import { trackSimulationCompleted, trackSimulationStarted } from '../utils/analytics';
 import { buildCourseSchema, CANONICAL_SITE_ORIGIN, usePageSEO } from '../utils/seo';
 
 export const LearningLabPage: React.FC = () => {
@@ -72,7 +72,8 @@ export const LearningLabPage: React.FC = () => {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setIsPlaying(!reduced);
-  }, [lab.id]);
+    trackSimulationStarted(lab.id, lab.category || 'learning_lab');
+  }, [lab.id, lab.category]);
 
   useEffect(() => {
     if (!isPlaying || simulateFault) return;
@@ -82,14 +83,14 @@ export const LearningLabPage: React.FC = () => {
         if (next >= lab.stages.length) {
           setIsPlaying(false);
           exploreLab(lab.id);
-          trackEvent('lab_completed', { lab_id: lab.id, mode: 'autoplay' });
+          trackSimulationCompleted(lab.id, lab.category || 'learning_lab', 'autoplay');
           return lab.stages.length - 1;
         }
         return next;
       });
     }, 2400);
     return () => window.clearInterval(timer);
-  }, [isPlaying, simulateFault, lab.id, lab.stages.length, exploreLab]);
+  }, [isPlaying, simulateFault, lab.id, lab.category, lab.stages.length, exploreLab]);
 
   const handleSelectLab = (id: string) => {
     clearReward();
@@ -103,7 +104,7 @@ export const LearningLabPage: React.FC = () => {
       const next = (prev + 1) % lab.stages.length;
       if (next === lab.stages.length - 1) {
         exploreLab(lab.id);
-        trackEvent('lab_completed', { lab_id: lab.id, mode: 'manual' });
+        trackSimulationCompleted(lab.id, lab.category || 'learning_lab', 'manual');
       }
       return next;
     });

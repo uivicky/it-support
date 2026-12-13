@@ -18,7 +18,7 @@ import {
 } from '../data/quizzesData';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
-import { trackEvent } from '../utils/analytics';
+import { trackQuizCompleted, trackQuizStarted } from '../utils/analytics';
 import {
   buildQuizSchema,
   CANONICAL_SITE_ORIGIN,
@@ -86,7 +86,7 @@ export const ChallengesPage: React.FC = () => {
     setSelectedOption(null);
     setScore(0);
     setFinishedResult(null);
-    trackEvent('quiz_started', { mode: modeId });
+    trackQuizStarted(modeId, getQuestionsForMode(modeId).length);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -113,12 +113,7 @@ export const ChallengesPage: React.FC = () => {
       setSelectedOption(null);
     } else {
       const res = completeQuiz(activeMode.id, score, questions.length);
-      trackEvent('quiz_completed', {
-        mode: activeMode.id,
-        score,
-        total: questions.length,
-        xp_gained: res.xpGained,
-      });
+      trackQuizCompleted(activeMode.id, score, questions.length);
       setFinishedResult({
         score,
         total: questions.length,

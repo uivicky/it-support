@@ -13,6 +13,7 @@ export default defineConfig(({ isSsrBuild }) => {
       dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
     },
     build: {
+      chunkSizeWarningLimit: 650,
       rollupOptions: isSsrBuild
         ? undefined
         : {
@@ -30,6 +31,28 @@ export default defineConfig(({ isSsrBuild }) => {
                   id.includes('node_modules/react/')
                 ) {
                   return 'react-vendor';
+                }
+                if (
+                  id.includes('/src/data/issuesPart1') ||
+                  id.includes('/src/data/issuesPart2') ||
+                  id.includes('/src/data/issuesPart3')
+                ) {
+                  return 'kb-runbooks-a';
+                }
+                if (
+                  id.includes('/src/data/issuesPart4') ||
+                  id.includes('/src/data/issuesPart5') ||
+                  id.includes('/src/data/issuesPart6')
+                ) {
+                  return 'kb-runbooks-b';
+                }
+                if (
+                  id.includes('/src/data/beginnerLessonsData') ||
+                  id.includes('/src/data/learningLabData') ||
+                  id.includes('/src/data/simulatorData') ||
+                  id.includes('/src/data/quizzesData')
+                ) {
+                  return 'learning-content';
                 }
                 return undefined;
               },

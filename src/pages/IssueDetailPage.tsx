@@ -19,6 +19,8 @@ import {
   Sparkles,
   Square,
   Terminal,
+  ThumbsDown,
+  ThumbsUp,
   Trophy,
   Wrench,
 } from 'lucide-react';
@@ -32,6 +34,7 @@ import { IssueCategorySchematic } from '../components/TechVisuals';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { ShareBar } from '../components/ShareBar';
 import { NewsletterForm } from '../components/NewsletterForm';
+import { AdSlot } from '../components/AdSlot';
 import { AutoLinkedText } from '../components/AutoLinkedText';
 import { RelatedVideosSection } from '../components/RelatedVideosSection';
 import { useLearningProgress } from '../hooks/useLearningProgress';
@@ -51,7 +54,11 @@ import {
 import { enrichRunbookSEO } from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { openFeedbackModal } from '../components/DeveloperBranding';
-import { trackEvent } from '../utils/analytics';
+import {
+  trackEvent,
+  trackRunbookOpened,
+  trackTroubleshootingCompleted,
+} from '../utils/analytics';
 
 function getBeginnerContextForCategory(category: string): {
   analogy: string;
@@ -147,7 +154,14 @@ export const IssueDetailPage: React.FC = () => {
   const [checkedSymptoms, setCheckedSymptoms] = useState<number[]>([]);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const { progress, bookmarkedIds, markIssueRead, toggleBookmark } = useLearningProgress();
+  const {
+    progress,
+    bookmarkedIds,
+    markIssueRead,
+    viewIssue,
+    toggleBookmark,
+    voteArticleHelpful,
+  } = useLearningProgress();
 
   const issue = useMemo(
     () =>
@@ -161,6 +175,10 @@ export const IssueDetailPage: React.FC = () => {
     setCheckedSymptoms([]);
     setCompletedSteps([]);
     setOpenFaqIdx(0);
+    if (issue) {
+      viewIssue(issue.id);
+      trackRunbookOpened(issue.slug, issue.category, issue.difficulty);
+    }
   }, [issue?.id]);
 
   const relatedIssues = useMemo(
@@ -346,6 +364,7 @@ export const IssueDetailPage: React.FC = () => {
       const next = prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx];
       if (next.length === issue.solutionSteps.length && !isMarkedSolved) {
         markIssueRead(issue.id);
+        trackTroubleshootingCompleted(issue.slug, issue.category);
         trackEvent('runbook_solved', {
           issue_id: issue.id,
           category: issue.category,
@@ -476,6 +495,7 @@ export const IssueDetailPage: React.FC = () => {
               type="button"
               onClick={() => {
                 markIssueRead(issue.id);
+                trackTroubleshootingCompleted(issue.slug, issue.category);
                 trackEvent('runbook_solved', {
                   issue_id: issue.id,
                   category: issue.category,
@@ -766,6 +786,79 @@ export const IssueDetailPage: React.FC = () => {
             </ul>
           </section>
         </div>
+
+        {/* Consent-Gated Ad Slot */}
+        <AdSlot placement="article" />
+
+        {/* Interactive Article Helpfulness Check */}
+        <section
+          aria-label="Runbook helpfulness feedback"
+          className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div>
+            <h2 className="font-['Sora',sans-serif] text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              Did this troubleshooting runbook help resolve your issue?
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+              {progress.articleFeedback?.[issue.id] === 'helpful'
+                ? 'Thanks for confirming! Glad this runbook solved your ticket.'
+                : progress.articleFeedback?.[issue.id] === 'not_helpful'
+                ? 'Thanks for letting us know—click Suggest Update to tell us which step needs improvement.'
+                : 'Your feedback helps prioritize technical command reviews and step updates.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                voteArticleHelpful(issue.id, 'helpful');
+                trackEvent('article_helpful_feedback', {
+                  content_id: issue.slug,
+                  content_category: issue.category,
+                  helpful: true,
+                });
+              }}
+              aria-pressed={progress.articleFeedback?.[issue.id] === 'helpful'}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                progress.articleFeedback?.[issue.id] === 'helpful'
+                  ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-emerald-500 dark:border-[#242c46] dark:bg-[#080a12] dark:text-slate-200'
+              }`}
+            >
+              <ThumbsUp className="h-3.5 w-3.5" />
+              <span>Yes, helpful</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                voteArticleHelpful(issue.id, 'not_helpful');
+                trackEvent('article_helpful_feedback', {
+                  content_id: issue.slug,
+                  content_category: issue.category,
+                  helpful: false,
+                });
+              }}
+              aria-pressed={progress.articleFeedback?.[issue.id] === 'not_helpful'}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                progress.articleFeedback?.[issue.id] === 'not_helpful'
+                  ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300'
+                  : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-amber-500 dark:border-[#242c46] dark:bg-[#080a12] dark:text-slate-200'
+              }`}
+            >
+              <ThumbsDown className="h-3.5 w-3.5" />
+              <span>Needs improvement</span>
+            </button>
+            {progress.articleFeedback?.[issue.id] === 'not_helpful' && (
+              <button
+                type="button"
+                onClick={openFeedbackModal}
+                className="rounded-lg bg-indigo-600 dark:bg-[#8b6cff] px-3 py-2 text-xs font-semibold text-white dark:text-[#06070d] cursor-pointer"
+              >
+                Suggest Update
+              </button>
+            )}
+          </div>
+        </section>
 
         {/* Verification Procedure & Advanced Diagnostics */}
         {enrichedSEO && (

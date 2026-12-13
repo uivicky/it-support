@@ -11,6 +11,7 @@ import {
   initGA,
   SeoUpdateDetail,
   trackPageView,
+  trackScrollDepth,
 } from './utils/analytics';
 import {
   getLastAppliedSeoState,
@@ -93,9 +94,12 @@ function RouteLoadingFallback() {
   );
 }
 
+const SCROLL_MILESTONES: ReadonlyArray<25 | 50 | 75 | 90> = [25, 50, 75, 90];
+
 function AnalyticsTracker() {
   const { pathname, search } = useLocation();
   const coordinatorRef = useRef<ReturnType<typeof createSpaPageViewCoordinator> | null>(null);
+  const firedDepthsRef = useRef<Set<number>>(new Set());
 
   if (!coordinatorRef.current) {
     coordinatorRef.current = createSpaPageViewCoordinator(trackPageView);
@@ -120,12 +124,33 @@ function AnalyticsTracker() {
 
   useEffect(() => {
     const fullPath = `${pathname}${search}`;
+    firedDepthsRef.current = new Set();
     coordinatorRef.current!.onRouteChange({
       pathname,
       fullPath,
       appliedSeo: getLastAppliedSeoState(),
     });
   }, [pathname, search]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop || 0;
+      const scrollHeight = doc.scrollHeight - window.innerHeight;
+      if (scrollHeight <= 100) return;
+      const percent = Math.min(100, Math.round((scrollTop / scrollHeight) * 100));
+
+      for (const milestone of SCROLL_MILESTONES) {
+        if (percent >= milestone && !firedDepthsRef.current.has(milestone)) {
+          firedDepthsRef.current.add(milestone);
+          trackScrollDepth(milestone, pathname);
+        }
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
 
   return null;
 }

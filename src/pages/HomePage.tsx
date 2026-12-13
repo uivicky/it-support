@@ -45,12 +45,16 @@ import {
   POPULAR_SEARCH_EXAMPLES,
 } from '../utils/searchEngine';
 import { getRelatedTroubleshootingVideos } from '../utils/articleEnhancements';
-import { trackEvent } from '../utils/analytics';
+import {
+  trackSearchResultClicked,
+  trackSearchUsed,
+} from '../utils/analytics';
 import { IssueCard } from '../components/IssueCard';
 import { AboutDeveloperSection } from '../components/DeveloperBranding';
 import { DailyChallengeWidget } from '../components/DailyChallengeWidget';
 import { NewsletterForm } from '../components/NewsletterForm';
 import { RelatedVideosSection } from '../components/RelatedVideosSection';
+import { AdSlot } from '../components/AdSlot';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import {
   buildFaqSchema,
@@ -162,7 +166,20 @@ export const HomePage: React.FC = () => {
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
 
-  const { progress, levelInfo, badgeCatalog, bookmarkedIds } = useLearningProgress();
+  const { progress, levelInfo, badgeCatalog, bookmarkedIds, weeklyCompletedCount } =
+    useLearningProgress();
+
+  const recentViewedIssues = useMemo(
+    () =>
+      (progress.recentIssueIds || [])
+        .map((id) => ALL_ISSUES.find((item) => item.id === id))
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+        .slice(0, 4),
+    [progress.recentIssueIds]
+  );
+
+  const weeklyTarget = progress.weeklyGoalTarget || 5;
+  const weeklyPct = Math.min(100, Math.round((weeklyCompletedCount / weeklyTarget) * 100));
 
   const homeVideos = useMemo(
     () => getRelatedTroubleshootingVideos(ALL_ISSUES[0]),
@@ -249,7 +266,7 @@ export const HomePage: React.FC = () => {
     e.preventDefault();
     const q = searchInput.trim();
     if (q) {
-      trackEvent('internal_search', { search_term: q, source: 'home_hero' });
+      trackSearchUsed(q.length, liveSuggestions.length, 'home_hero');
     }
     navigate(q ? `/issues?q=${encodeURIComponent(q)}` : '/issues');
   };
@@ -356,6 +373,9 @@ export const HomePage: React.FC = () => {
                       <Link
                         key={item.id}
                         to={`/issues/${item.slug}`}
+                        onClick={() =>
+                          trackSearchResultClicked(item.slug, item.category, 'home_hero_autocomplete')
+                        }
                         className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-800 hover:bg-slate-100 hover:text-sky-700 dark:text-slate-200 dark:hover:bg-[#161d35] dark:hover:text-[#27d3f0]"
                       >
                         <span className="truncate font-medium">{item.title}</span>
@@ -770,10 +790,10 @@ export const HomePage: React.FC = () => {
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1">
                     <Bookmark className="h-3.5 w-3.5 text-sky-700 dark:text-[#27d3f0]" />
-                    <span>Bookmarks &amp; Profile</span>
+                    <span>Weekly Goal &amp; Bookmarks</span>
                   </span>
                   <span className="font-mono font-semibold text-sky-700 dark:text-[#27d3f0] tabular-nums">
-                    {bookmarkedIds.length} saved · {readIssuesCount} solved
+                    {weeklyCompletedCount}/{weeklyTarget} ({weeklyPct}%) · {bookmarkedIds.length} saved
                   </span>
                 </div>
                 <p className="mt-1.5 font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white truncate">
@@ -781,6 +801,25 @@ export const HomePage: React.FC = () => {
                 </p>
               </Link>
             </div>
+
+            {recentViewedIssues.length > 0 && (
+              <div className="pt-3 border-t border-slate-200/80 dark:border-[#1c233d] space-y-2">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Recently Viewed Runbooks
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {recentViewedIssues.map((recent) => (
+                    <Link
+                      key={recent.id}
+                      to={`/issues/${recent.slug}`}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-sky-600 hover:text-sky-700 dark:border-[#232b45] dark:bg-[#090c16] dark:text-slate-300 dark:hover:border-[#27d3f0] truncate max-w-[240px]"
+                    >
+                      {recent.title}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right: Live Daily IT Challenge Widget */}
@@ -1155,6 +1194,11 @@ export const HomePage: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* 9B. CONSENT-GATED AD PLACEMENT */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <AdSlot placement="home" />
+      </div>
 
       {/* 10. NEWSLETTER SUBSCRIPTION */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

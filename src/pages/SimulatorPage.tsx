@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -15,7 +15,7 @@ import { SIMULATOR_SCENARIOS, SimulatorScenario } from '../data/simulatorData';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-import { trackEvent } from '../utils/analytics';
+import { trackSimulationCompleted, trackSimulationStarted } from '../utils/analytics';
 import {
   buildWebApplicationSchema,
   CANONICAL_SITE_ORIGIN,
@@ -73,6 +73,10 @@ export const SimulatorPage: React.FC = () => {
     }),
   });
 
+  useEffect(() => {
+    trackSimulationStarted(scenario.id, scenario.relatedCategory);
+  }, [scenario.id, scenario.relatedCategory]);
+
   const selectScenario = (id: string) => {
     setSelectedId(id);
     setSearchParams({ ticket: id }, { replace: true });
@@ -101,11 +105,11 @@ export const SimulatorPage: React.FC = () => {
       setTriedOptionIds([]);
     } else {
       const res = solveScenario(scenario.id, !hadWrongAttempt);
-      trackEvent('simulator_ticket_solved', {
-        scenario_id: scenario.id,
-        first_try: !hadWrongAttempt,
-        xp_gained: res.xpGained,
-      });
+      trackSimulationCompleted(
+        scenario.id,
+        scenario.relatedCategory,
+        !hadWrongAttempt ? 'solved_first_try' : 'solved'
+      );
       setTicketSolvedBanner({
         xpGained: res.xpGained,
         newlyUnlockedBadges: res.newlyUnlockedBadges,

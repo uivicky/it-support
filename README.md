@@ -1,51 +1,33 @@
 # IT SUPPORT — Your Complete IT Troubleshooting Guide
 
-A complete, open-access enterprise IT troubleshooting knowledge base, CLI command reference, networking calculator suite, interview preparation hub, career roadmap, and server-side Gemini AI diagnostic assistant (**IT SUPPORT AI**).
+A full-stack, public-access enterprise IT troubleshooting library, interactive learning platform, CLI command lab, networking toolkit, and AI troubleshooting assistant deployed on **Vercel** (`https://it-support-engg.vercel.app/`).
 
-## Key Features
-- **100% Public Access (Zero Login Walls)**: No signup, login, user accounts, or authentication barriers anywhere.
-- **325 Unique Real-World IT Issues Across 25 Categories**: Every issue includes Title, Category, Error Code (where applicable), Short Description, Symptoms, Possible Causes, Step-by-Step Solution, Copyable CMD/PowerShell/Bash Commands, Safety Warnings, Expected Result, Prevention Tips, Difficulty Level, and Estimated Time.
-- **Smart Search Engine**: Live autocomplete search across error codes (`0x80070005`), symptoms, commands (`ipconfig /flushdns`), categories, and difficulty levels.
-- **IT SUPPORT AI (`/ai-assistant`)**: Powered by Google Gemini (`@google/genai` `gemini-3.8-flash`) via a secure server-side endpoint (`/api/ai/troubleshoot`) with IP rate limiting, structured diagnostic JSON output, safe command guardrails, and automatic offline Knowledge Base matching.
-- **Interactive Networking Tools (`/networking-tools`)**: Real-time IPv4 Subnet Calculator, CIDR Prefix Calculator, Bidirectional Subnet Mask Converter, IP Classification Inspector, DNS Lookup Command Builder, Common Port Reference, OSI 7-Layer & TCP/IP Models, and Private vs Public IPv4 Guide.
-- **IT Commands Library (`/commands`)**, **11-Track IT Interview Prep (`/interview-questions`)**, and **3-Phase IT Learning Roadmap (`/roadmap`)**.
-- **SEO Ready**: Clean canonical URLs (`/issues/:slug`), dynamic meta descriptions, JSON-LD `TechArticle` / `WebApplication` structured data, `/robots.txt`, and dynamic `/sitemap.xml` covering all 343 pages.
+## Core Platform Capabilities
+- **325 Verified IT Troubleshooting Runbooks Across 25 Domains**: Structured runbooks covering Symptoms, Root Causes, Step-by-Step Fixes, Verified Commands, Safety Warnings, Verification Checks, Real-World Examples, Common Mistakes, FAQs, and Vendor Documentation.
+- **Interactive Learning Modules (Zero Login Walls)**:
+  - **25 Beginner Visual Lessons (`/beginners`)** with everyday analogies, interactive flow diagrams, optional Hinglish explanations, and 3-question checkups.
+  - **8 Visual Packet & Protocol Labs (`/learning-lab`)** covering DNS, DHCP DORA, UEFI Boot, Kerberos, VPN tunnels, and fault injection.
+  - **10 Real-World Helpdesk Ticket Simulator Cases (`/simulator`)**.
+  - **8 Quiz Modes & Daily Challenge (`/challenges`)** with XP, streaks, and earned-only skill badges saved locally.
+  - **6 Career Roadmaps (`/roadmap/*`)**, **11-Track Interview Prep (`/interview-questions`)**, **CLI Commands Trainer (`/commands`)**, and **IPv4 Subnet/CIDR Toolkit (`/networking-tools`)**.
+  - **User Engagement Dashboard (`/profile`)**: Weekly Learning Goal tracker (`3`, `5`, `10` per week), Recently Viewed Runbooks, and Saved Bookmarks.
+- **IT SUPPORT AI (`/ai-assistant`)**: Server-side Google Gemini integration (`/api/ai/troubleshoot`) with IP rate limiting and read-only command safety guardrails.
+- **Multi-Channel Feedback (`/api/feedback`)**: Accepts Name, Location, Experience/Category, and Description & Suggestions with honeypot spam protection, 2-minute deduplication, and delivery to Google Sheets, Resend email, HTTPS webhook, or fallback Google Form verification.
+- **Real Newsletter System (`/api/newsletter`)**: Email capture with explicit consent, duplicate subscriber prevention, Resend welcome emails, Google Sheets persistence, and HMAC-signed one-click unsubscribe.
+- **Technical SEO & Static Prerendering**: Pre-renders 357 static HTML routes into `dist/`, publishes 353 canonical URLs in `sitemap.xml`, preserves Google (`google4b0bbeb71306411b.html`) & Bing (`BingSiteAuth.xml` + `msvalidate.01`) verification, and isolates noindex utility pages.
+- **Clean GA4/GTM & Consent-Gated AdSense**: Implements Consent Mode v2 before GTM (`GTM-N8XQFGK3`), internal traffic opt-out (`?internal_traffic=1`), standardized GA4 engagement events, and reusable `<AdSlot />` placements gated strictly by environment variables and user consent.
 
----
+## Quick Local Setup
+```bash
+npm install
+cp .env.example .env
+npm test
+npm run dev
+```
 
-## Local Development
-
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env` and set your Gemini API key:
-   ```bash
-   cp .env.example .env
-   ```
-   ```env
-   GEMINI_API_KEY=your_actual_gemini_api_key
-   APP_URL=http://localhost:3000
-   ```
-3. Run unit tests:
-   ```bash
-   npm test
-   ```
-4. Start the full-stack development server on port `3000`:
-   ```bash
-   npm run dev
-   ```
-
----
-
-## Deployment Workflow: Google AI Studio → GitHub → Vercel
-
-1. **Export to GitHub** from Google AI Studio Build.
-2. **Import Repository into Vercel**:
-   - Framework Preset: **Vite**
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-3. **Configure Vercel Environment Variables** (Project Settings → Environment Variables):
-   - `GEMINI_API_KEY`: Your Google Gemini API key (keeps your key strictly server-side inside Vercel Serverless Function `/api/ai/troubleshoot.ts`).
-   - `APP_URL`: Your production URL (e.g., `https://itsupport.yourdomain.com`).
-4. **Deploy**: `vercel.json` automatically routes `/api/ai/troubleshoot` and `/sitemap.xml` to serverless handlers while serving all SPA client routes cleanly.
+## Documentation Index
+- [Environment Setup](./ENVIRONMENT_SETUP.md) — Google Sheets, Resend, Gemini AI, AdSense, GA4, and secret hygiene.
+- [Analytics Setup](./ANALYTICS_SETUP.md) — GTM, GA4 event schema, DebugView verification, and Singapore/Direct traffic troubleshooting.
+- [SEO Checklist](./SEO_CHECKLIST.md) — Canonical URLs, Search Console verification, IndexNow security, and prerendering.
+- [AdSense Readiness](./ADSENSE_READINESS.md) — Policy compliance checklist, Consent Mode v2 / CMP rules, and slot activation.
+- [Deployment Guide](./DEPLOYMENT_GUIDE.md) — Exact GitHub commit & Vercel production deployment steps.

@@ -23,7 +23,7 @@ import {
 import { ConceptIllustration } from '../components/TechVisuals';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-import { trackEvent } from '../utils/analytics';
+import { trackLessonCompleted, trackLessonStarted } from '../utils/analytics';
 import { buildCourseSchema, CANONICAL_SITE_ORIGIN, usePageSEO } from '../utils/seo';
 
 export const BeginnersPage: React.FC = () => {
@@ -91,11 +91,12 @@ export const BeginnersPage: React.FC = () => {
 
   useEffect(() => {
     markVisitedLesson(lesson.id);
+    trackLessonStarted(lesson.id, lesson.chapter);
     setActiveFlowIndex(0);
     setAutoFlow(false);
     setQuizAnswers({});
     setLessonJustCompleted(false);
-  }, [lesson.id, markVisitedLesson]);
+  }, [lesson.id, lesson.chapter, markVisitedLesson]);
 
   useEffect(() => {
     if (!autoFlow) return;
@@ -122,12 +123,9 @@ export const BeginnersPage: React.FC = () => {
 
     const allAnswered = [0, 1, 2].every((i) => typeof updated[i] === 'number');
     if (allAnswered && !lessonJustCompleted) {
-      completeLesson(lesson.id);
+      const res = completeLesson(lesson.id);
       setLessonJustCompleted(true);
-      trackEvent('lesson_completed', {
-        lesson_id: lesson.id,
-        lesson_number: lesson.number,
-      });
+      trackLessonCompleted(lesson.id, lesson.chapter, res.xpGained);
     }
   };
 

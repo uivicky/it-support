@@ -1,12 +1,27 @@
+import crypto from 'node:crypto';
 import {
   DEFAULT_PUBLIC_GOOGLE_FORM_URL,
   normalizeGoogleFormEntryId,
   normalizeGoogleFormResponseUrl,
 } from '../src/utils/siteConfig';
+import {
+  appendGoogleSheetRow,
+  escapeHtml,
+  extractClientIp,
+  hasTriggeredHoneypot,
+  isAllowedWebhookUrl,
+  isGoogleSheetsConfigured,
+  isResendConfigured,
+  parseJsonBody,
+  postJsonWebhook,
+  sendResendEmail,
+} from './_lib/integrations';
 
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const recentSubmissionHashes = new Map<string, number>();
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 8;
+const DEDUP_WINDOW_MS = 120_000;
 const DEFAULT_GOOGLE_TIMEOUT_MS = 10_000;
 
 export interface ParsedGoogleFormField {
@@ -50,8 +65,51 @@ function checkFeedbackRateLimit(clientIp: string): { allowed: boolean; retryAfte
   return { allowed: true, retryAfterSec: 0 };
 }
 
+function computeSubmissionDigest(name: string, location: string, description: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(
+      `${name.toLowerCase().trim()}|${location.toLowerCase().trim()}|${description.toLowerCase().trim()}`
+    )
+    .digest('hex');
+}
+
+function isDuplicateSubmission(name: string, location: string, description: string): boolean {
+  const now = Date.now();
+  for (const [key, expiresAt] of recentSubmissionHashes.entries()) {
+    if (expiresAt <= now) {
+      recentSubmissionHashes.delete(key);
+    }
+  }
+  const digest = computeSubmissionDigest(name, location, description);
+  const existingExpiry = recentSubmissionHashes.get(digest);
+  return Boolean(existingExpiry && existingExpiry > now);
+}
+
+function markSubmissionDelivered(name: string, location: string, description: string): void {
+  const digest = computeSubmissionDigest(name, location, description);
+  recentSubmissionHashes.set(digest, Date.now() + DEDUP_WINDOW_MS);
+}
+
+function generateSubmissionId(): string {
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const randPart = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `FB-${datePart}-${randPart}`;
+}
+
 export function resetFeedbackRateLimitForTesting(): void {
   rateLimitMap.clear();
+  recentSubmissionHashes.clear();
+}
+
+export function isFeedbackStorageConfigured(): boolean {
+  const notifyEmail = process.env.FEEDBACK_NOTIFY_EMAIL?.trim();
+  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim() || '';
+  return (
+    isGoogleSheetsConfigured() ||
+    (isResendConfigured() && Boolean(notifyEmail)) ||
+    isAllowedWebhookUrl(webhookUrl)
+  );
 }
 
 export function getConfiguredFeedbackFormUrls(): {
@@ -161,7 +219,6 @@ export function matchThreeFeedbackEntryIds(fields: ParsedGoogleFormField[]): {
     }
   }
 
-  // Fallback only if the form contains exactly 3 text fields in standard order
   if ((!nameEntry || !locationEntry || !descriptionEntry) && fields.length === 3) {
     const allText = fields.every((f) => f.questionType === 0 || f.questionType === 1);
     if (allText) {
@@ -467,72 +524,23 @@ export async function handleFeedbackInspectRequest(params: {
   }
 }
 
-export async function handleFeedbackRequest(params: {
-  clientIp: string;
-  body: Record<string, unknown>;
-  timeoutMs?: number;
-}): Promise<{ status: number; headers?: Record<string, string>; payload: Record<string, unknown> }> {
-  const rate = checkFeedbackRateLimit(params.clientIp || 'anonymous');
-  if (!rate.allowed) {
-    return {
-      status: 429,
-      headers: { 'Retry-After': String(rate.retryAfterSec) },
-      payload: {
-        accepted: false,
-        error: 'Too many feedback submissions. Please wait a minute before trying again.',
-      },
-    };
-  }
-
-  if (!params.body || typeof params.body !== 'object' || Array.isArray(params.body)) {
-    return {
-      status: 400,
-      payload: {
-        accepted: false,
-        error: 'Invalid feedback payload.',
-      },
-    };
-  }
-
-  const visitorName =
-    typeof params.body.visitorName === 'string' ? params.body.visitorName.trim() : '';
-  const visitorLocation =
-    typeof params.body.visitorLocation === 'string' ? params.body.visitorLocation.trim() : '';
-  const suggestions =
-    typeof params.body.suggestions === 'string' ? params.body.suggestions.trim() : '';
-
-  if (!visitorName || !visitorLocation || !suggestions) {
-    return {
-      status: 400,
-      payload: {
-        accepted: false,
-        error: 'Please complete Your Name, Your Location, and Description & Suggestions.',
-      },
-    };
-  }
-
-  if (visitorName.length > 120 || visitorLocation.length > 160 || suggestions.length > 3000) {
-    return {
-      status: 400,
-      payload: {
-        accepted: false,
-        error: 'Feedback fields exceed maximum allowed length.',
-      },
-    };
-  }
-
+async function submitViaPublicGoogleForm(params: {
+  visitorName: string;
+  visitorLocation: string;
+  suggestions: string;
+  submissionId: string;
+  timeoutMs: number;
+}): Promise<{ status: number; payload: Record<string, unknown> }> {
   const { viewFormUrl, actionUrl } = getConfiguredFeedbackFormUrls();
   const envEntries = readConfiguredEntryIdsFromEnv();
-  const timeoutMs = params.timeoutMs ?? DEFAULT_GOOGLE_TIMEOUT_MS;
 
   let nameEntry = envEntries.nameEntry;
   let locationEntry = envEntries.locationEntry;
   let descriptionEntry = envEntries.descriptionEntry;
   let fbzx: string | undefined;
 
-  // Always inspect live form state (or discover entry IDs if env entries aren't explicitly set)
   try {
-    const inspection = await inspectPublicGoogleForm(viewFormUrl, timeoutMs);
+    const inspection = await inspectPublicGoogleForm(viewFormUrl, params.timeoutMs);
 
     if (inspection.requiresSignIn) {
       return {
@@ -568,7 +576,7 @@ export async function handleFeedbackRequest(params: {
           code: 'GOOGLE_FORM_CLOSED',
           error:
             inspection.statusReason ||
-            'The connected Google Form is currently closed and not accepting responses.',
+            'Feedback storage is not configured yet and the fallback Google Form is closed.',
         },
       };
     }
@@ -583,7 +591,7 @@ export async function handleFeedbackRequest(params: {
         status: 504,
         payload: {
           accepted: false,
-          error: 'Timed out while connecting to Google Forms. Please try again shortly.',
+          error: 'Timed out while connecting to the feedback destination. Please try again shortly.',
         },
       };
     }
@@ -591,7 +599,7 @@ export async function handleFeedbackRequest(params: {
       status: 502,
       payload: {
         accepted: false,
-        error: 'Unable to reach Google Forms right now. Please try again later.',
+        error: 'Unable to reach feedback storage right now. Please try again later.',
       },
     };
   }
@@ -603,15 +611,15 @@ export async function handleFeedbackRequest(params: {
         accepted: false,
         code: 'GOOGLE_FORM_ENTRY_IDS_MISSING',
         error:
-          'Unable to match the 3 Google Form question entry IDs (Your Name, Your Location, Description & Suggestions). Verify the form questions or configure GOOGLE_FORM_ENTRY_* variables.',
+          'Unable to match the 3 Google Form question entry IDs (Your Name, Your Location, Description & Suggestions).',
       },
     };
   }
 
   const formBody = new URLSearchParams();
-  formBody.set(nameEntry, visitorName);
-  formBody.set(locationEntry, visitorLocation);
-  formBody.set(descriptionEntry, suggestions);
+  formBody.set(nameEntry, params.visitorName);
+  formBody.set(locationEntry, params.visitorLocation);
+  formBody.set(descriptionEntry, params.suggestions);
   if (fbzx) {
     formBody.set('fbzx', fbzx);
     formBody.set('fvv', '1');
@@ -619,7 +627,7 @@ export async function handleFeedbackRequest(params: {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs);
 
   try {
     const submitRes = await fetch(actionUrl, {
@@ -653,11 +661,15 @@ export async function handleFeedbackRequest(params: {
       };
     }
 
+    markSubmissionDelivered(params.visitorName, params.visitorLocation, params.suggestions);
+
     return {
       status: 200,
       payload: {
         accepted: true,
+        submissionId: params.submissionId,
         destination: 'google_forms',
+        channels: ['google_forms'],
       },
     };
   } catch (err: unknown) {
@@ -666,7 +678,7 @@ export async function handleFeedbackRequest(params: {
         status: 504,
         payload: {
           accepted: false,
-          error: 'Google Forms submission timed out. Please try again.',
+          error: 'Feedback submission timed out. Please try again.',
         },
       };
     }
@@ -674,12 +686,247 @@ export async function handleFeedbackRequest(params: {
       status: 502,
       payload: {
         accepted: false,
-        error: 'Unable to submit feedback to Google Forms right now. Please try again later.',
+        error: 'Unable to submit feedback right now. Please try again later.',
       },
     };
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function handleFeedbackRequest(params: {
+  clientIp: string;
+  body: Record<string, unknown>;
+  timeoutMs?: number;
+}): Promise<{ status: number; headers?: Record<string, string>; payload: Record<string, unknown> }> {
+  const rate = checkFeedbackRateLimit(params.clientIp || 'anonymous');
+  if (!rate.allowed) {
+    return {
+      status: 429,
+      headers: { 'Retry-After': String(rate.retryAfterSec) },
+      payload: {
+        accepted: false,
+        error: 'Too many feedback submissions. Please wait a minute before trying again.',
+      },
+    };
+  }
+
+  if (!params.body || typeof params.body !== 'object' || Array.isArray(params.body)) {
+    return {
+      status: 400,
+      payload: {
+        accepted: false,
+        error: 'Invalid feedback payload.',
+      },
+    };
+  }
+
+  if (hasTriggeredHoneypot(params.body)) {
+    return {
+      status: 400,
+      payload: {
+        accepted: false,
+        spamBlocked: true,
+        error: 'Submission rejected by spam protection.',
+      },
+    };
+  }
+
+  const visitorName =
+    typeof params.body.visitorName === 'string' ? params.body.visitorName.trim() : '';
+  const visitorLocation =
+    typeof params.body.visitorLocation === 'string' ? params.body.visitorLocation.trim() : '';
+  const suggestions =
+    typeof params.body.suggestions === 'string' ? params.body.suggestions.trim() : '';
+  const userExperience =
+    typeof params.body.userExperience === 'string' && params.body.userExperience.trim()
+      ? params.body.userExperience.trim().slice(0, 60)
+      : 'General Feedback';
+  const pagePath =
+    typeof params.body.pagePath === 'string' && params.body.pagePath.trim()
+      ? params.body.pagePath.trim().slice(0, 200)
+      : '/';
+
+  if (!visitorName || !visitorLocation || !suggestions) {
+    return {
+      status: 400,
+      payload: {
+        accepted: false,
+        error: 'Please complete Your Name, Your Location, and Description & Suggestions.',
+      },
+    };
+  }
+
+  if (visitorName.length < 2 || visitorLocation.length < 2 || suggestions.length < 5) {
+    return {
+      status: 400,
+      payload: {
+        accepted: false,
+        error: 'Please enter a valid name, location, and at least 5 characters of feedback.',
+      },
+    };
+  }
+
+  if (visitorName.length > 120 || visitorLocation.length > 160 || suggestions.length > 3000) {
+    return {
+      status: 400,
+      payload: {
+        accepted: false,
+        error: 'Feedback fields exceed maximum allowed length.',
+      },
+    };
+  }
+
+  if (isDuplicateSubmission(visitorName, visitorLocation, suggestions)) {
+    return {
+      status: 409,
+      payload: {
+        accepted: false,
+        duplicate: true,
+        error: 'We already received this exact feedback moments ago. Thank you!',
+      },
+    };
+  }
+
+  const submissionId = generateSubmissionId();
+  const timestamp = new Date().toISOString();
+  const timeoutMs = params.timeoutMs ?? DEFAULT_GOOGLE_TIMEOUT_MS;
+
+  const sheetsReady = isGoogleSheetsConfigured();
+  const notifyEmail = process.env.FEEDBACK_NOTIFY_EMAIL?.trim() || '';
+  const resendReady = isResendConfigured() && Boolean(notifyEmail);
+  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim() || '';
+  const webhookReady = isAllowedWebhookUrl(webhookUrl);
+
+  // If no structured storage or email notification backend is configured, fall back cleanly to Google Form verification
+  if (!sheetsReady && !resendReady && !webhookReady) {
+    return submitViaPublicGoogleForm({
+      visitorName,
+      visitorLocation,
+      suggestions,
+      submissionId,
+      timeoutMs,
+    });
+  }
+
+  const deliveredChannels: string[] = [];
+  const errors: string[] = [];
+
+  if (sheetsReady) {
+    try {
+      const feedbackTab = process.env.GOOGLE_SHEETS_FEEDBACK_TAB?.trim() || 'Feedback';
+      await appendGoogleSheetRow({
+        tabName: feedbackTab,
+        timeoutMs,
+        values: [
+          submissionId,
+          timestamp,
+          visitorName,
+          visitorLocation,
+          suggestions,
+          'Received',
+          userExperience,
+          pagePath,
+        ],
+      });
+      deliveredChannels.push('google_sheets');
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Google Sheets storage failed.');
+    }
+  }
+
+  if (webhookReady) {
+    try {
+      await postJsonWebhook({
+        url: webhookUrl,
+        timeoutMs,
+        payload: {
+          source: 'it-support-feedback',
+          submissionId,
+          timestamp,
+          name: visitorName,
+          location: visitorLocation,
+          description: suggestions,
+          status: 'Received',
+          userExperience,
+          pagePath,
+        },
+      });
+      deliveredChannels.push('webhook');
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Feedback webhook delivery failed.');
+    }
+  }
+
+  if (resendReady) {
+    try {
+      const safeName = escapeHtml(visitorName);
+      const safeLocation = escapeHtml(visitorLocation);
+      const safeExperience = escapeHtml(userExperience);
+      const safePage = escapeHtml(pagePath);
+      const safeDesc = escapeHtml(suggestions).replace(/\n/g, '<br />');
+
+      await sendResendEmail({
+        to: notifyEmail,
+        timeoutMs,
+        subject: `[IT SUPPORT Feedback] ${submissionId} · ${visitorLocation} (${userExperience})`,
+        html: `
+          <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+            <h2 style="margin:0 0 12px;color:#0f172a;">New IT SUPPORT Visitor Feedback</h2>
+            <p style="margin:4px 0;color:#334155;"><strong>Submission ID:</strong> ${submissionId}</p>
+            <p style="margin:4px 0;color:#334155;"><strong>Timestamp (UTC):</strong> ${timestamp}</p>
+            <p style="margin:4px 0;color:#334155;"><strong>Name:</strong> ${safeName}</p>
+            <p style="margin:4px 0;color:#334155;"><strong>Location:</strong> ${safeLocation}</p>
+            <p style="margin:4px 0;color:#334155;"><strong>Experience / Category:</strong> ${safeExperience}</p>
+            <p style="margin:4px 0;color:#334155;"><strong>Page:</strong> ${safePage}</p>
+            <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
+            <p style="margin:0 0 6px;font-weight:600;color:#0f172a;">Description &amp; Suggestions:</p>
+            <div style="background:#f8fafc;padding:12px 14px;border-radius:8px;color:#1e293b;line-height:1.5;">${safeDesc}</div>
+          </div>
+        `,
+        text: [
+          `New IT SUPPORT Visitor Feedback`,
+          `Submission ID: ${submissionId}`,
+          `Timestamp: ${timestamp}`,
+          `Name: ${visitorName}`,
+          `Location: ${visitorLocation}`,
+          `User Experience: ${userExperience}`,
+          `Page: ${pagePath}`,
+          ``,
+          `Description & Suggestions:`,
+          suggestions,
+        ].join('\n'),
+      });
+      deliveredChannels.push('email');
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Email notification delivery failed.');
+    }
+  }
+
+  if (deliveredChannels.length === 0) {
+    return {
+      status: 502,
+      payload: {
+        accepted: false,
+        error:
+          errors[0] ||
+          "We couldn't submit your feedback right now. Please try again in a moment.",
+      },
+    };
+  }
+
+  markSubmissionDelivered(visitorName, visitorLocation, suggestions);
+
+  return {
+    status: 200,
+    payload: {
+      accepted: true,
+      submissionId,
+      timestamp,
+      destination: deliveredChannels[0],
+      channels: deliveredChannels,
+    },
+  };
 }
 
 export default async function handler(req: any, res: any) {
@@ -696,28 +943,13 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ accepted: false, error: 'Method Not Allowed. Use POST.' });
   }
 
-  const forwarded = req.headers?.['x-forwarded-for'];
-  const clientIp =
-    (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
-    req.socket?.remoteAddress ||
-    'anonymous';
-
-  let parsedBody: Record<string, unknown> = {};
-  if (typeof req.body === 'string') {
-    try {
-      const parsed = JSON.parse(req.body || '{}');
-      parsedBody =
-        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-          ? (parsed as Record<string, unknown>)
-          : {};
-    } catch {
-      return res.status(400).json({ accepted: false, error: 'Invalid JSON request body.' });
-    }
-  } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
-    parsedBody = req.body as Record<string, unknown>;
+  const clientIp = extractClientIp(req);
+  const parsed = parseJsonBody(req);
+  if (!parsed.ok) {
+    return res.status(400).json({ accepted: false, error: 'Invalid JSON request body.' });
   }
 
-  const result = await handleFeedbackRequest({ clientIp, body: parsedBody });
+  const result = await handleFeedbackRequest({ clientIp, body: parsed.body });
   if (result.headers) {
     for (const [k, v] of Object.entries(result.headers)) {
       res.setHeader(k, v);

@@ -6,12 +6,17 @@ import {
   Layers,
   Loader2,
   MessageSquareHeart,
+  RefreshCw,
   Send,
   Sparkles,
   X,
 } from 'lucide-react';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
-import { trackEvent } from '../utils/analytics';
+import {
+  trackEvent,
+  trackFeedbackOpened,
+  trackFeedbackSubmitted,
+} from '../utils/analytics';
 import { CONSENT_BANNER_VISIBILITY_EVENT } from './ConsentBanner';
 
 export const WhatsAppIcon: React.FC<{ className?: string }> = ({
@@ -177,14 +182,24 @@ export function openFeedbackModal(): void {
   }
 }
 
+const EXPERIENCE_OPTIONS = [
+  'General Feedback',
+  'Helpful Guide',
+  'Report Outdated Command',
+  'Feature Suggestion',
+] as const;
+
 export const FloatingFeedbackWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [consentBannerVisible, setConsentBannerVisible] = useState(false);
   const [visitorName, setVisitorName] = useState('');
   const [visitorLocation, setVisitorLocation] = useState('');
+  const [userExperience, setUserExperience] = useState<string>('General Feedback');
   const [suggestions, setSuggestions] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState('');
 
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -193,7 +208,7 @@ export const FloatingFeedbackWidget: React.FC = () => {
   useEffect(() => {
     const onExternalOpen = () => {
       setIsOpen(true);
-      trackEvent('feedback_modal_opened', { source: 'page_trigger' });
+      trackFeedbackOpened('page_trigger');
     };
     const onConsentVisibility = (event: Event) => {
       const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
@@ -226,8 +241,7 @@ export const FloatingFeedbackWidget: React.FC = () => {
     triggerRef.current?.focus();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitFeedback = async () => {
     if (submitting) return;
 
     const cleanName = visitorName.trim();
@@ -239,10 +253,20 @@ export const FloatingFeedbackWidget: React.FC = () => {
       return;
     }
 
+    if (cleanName.length < 2 || cleanLocation.length < 2 || cleanDescription.length < 5) {
+      setSubmitError('Please enter a valid name, location, and at least 5 characters of feedback.');
+      return;
+    }
+
     setSubmitError('');
     setSubmitting(true);
 
     try {
+      const pagePath =
+        typeof window !== 'undefined' && window.location?.pathname
+          ? window.location.pathname
+          : '/';
+
       const response = await fetch('/api/feedback', {
         method: 'POST',
         headers: {
@@ -251,12 +275,17 @@ export const FloatingFeedbackWidget: React.FC = () => {
         body: JSON.stringify({
           visitorName: cleanName,
           visitorLocation: cleanLocation,
+          userExperience,
           suggestions: cleanDescription,
+          pagePath,
+          website: honeypot,
         }),
       });
 
       const data = (await response.json().catch(() => ({}))) as {
         accepted?: boolean;
+        submissionId?: string;
+        destination?: string;
         error?: string;
       };
 
@@ -264,23 +293,28 @@ export const FloatingFeedbackWidget: React.FC = () => {
         setSubmitError(
           typeof data?.error === 'string' && data.error.trim()
             ? data.error
-            : 'Google Forms could not accept your feedback right now. Please try again later.'
+            : "We couldn't submit your feedback right now. Please try again in a moment."
         );
         return;
       }
 
+      setSubmissionId(typeof data.submissionId === 'string' ? data.submissionId : null);
       setSubmitted(true);
       setVisitorName('');
       setVisitorLocation('');
       setSuggestions('');
-      trackEvent('feedback_submitted', { destination: 'google_forms' });
+      setHoneypot('');
+      trackFeedbackSubmitted(userExperience, data.destination || 'feedback_api');
     } catch {
-      setSubmitError(
-        'Unable to reach the feedback service right now. Please verify your internet connection and try again.'
-      );
+      setSubmitError("We couldn't submit your feedback right now. Please try again in a moment.");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitFeedback();
   };
 
   return (
@@ -290,7 +324,7 @@ export const FloatingFeedbackWidget: React.FC = () => {
         type="button"
         onClick={() => {
           setIsOpen(true);
-          trackEvent('feedback_modal_opened', { button_location: 'floating_feedback' });
+          trackFeedbackOpened('floating_feedback');
         }}
         aria-label="Open visitor feedback form"
         aria-haspopup="dialog"
@@ -354,12 +388,20 @@ export const FloatingFeedbackWidget: React.FC = () => {
                     Thank You for Your Feedback
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-slate-300">
-                    Your submission has been sent to our Google Form inbox.
+                    Thank you for helping us improve IT SUPPORT! Your feedback has been successfully received.
                   </p>
+                  {submissionId && (
+                    <p className="inline-block rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 text-xs font-mono text-emerald-800 dark:text-emerald-300">
+                      Reference ID: {submissionId}
+                    </p>
+                  )}
                   <div className="flex items-center justify-center gap-3 pt-2">
                     <button
                       type="button"
-                      onClick={() => setSubmitted(false)}
+                      onClick={() => {
+                        setSubmitted(false);
+                        setSubmissionId(null);
+                      }}
                       className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 hover:border-sky-600 dark:border-[#242c46] dark:bg-[#131829] dark:text-white dark:hover:border-[#27d3f0] cursor-pointer"
                     >
                       Submit Another
@@ -375,6 +417,17 @@ export const FloatingFeedbackWidget: React.FC = () => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4" data-testid="feedback-modal-form">
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    className="hidden"
+                  />
+
                   <div>
                     <label
                       htmlFor="feedback-name"
@@ -417,6 +470,28 @@ export const FloatingFeedbackWidget: React.FC = () => {
 
                   <div>
                     <label
+                      htmlFor="feedback-experience"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      Feedback Category
+                    </label>
+                    <select
+                      id="feedback-experience"
+                      name="userExperience"
+                      value={userExperience}
+                      onChange={(e) => setUserExperience(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:focus:border-[#27d3f0]"
+                    >
+                      {EXPERIENCE_OPTIONS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
                       htmlFor="feedback-description"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                     >
@@ -426,7 +501,7 @@ export const FloatingFeedbackWidget: React.FC = () => {
                       id="feedback-description"
                       name="suggestions"
                       required
-                      rows={5}
+                      rows={4}
                       maxLength={3000}
                       value={suggestions}
                       onChange={(e) => setSuggestions(e.target.value)}
@@ -436,12 +511,23 @@ export const FloatingFeedbackWidget: React.FC = () => {
                   </div>
 
                   {submitError && (
-                    <p
+                    <div
                       role="alert"
-                      className="text-xs font-medium text-rose-600 dark:text-amber-400"
+                      className="rounded-lg border border-rose-500/30 bg-rose-50 dark:border-amber-500/30 dark:bg-amber-500/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
-                      {submitError}
-                    </p>
+                      <p className="text-xs font-medium text-rose-700 dark:text-amber-300">
+                        {submitError}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void submitFeedback()}
+                        disabled={submitting}
+                        className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-md border border-rose-500/40 dark:border-amber-400/40 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-amber-200 hover:bg-rose-100 dark:hover:bg-amber-500/20 cursor-pointer"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        <span>Retry</span>
+                      </button>
+                    </div>
                   )}
 
                   <button

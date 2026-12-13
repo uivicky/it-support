@@ -21,12 +21,59 @@ let isInitialized = false;
 let lastTrackedPageKey: string | null = null;
 
 export const CANONICAL_PRODUCTION_HOST = 'it-support-engg.vercel.app';
+export const INTERNAL_TRAFFIC_STORAGE_KEY = 'itsupport_internal_traffic';
 
 function getNavigator(): Partial<Navigator> | undefined {
   if (typeof window !== 'undefined' && (window as unknown as { navigator?: Partial<Navigator> }).navigator) {
     return (window as unknown as { navigator?: Partial<Navigator> }).navigator;
   }
   return typeof navigator !== 'undefined' ? navigator : undefined;
+}
+
+/**
+ * Checks whether the current browser has opted out as internal/admin traffic.
+ */
+export function isInternalTrafficExcluded(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage?.getItem(INTERNAL_TRAFFIC_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Enables or disables internal-traffic exclusion on this browser (localStorage-persisted).
+ */
+export function setInternalTrafficExcluded(excluded: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (excluded) {
+      window.localStorage?.setItem(INTERNAL_TRAFFIC_STORAGE_KEY, '1');
+    } else {
+      window.localStorage?.removeItem(INTERNAL_TRAFFIC_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * Reads ?internal_traffic=1|0 from URL search params so admins can cleanly toggle exclusion.
+ */
+export function syncInternalTrafficFlagFromUrl(): void {
+  if (typeof window === 'undefined' || !window.location?.search) return;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const val = params.get('internal_traffic');
+    if (val === '1' || val === 'true') {
+      setInternalTrafficExcluded(true);
+    } else if (val === '0' || val === 'false') {
+      setInternalTrafficExcluded(false);
+    }
+  } catch {
+    // Ignore malformed query strings
+  }
 }
 
 /**
@@ -43,10 +90,12 @@ export function isDoNotTrackEnabled(): boolean {
 
 /**
  * Filters out automated browsers, headless lighthouse/crawlers, localhost,
- * and non-canonical Vercel preview domains to preserve GA4 reporting hygiene.
+ * internal-traffic opt-outs, and non-canonical Vercel preview domains.
  */
 export function isAnalyticsAllowedEnvironment(): boolean {
-  if (typeof window === 'undefined' || isDoNotTrackEnabled()) return false;
+  if (typeof window === 'undefined' || isDoNotTrackEnabled() || isInternalTrafficExcluded()) {
+    return false;
+  }
 
   const nav = getNavigator();
   if (nav?.webdriver) return false;
@@ -83,6 +132,36 @@ export function isAnalyticsAllowedEnvironment(): boolean {
   }
 
   return true;
+}
+
+export function inferContentCategory(pathname: string): string {
+  const path = (pathname || '/').toLowerCase();
+  if (path === '/') return 'home';
+  if (path.startsWith('/issues/')) return 'runbook';
+  if (path === '/issues' || path === '/quick-desk') return 'runbook_directory';
+  if (path.includes('windows-troubleshooting')) return 'windows';
+  if (path.includes('networking')) return 'networking';
+  if (path.includes('active-directory')) return 'active_directory';
+  if (path.includes('microsoft-365')) return 'microsoft_365';
+  if (path.includes('windows-server')) return 'windows_server';
+  if (path.includes('linux')) return 'linux';
+  if (path.includes('azure')) return 'azure';
+  if (path.startsWith('/beginners')) return 'beginners';
+  if (path.startsWith('/learning-lab')) return 'learning_lab';
+  if (path.startsWith('/challenges')) return 'challenges';
+  if (path.startsWith('/simulator')) return 'simulator';
+  if (path.startsWith('/ai-assistant')) return 'ai_assistant';
+  if (path.startsWith('/roadmap')) return 'roadmap';
+  if (path.startsWith('/commands') || path.startsWith('/interview-questions')) return 'reference';
+  if (
+    path === '/about' ||
+    path === '/contact' ||
+    path === '/privacy-policy' ||
+    path === '/terms'
+  ) {
+    return 'trust_legal';
+  }
+  return 'general';
 }
 
 function scrubUrlParams(searchParams: URLSearchParams): URLSearchParams {
@@ -184,15 +263,13 @@ export function pushToDataLayer(payload: Record<string, unknown>): void {
 /**
  * Initializes direct Google Analytics 4 if a valid Measurement ID is configured
  * and user/environment permits analytics.
- *
- * When only GTM is used (default), this exits gracefully without loading extra scripts.
  */
 export function initGA(): void {
+  syncInternalTrafficFlagFromUrl();
   if (isInitialized || !isAnalyticsAllowedEnvironment()) return;
 
   const measurementId = getMeasurementId();
   if (!measurementId) {
-    // GTM handles tags via dataLayer; direct GA4 is not configured
     return;
   }
 
@@ -210,7 +287,7 @@ export function initGA(): void {
 
     gtag('js', new Date());
     gtag('config', measurementId, {
-      send_page_view: false, // Prevent duplicate initial page view; SPA router controls view timing
+      send_page_view: false,
       anonymize_ip: true,
       cookie_flags: 'SameSite=None;Secure',
     });
@@ -232,37 +309,36 @@ export function trackPageView(path: string, title?: string): void {
   const pageTitle = title || (typeof document !== 'undefined' ? document.title : '');
   const rawLocation = typeof window !== 'undefined' ? window.location?.href || '' : '';
   const pageLocation = sanitizeLocationUrl(rawLocation);
+  const contentCategory = inferContentCategory(safePath.split('?')[0]);
 
-  // Prevent duplicate page view events for rapid re-renders on the same route
   const currentKey = `${safePath}:::${pageTitle}`;
   if (lastTrackedPageKey === currentKey) {
     return;
   }
   lastTrackedPageKey = currentKey;
 
-  // 1. Notify GTM container via dataLayer virtual_page_view event
   pushToDataLayer({
     event: 'virtual_page_view',
     page_path: safePath,
     page_title: pageTitle,
     page_location: pageLocation,
+    content_category: contentCategory,
   });
 
-  // 2. If direct GA4 is configured, send targeted page_view directly to measurementId
   const measurementId = getMeasurementId();
   if (measurementId && window.gtag) {
     window.gtag('event', 'page_view', {
       page_path: safePath,
       page_title: pageTitle,
       page_location: pageLocation,
+      content_category: contentCategory,
       send_to: measurementId,
     });
   }
 }
 
 /**
- * Track custom engagement events (internal search, runbook reading, WhatsApp contact click, AI tool use).
- * Pushes event to GTM dataLayer and forwards to direct GA4 if active, redacting any PII.
+ * Track custom engagement events with uniform page context and strict PII scrubbing.
  */
 export function trackEvent(
   eventName: string,
@@ -270,17 +346,13 @@ export function trackEvent(
 ): void {
   if (!isAnalyticsAllowedEnvironment()) return;
 
-  // Sanitize params - remove undefined/null/PII
   const cleanParams: Record<string, string | number | boolean> = {};
   for (const [key, val] of Object.entries(eventParams)) {
     if (val !== undefined && val !== null) {
       const strVal = String(val);
-      // Redact email addresses
       if (/@/.test(strVal) && strVal.length < 100) {
         cleanParams[key] = '[REDACTED_EMAIL]';
-      }
-      // Redact phone numbers
-      else if (
+      } else if (
         key.toLowerCase().includes('phone') ||
         key.toLowerCase().includes('mobile') ||
         /\b\d{10,15}\b/.test(strVal.replace(/[\s\-\(\)\+]/g, ''))
@@ -292,20 +364,215 @@ export function trackEvent(
     }
   }
 
-  // 1. Push custom event to Google Tag Manager dataLayer
+  const currentPath =
+    typeof window !== 'undefined' && window.location?.pathname ? window.location.pathname : '/';
+  const currentLocation =
+    typeof window !== 'undefined' && window.location?.href
+      ? sanitizeLocationUrl(window.location.href)
+      : '';
+  const currentTitle = typeof document !== 'undefined' ? document.title || '' : '';
+
+  const enrichedParams: Record<string, string | number | boolean> = {
+    ...(currentLocation && !cleanParams.page_location ? { page_location: currentLocation } : {}),
+    ...(currentTitle && !cleanParams.page_title ? { page_title: currentTitle } : {}),
+    ...(!cleanParams.content_category
+      ? { content_category: inferContentCategory(currentPath) }
+      : {}),
+    ...cleanParams,
+  };
+
   pushToDataLayer({
     event: eventName,
-    ...cleanParams,
+    ...enrichedParams,
   });
 
-  // 2. If direct GA4 is configured, send directly via gtag scoped to measurementId
   const measurementId = getMeasurementId();
   if (measurementId && window.gtag) {
     window.gtag('event', eventName, {
-      ...cleanParams,
+      ...enrichedParams,
       send_to: measurementId,
     });
   }
+}
+
+export function trackScrollDepth(depthPercent: 25 | 50 | 75 | 90, pathname: string): void {
+  trackEvent('scroll_depth', {
+    percent_scrolled: depthPercent,
+    content_id: sanitizeTrackedPath(pathname),
+    content_category: inferContentCategory(pathname),
+    engagement_type: 'scroll_milestone',
+    completion_status: depthPercent >= 75 ? 'deep_read' : 'reading',
+  });
+}
+
+export function trackSearchUsed(
+  queryLength: number,
+  resultsCount: number,
+  source: string,
+  category?: string
+): void {
+  trackEvent('search_used', {
+    search_length: queryLength,
+    results_count: resultsCount,
+    search_source: source,
+    content_category: category || 'search',
+    engagement_type: 'search',
+    completion_status: resultsCount > 0 ? 'results_found' : 'no_results',
+  });
+}
+
+export function trackSearchResultClicked(
+  issueSlug: string,
+  category: string,
+  source: string
+): void {
+  trackEvent('search_result_clicked', {
+    content_id: issueSlug,
+    content_category: category,
+    click_source: source,
+    engagement_type: 'search_navigation',
+    completion_status: 'selected',
+  });
+}
+
+export function trackRunbookOpened(issueSlug: string, category: string, difficulty: string): void {
+  trackEvent('runbook_opened', {
+    content_id: issueSlug,
+    content_category: category,
+    difficulty,
+    engagement_type: 'runbook_view',
+    completion_status: 'opened',
+  });
+}
+
+export function trackTroubleshootingCompleted(issueSlug: string, category: string): void {
+  trackEvent('troubleshooting_completed', {
+    content_id: issueSlug,
+    content_category: category,
+    engagement_type: 'runbook_verification',
+    completion_status: 'completed',
+  });
+}
+
+export function trackLessonStarted(lessonId: string, category: string): void {
+  trackEvent('beginner_lesson_started', {
+    content_id: lessonId,
+    content_category: category,
+    engagement_type: 'beginner_lesson',
+    completion_status: 'started',
+  });
+}
+
+export function trackLessonCompleted(lessonId: string, category: string, xpGained: number): void {
+  trackEvent('beginner_lesson_completed', {
+    content_id: lessonId,
+    content_category: category,
+    xp_gained: xpGained,
+    engagement_type: 'beginner_lesson',
+    completion_status: 'completed',
+  });
+}
+
+export function trackQuizStarted(quizModeId: string, totalQuestions: number): void {
+  trackEvent('quiz_started', {
+    content_id: quizModeId,
+    content_category: 'challenges',
+    question_count: totalQuestions,
+    engagement_type: 'quiz',
+    completion_status: 'started',
+  });
+}
+
+export function trackQuizCompleted(
+  quizModeId: string,
+  score: number,
+  totalQuestions: number
+): void {
+  const pct = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+  trackEvent('quiz_completed', {
+    content_id: quizModeId,
+    content_category: 'challenges',
+    score,
+    total_questions: totalQuestions,
+    score_percent: pct,
+    engagement_type: 'quiz',
+    completion_status: pct >= 70 ? 'passed' : 'completed',
+  });
+}
+
+export function trackSimulationStarted(simId: string, category: string): void {
+  trackEvent('simulation_started', {
+    content_id: simId,
+    content_category: category,
+    engagement_type: 'simulation',
+    completion_status: 'started',
+  });
+}
+
+export function trackSimulationCompleted(
+  simId: string,
+  category: string,
+  status: string
+): void {
+  trackEvent('simulation_completed', {
+    content_id: simId,
+    content_category: category,
+    engagement_type: 'simulation',
+    completion_status: status,
+  });
+}
+
+export function trackAiAssistantUsed(category: string, mode: string): void {
+  trackEvent('ai_assistant_used', {
+    content_id: mode,
+    content_category: category || 'ai_assistant',
+    engagement_type: 'ai_diagnostic',
+    completion_status: 'generated',
+  });
+}
+
+export function trackFeedbackOpened(source: string): void {
+  trackEvent('feedback_opened', {
+    content_id: source,
+    content_category: 'feedback',
+    engagement_type: 'feedback_modal',
+    completion_status: 'opened',
+  });
+}
+
+export function trackFeedbackSubmitted(category: string, destination: string): void {
+  trackEvent('feedback_submitted', {
+    content_id: category || 'general_feedback',
+    content_category: 'feedback',
+    destination,
+    engagement_type: 'feedback_form',
+    completion_status: 'submitted',
+  });
+}
+
+export function trackNewsletterSubscribed(topic: string, source: string): void {
+  trackEvent('newsletter_subscribed', {
+    content_id: topic,
+    content_category: 'newsletter',
+    form_source: source,
+    engagement_type: 'newsletter_signup',
+    completion_status: 'subscribed',
+  });
+}
+
+export function trackInternalNavClicked(
+  targetPath: string,
+  linkLabel: string,
+  source: string
+): void {
+  trackEvent('internal_navigation_clicked', {
+    content_id: sanitizeTrackedPath(targetPath),
+    content_category: inferContentCategory(targetPath),
+    link_label: linkLabel.slice(0, 60),
+    nav_source: source,
+    engagement_type: 'internal_navigation',
+    completion_status: 'clicked',
+  });
 }
 
 /**

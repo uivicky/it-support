@@ -23,7 +23,11 @@ export interface LearningProgressState {
   practicedCommands: string[];
   completedRoadmapStageIds: string[];
   readIssueIds?: string[];
+  recentIssueIds?: string[];
   bookmarkedIssueIds?: string[];
+  weeklyGoalTarget?: number;
+  weeklyActivityDates?: Record<string, number>;
+  articleFeedback?: Record<string, 'helpful' | 'not_helpful'>;
   profileName?: string;
   targetRoadmapId?: string;
   earnedBadgeIds: string[];
@@ -116,7 +120,11 @@ export function createInitialProgressState(): LearningProgressState {
     practicedCommands: [],
     completedRoadmapStageIds: [],
     readIssueIds: [],
+    recentIssueIds: [],
     bookmarkedIssueIds: [],
+    weeklyGoalTarget: 5,
+    weeklyActivityDates: {},
+    articleFeedback: {},
     profileName: 'IT Learner',
     targetRoadmapId: 'help-desk-engineer',
     earnedBadgeIds: [],
@@ -258,6 +266,36 @@ function todayLocalIso(): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function incrementWeeklyActivity(
+  existing: Record<string, number> | undefined,
+  todayIso: string
+): Record<string, number> {
+  const next: Record<string, number> = { ...(existing || {}) };
+  next[todayIso] = (next[todayIso] || 0) + 1;
+  // Prune entries older than 30 days to keep localStorage lean
+  const keys = Object.keys(next).sort();
+  while (keys.length > 30) {
+    const oldest = keys.shift();
+    if (oldest) delete next[oldest];
+  }
+  return next;
+}
+
+export function getWeeklyActivityCount(
+  state: LearningProgressState,
+  todayIso = todayLocalIso()
+): number {
+  const dates = state.weeklyActivityDates || {};
+  let total = 0;
+  for (const [iso, count] of Object.entries(dates)) {
+    const diff = getDateDiffInDays(iso, todayIso);
+    if (diff >= 0 && diff < 7 && typeof count === 'number' && count > 0) {
+      total += count;
+    }
+  }
+  return total;
+}
+
 export function recordLessonCompleted(
   state: LearningProgressState,
   lessonId: string,
@@ -274,6 +312,7 @@ export function recordLessonCompleted(
     completedLessonIds: alreadyDone
       ? state.completedLessonIds
       : [...state.completedLessonIds, lessonId],
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
     lastVisitedLessonId: lessonId,
   };
 
@@ -301,6 +340,7 @@ export function recordLabExplored(
     ...streak,
     xp: state.xp + xpGained,
     exploredLabIds: alreadyDone ? state.exploredLabIds : [...state.exploredLabIds, labId],
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
   const nextBadges = evaluateEarnedBadges(draft);
@@ -337,6 +377,7 @@ export function recordQuizCompleted(
         attempts: prev ? prev.attempts + 1 : 1,
       },
     },
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
   const nextBadges = evaluateEarnedBadges(draft);
@@ -366,6 +407,7 @@ export function recordScenarioSolved(
     solvedScenarioIds: alreadySolved
       ? state.solvedScenarioIds
       : [...state.solvedScenarioIds, scenarioId],
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
   const nextBadges = evaluateEarnedBadges(draft);
@@ -398,6 +440,9 @@ export function recordCommandPracticed(
     practicedCommands: alreadyUsed
       ? state.practicedCommands
       : [...state.practicedCommands, clean],
+    weeklyActivityDates: alreadyUsed
+      ? state.weeklyActivityDates
+      : incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
   const nextBadges = evaluateEarnedBadges(draft);
@@ -434,6 +479,7 @@ export function recordRoadmapStageToggled(
     ...streak,
     xp: state.xp + xpGained,
     completedRoadmapStageIds: [...existing, stageId],
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
   const nextBadges = evaluateEarnedBadges(draft);
@@ -463,6 +509,7 @@ export function recordIssueRead(
     ...streak,
     xp: state.xp + xpGained,
     readIssueIds: [...existing, issueId],
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
   const nextBadges = evaluateEarnedBadges(draft);
@@ -472,6 +519,45 @@ export function recordIssueRead(
     nextState: { ...draft, earnedBadgeIds: nextBadges },
     xpGained,
     newlyUnlockedBadges,
+  };
+}
+
+export function recordIssueViewed(
+  state: LearningProgressState,
+  issueId: string
+): LearningProgressState {
+  if (!issueId) return state;
+  const existing = state.recentIssueIds || [];
+  if (existing[0] === issueId) return state;
+  const nextRecent = [issueId, ...existing.filter((id) => id !== issueId)].slice(0, 8);
+  return {
+    ...state,
+    recentIssueIds: nextRecent,
+  };
+}
+
+export function recordWeeklyGoalTarget(
+  state: LearningProgressState,
+  target: number
+): LearningProgressState {
+  const safeTarget = Math.min(25, Math.max(1, Math.round(target)));
+  return {
+    ...state,
+    weeklyGoalTarget: safeTarget,
+  };
+}
+
+export function recordArticleHelpfulVote(
+  state: LearningProgressState,
+  issueId: string,
+  vote: 'helpful' | 'not_helpful'
+): LearningProgressState {
+  return {
+    ...state,
+    articleFeedback: {
+      ...(state.articleFeedback || {}),
+      [issueId]: vote,
+    },
   };
 }
 
