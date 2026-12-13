@@ -103,13 +103,8 @@ export function resetFeedbackRateLimitForTesting(): void {
 }
 
 export function isFeedbackStorageConfigured(): boolean {
-  const notifyEmail = process.env.FEEDBACK_NOTIFY_EMAIL?.trim();
-  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim() || '';
-  return (
-    isGoogleSheetsConfigured() ||
-    (isResendConfigured() && Boolean(notifyEmail)) ||
-    isAllowedWebhookUrl(webhookUrl)
-  );
+  const { actionUrl } = getConfiguredFeedbackFormUrls();
+  return Boolean(normalizeGoogleFormResponseUrl(actionUrl));
 }
 
 export function getConfiguredFeedbackFormUrls(): {
@@ -196,7 +191,7 @@ export function matchThreeFeedbackEntryIds(fields: ParsedGoogleFormField[]): {
 
   for (const field of fields) {
     const title = field.title.toLowerCase().trim();
-    if (!nameEntry && (title === 'your name' || /\bname\b/.test(title))) {
+    if (!nameEntry && (title === 'name' || title === 'your name' || /\bname\b/.test(title))) {
       nameEntry = field.entryId;
       continue;
     }
@@ -209,8 +204,9 @@ export function matchThreeFeedbackEntryIds(fields: ParsedGoogleFormField[]): {
     }
     if (
       !descriptionEntry &&
-      (title.includes('description') ||
-        title.includes('suggestion') ||
+      (title.includes('suggestion') ||
+        title.includes('idea') ||
+        title.includes('description') ||
         title.includes('feedback') ||
         title.includes('message') ||
         title.includes('comment'))
@@ -359,7 +355,7 @@ export function extractGoogleFormInspection(params: {
     !matchedEntries.descriptionEntry
   ) {
     statusReason =
-      'Found open Google Form, but could not match all 3 required questions (Your Name, Your Location, Description & Suggestions).';
+      'Found open Google Form, but could not match all 3 required questions (Name, Location, Suggestion / Idea).';
   }
 
   return {
@@ -576,7 +572,7 @@ async function submitViaPublicGoogleForm(params: {
           code: 'GOOGLE_FORM_CLOSED',
           error:
             inspection.statusReason ||
-            'Feedback storage is not configured yet and the fallback Google Form is closed.',
+            'The connected Google Form is currently closed and not accepting responses.',
         },
       };
     }
@@ -591,7 +587,7 @@ async function submitViaPublicGoogleForm(params: {
         status: 504,
         payload: {
           accepted: false,
-          error: 'Timed out while connecting to the feedback destination. Please try again shortly.',
+          error: 'Timed out while connecting to Google Forms. Please try again shortly.',
         },
       };
     }
@@ -599,7 +595,7 @@ async function submitViaPublicGoogleForm(params: {
       status: 502,
       payload: {
         accepted: false,
-        error: 'Unable to reach feedback storage right now. Please try again later.',
+        error: 'Unable to reach Google Forms right now. Please try again later.',
       },
     };
   }
@@ -611,7 +607,7 @@ async function submitViaPublicGoogleForm(params: {
         accepted: false,
         code: 'GOOGLE_FORM_ENTRY_IDS_MISSING',
         error:
-          'Unable to match the 3 Google Form question entry IDs (Your Name, Your Location, Description & Suggestions).',
+          'Unable to match the 3 required Google Form fields (Name, Location, Suggestion / Idea).',
       },
     };
   }
@@ -738,21 +734,13 @@ export async function handleFeedbackRequest(params: {
     typeof params.body.visitorLocation === 'string' ? params.body.visitorLocation.trim() : '';
   const suggestions =
     typeof params.body.suggestions === 'string' ? params.body.suggestions.trim() : '';
-  const userExperience =
-    typeof params.body.userExperience === 'string' && params.body.userExperience.trim()
-      ? params.body.userExperience.trim().slice(0, 60)
-      : 'General Feedback';
-  const pagePath =
-    typeof params.body.pagePath === 'string' && params.body.pagePath.trim()
-      ? params.body.pagePath.trim().slice(0, 200)
-      : '/';
 
   if (!visitorName || !visitorLocation || !suggestions) {
     return {
       status: 400,
       payload: {
         accepted: false,
-        error: 'Please complete Your Name, Your Location, and Description & Suggestions.',
+        error: 'Please complete Name, Location, and Suggestion / Idea.',
       },
     };
   }
@@ -762,7 +750,7 @@ export async function handleFeedbackRequest(params: {
       status: 400,
       payload: {
         accepted: false,
-        error: 'Please enter a valid name, location, and at least 5 characters of feedback.',
+        error: 'Please enter a valid name, location, and at least 5 characters for your suggestion or idea.',
       },
     };
   }
@@ -792,27 +780,23 @@ export async function handleFeedbackRequest(params: {
   const timestamp = new Date().toISOString();
   const timeoutMs = params.timeoutMs ?? DEFAULT_GOOGLE_TIMEOUT_MS;
 
-  const sheetsReady = isGoogleSheetsConfigured();
-  const notifyEmail = process.env.FEEDBACK_NOTIFY_EMAIL?.trim() || '';
-  const resendReady = isResendConfigured() && Boolean(notifyEmail);
-  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim() || '';
-  const webhookReady = isAllowedWebhookUrl(webhookUrl);
+  // Google Forms is always the primary and required feedback destination.
+  const primaryResult = await submitViaPublicGoogleForm({
+    visitorName,
+    visitorLocation,
+    suggestions,
+    submissionId,
+    timeoutMs,
+  });
 
-  // If no structured storage or email notification backend is configured, fall back cleanly to Google Form verification
-  if (!sheetsReady && !resendReady && !webhookReady) {
-    return submitViaPublicGoogleForm({
-      visitorName,
-      visitorLocation,
-      suggestions,
-      submissionId,
-      timeoutMs,
-    });
+  if (primaryResult.status !== 200 || primaryResult.payload.accepted !== true) {
+    return primaryResult;
   }
 
-  const deliveredChannels: string[] = [];
-  const errors: string[] = [];
+  const deliveredChannels: string[] = ['google_forms'];
 
-  if (sheetsReady) {
+  // Optional secondary notification/mirror channels run best-effort only after Google Forms confirms receipt.
+  if (isGoogleSheetsConfigured()) {
     try {
       const feedbackTab = process.env.GOOGLE_SHEETS_FEEDBACK_TAB?.trim() || 'Feedback';
       await appendGoogleSheetRow({
@@ -824,18 +808,17 @@ export async function handleFeedbackRequest(params: {
           visitorName,
           visitorLocation,
           suggestions,
-          'Received',
-          userExperience,
-          pagePath,
+          'Recorded in Google Forms',
         ],
       });
       deliveredChannels.push('google_sheets');
-    } catch (err: unknown) {
-      errors.push(err instanceof Error ? err.message : 'Google Sheets storage failed.');
+    } catch {
+      // Secondary mirror failure must never override confirmed Google Forms acceptance
     }
   }
 
-  if (webhookReady) {
+  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim() || '';
+  if (isAllowedWebhookUrl(webhookUrl)) {
     try {
       await postJsonWebhook({
         url: webhookUrl,
@@ -846,30 +829,27 @@ export async function handleFeedbackRequest(params: {
           timestamp,
           name: visitorName,
           location: visitorLocation,
-          description: suggestions,
-          status: 'Received',
-          userExperience,
-          pagePath,
+          suggestion: suggestions,
+          destination: 'google_forms',
         },
       });
       deliveredChannels.push('webhook');
-    } catch (err: unknown) {
-      errors.push(err instanceof Error ? err.message : 'Feedback webhook delivery failed.');
+    } catch {
+      // Secondary webhook failure must never override confirmed Google Forms acceptance
     }
   }
 
-  if (resendReady) {
+  const notifyEmail = process.env.FEEDBACK_NOTIFY_EMAIL?.trim() || '';
+  if (isResendConfigured() && Boolean(notifyEmail)) {
     try {
       const safeName = escapeHtml(visitorName);
       const safeLocation = escapeHtml(visitorLocation);
-      const safeExperience = escapeHtml(userExperience);
-      const safePage = escapeHtml(pagePath);
       const safeDesc = escapeHtml(suggestions).replace(/\n/g, '<br />');
 
       await sendResendEmail({
         to: notifyEmail,
         timeoutMs,
-        subject: `[IT SUPPORT Feedback] ${submissionId} · ${visitorLocation} (${userExperience})`,
+        subject: `[IT SUPPORT Feedback] ${submissionId} · ${visitorLocation}`,
         html: `
           <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
             <h2 style="margin:0 0 12px;color:#0f172a;">New IT SUPPORT Visitor Feedback</h2>
@@ -877,10 +857,8 @@ export async function handleFeedbackRequest(params: {
             <p style="margin:4px 0;color:#334155;"><strong>Timestamp (UTC):</strong> ${timestamp}</p>
             <p style="margin:4px 0;color:#334155;"><strong>Name:</strong> ${safeName}</p>
             <p style="margin:4px 0;color:#334155;"><strong>Location:</strong> ${safeLocation}</p>
-            <p style="margin:4px 0;color:#334155;"><strong>Experience / Category:</strong> ${safeExperience}</p>
-            <p style="margin:4px 0;color:#334155;"><strong>Page:</strong> ${safePage}</p>
             <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
-            <p style="margin:0 0 6px;font-weight:600;color:#0f172a;">Description &amp; Suggestions:</p>
+            <p style="margin:0 0 6px;font-weight:600;color:#0f172a;">Suggestion / Idea:</p>
             <div style="background:#f8fafc;padding:12px 14px;border-radius:8px;color:#1e293b;line-height:1.5;">${safeDesc}</div>
           </div>
         `,
@@ -890,32 +868,16 @@ export async function handleFeedbackRequest(params: {
           `Timestamp: ${timestamp}`,
           `Name: ${visitorName}`,
           `Location: ${visitorLocation}`,
-          `User Experience: ${userExperience}`,
-          `Page: ${pagePath}`,
           ``,
-          `Description & Suggestions:`,
+          `Suggestion / Idea:`,
           suggestions,
         ].join('\n'),
       });
       deliveredChannels.push('email');
-    } catch (err: unknown) {
-      errors.push(err instanceof Error ? err.message : 'Email notification delivery failed.');
+    } catch {
+      // Secondary email failure must never override confirmed Google Forms acceptance
     }
   }
-
-  if (deliveredChannels.length === 0) {
-    return {
-      status: 502,
-      payload: {
-        accepted: false,
-        error:
-          errors[0] ||
-          "We couldn't submit your feedback right now. Please try again in a moment.",
-      },
-    };
-  }
-
-  markSubmissionDelivered(visitorName, visitorLocation, suggestions);
 
   return {
     status: 200,
@@ -923,7 +885,7 @@ export async function handleFeedbackRequest(params: {
       accepted: true,
       submissionId,
       timestamp,
-      destination: deliveredChannels[0],
+      destination: 'google_forms',
       channels: deliveredChannels,
     },
   };

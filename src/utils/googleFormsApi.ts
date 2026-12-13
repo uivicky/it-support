@@ -187,7 +187,7 @@ export async function createFeedbackGoogleForm(
         {
           createItem: {
             item: {
-              title: 'Your Name',
+              title: 'Name',
               questionItem: {
                 question: {
                   required: true,
@@ -201,7 +201,7 @@ export async function createFeedbackGoogleForm(
         {
           createItem: {
             item: {
-              title: 'Your Location (City and Country)',
+              title: 'Location (City, Country)',
               questionItem: {
                 question: {
                   required: true,
@@ -215,7 +215,7 @@ export async function createFeedbackGoogleForm(
         {
           createItem: {
             item: {
-              title: 'Description & Suggestions',
+              title: 'Suggestion / Idea',
               questionItem: {
                 question: {
                   required: true,

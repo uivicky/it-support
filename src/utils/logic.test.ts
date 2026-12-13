@@ -1085,12 +1085,17 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
     assert.equal(tracked[1].title, 'About IT SUPPORT | IT SUPPORT');
   });
 
-  it('aligns ConsentBanner defaults with regional Consent Mode and validates 3-field Google Forms feedback config', async () => {
+  it('aligns ConsentBanner defaults with regional Consent Mode and embeds official Google Form in feedback modal', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const {
+      DEFAULT_FEEDBACK_FORM_SHORT_URL,
+      DEFAULT_PUBLIC_GOOGLE_FORM_EMBED_URL,
+      DEFAULT_PUBLIC_GOOGLE_FORM_URL,
       getDefaultConsentPreferences,
+      getFeedbackFormEmbedConfig,
       getGoogleFormSubmissionConfig,
+      normalizeGoogleFormEmbedUrl,
       normalizeGoogleFormResponseUrl,
     } = await import('./siteConfig');
 
@@ -1111,6 +1116,18 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       analytics: true,
       ads: true,
     });
+
+    // Official feedback Google Form URL mapping (no invented entry IDs)
+    assert.equal(DEFAULT_FEEDBACK_FORM_SHORT_URL, 'https://forms.gle/Tnj7n93u5vfphVoC7');
+    assert.equal(
+      normalizeGoogleFormEmbedUrl('https://forms.gle/Tnj7n93u5vfphVoC7'),
+      DEFAULT_PUBLIC_GOOGLE_FORM_EMBED_URL
+    );
+    assert.deepEqual(getFeedbackFormEmbedConfig(), {
+      embedUrl: DEFAULT_PUBLIC_GOOGLE_FORM_EMBED_URL,
+      directUrl: DEFAULT_FEEDBACK_FORM_SHORT_URL,
+    });
+    assert.ok(DEFAULT_PUBLIC_GOOGLE_FORM_URL.startsWith('https://docs.google.com/forms/d/e/1FAIpQLSerRswKTNEumCYJPclhP_PzO6u_UMy_dB0rZFgUzlzSzr6MVA/viewform'));
 
     // Google Form response URL + entry ID validation never invents values
     assert.equal(getGoogleFormSubmissionConfig(), null);
@@ -1133,16 +1150,17 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       }
     );
 
-    // Feedback modal contains only the 3 requested fields and removed fallback/warning UI
+    // Feedback modal embeds official Google Form iframe and removed custom API / WhatsApp / Contact fallbacks
     const devBrandingSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/DeveloperBranding.tsx'),
       'utf8'
     );
     const modalSlice = devBrandingSrc.slice(devBrandingSrc.indexOf('export const FloatingFeedbackWidget'));
-    assert.ok(modalSlice.includes('Your Name'));
-    assert.ok(modalSlice.includes('Your Location'));
-    assert.ok(modalSlice.includes('City and Country'));
-    assert.ok(modalSlice.includes('Description &amp; Suggestions'));
+    assert.ok(modalSlice.includes('<iframe'));
+    assert.ok(modalSlice.includes('getFeedbackFormEmbedConfig()'));
+    assert.ok(modalSlice.includes('google-form-embed-iframe'));
+    assert.equal(modalSlice.includes("fetch('/api/feedback'"), false);
+    assert.equal(modalSlice.includes('Feedback Category'), false);
     assert.equal(modalSlice.includes('Google Form Embed Not Configured Yet'), false);
     assert.equal(modalSlice.includes('WhatsAppContactButton'), false);
     assert.equal(modalSlice.includes('Contact Page'), false);
@@ -1180,7 +1198,7 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
     );
   });
 
-  it('verifies /api/feedback inspects public Google Forms, rejects closed/login forms, and only succeeds on genuine acceptance', async () => {
+  it('verifies /api/feedback inspects public Google Forms, enforces 3-field modal, rejects closed/login forms, and only succeeds on genuine acceptance', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const {
@@ -1189,7 +1207,7 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       resetFeedbackRateLimitForTesting,
     } = await import('../../api/feedback');
 
-    // Feedback modal must no longer show the unconfigured error or use no-cors fake success
+    // Feedback modal uses responsive official Google Form embed without custom POST API or fallback form state
     const devBrandingSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/DeveloperBranding.tsx'),
       'utf8'
@@ -1202,13 +1220,18 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       false
     );
     assert.equal(modalSlice.includes("mode: 'no-cors'"), false);
-    assert.ok(modalSlice.includes("fetch('/api/feedback'"));
+    assert.equal(modalSlice.includes("fetch('/api/feedback'"), false);
+    assert.equal(modalSlice.includes('Feedback Category'), false);
+    assert.equal(modalSlice.includes('userExperience'), false);
+    assert.equal(modalSlice.includes('EXPERIENCE_OPTIONS'), false);
+    assert.ok(modalSlice.includes('src={embedUrl}'));
+    assert.ok(modalSlice.includes('Open directly in Google Forms'));
 
-    // Parse real FB_PUBLIC_LOAD_DATA_ format for 3 required fields
+    // Parse real FB_PUBLIC_LOAD_DATA_ format for exact 3 required fields (Name, Location, Suggestion / Idea)
     const sampleHtml = `
       <html><body>
       <input type="hidden" name="fbzx" value="9876543210">
-      <script>var FB_PUBLIC_LOAD_DATA_ = [null,["Feedback",[[101,"Your Name",null,0,[[111222333,null,1]]],[102,"Your Location (City, Country)",null,0,[[444555666,null,1]]],[103,"Description & Suggestions",null,1,[[777888999,null,1]]]]],null,null];</script>
+      <script>var FB_PUBLIC_LOAD_DATA_ = [null,["Feedback",[[101,"Name",null,0,[[111222333,null,1]]],[102,"Location (City, Country)",null,0,[[444555666,null,1]]],[103,"Suggestion / Idea",null,1,[[777888999,null,1]]]]],null,null];</script>
       </body></html>
     `;
     const openInspection = extractGoogleFormInspection({
@@ -1260,7 +1283,7 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       assert.equal(closedRes.status, 503);
       assert.equal(closedRes.payload.accepted, false);
 
-      // 2. Open form + Google Forms HTTP 400 rejection must fail
+      // 2. Open form + Google Forms HTTP 400 rejection must fail and allow retry with same content
       globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
         if (!init?.method || init.method === 'GET') {
           return new Response(sampleHtml, { status: 200 });
@@ -1273,13 +1296,13 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
         body: {
           visitorName: 'Aarav',
           visitorLocation: 'Delhi, India',
-          suggestions: 'Great DNS guide.',
+          suggestions: 'Add BitLocker TPM recovery steps.',
         },
       });
       assert.equal(rejectedRes.status, 400);
       assert.equal(rejectedRes.payload.accepted, false);
 
-      // 3. Open form + confirmed Google Forms response succeeds with accepted: true
+      // 3. Retry with identical payload succeeds once Google Forms accepts
       let submittedFormBody = '';
       globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
         if (!init?.method || init.method === 'GET') {
@@ -1302,6 +1325,7 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
       });
       assert.equal(okRes.status, 200);
       assert.equal(okRes.payload.accepted, true);
+      assert.equal(okRes.payload.destination, 'google_forms');
       assert.ok(submittedFormBody.includes('entry.111222333=Aarav'));
       assert.ok(submittedFormBody.includes('entry.444555666=Delhi'));
       assert.ok(submittedFormBody.includes('entry.777888999=Add+BitLocker'));
@@ -1312,8 +1336,8 @@ describe('Pre-Deployment Security & Reliability Fixes', () => {
   });
 });
 
-describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, Analytics & AdSense', () => {
-  it('routes feedback reliably through Google Sheets, Resend, and Webhook with dedup and honeypot protection', async () => {
+describe('Master Production Systems: Feedback Primary Google Forms, Newsletter, Engagement, Analytics & AdSense', () => {
+  it('enforces Google Forms as primary feedback destination with optional secondary mirrors, dedup, and honeypot protection', async () => {
     const crypto = await import('node:crypto');
     const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     const pemKey = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
@@ -1333,6 +1357,13 @@ describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, A
     };
     const origFetch = globalThis.fetch;
 
+    const sampleFormHtml = `
+      <html><body>
+      <input type="hidden" name="fbzx" value="123456789">
+      <script>var FB_PUBLIC_LOAD_DATA_ = [null,["Feedback",[[101,"Name",null,0,[[111222333,null,1]]],[102,"Location (City, Country)",null,0,[[444555666,null,1]]],[103,"Suggestion / Idea",null,1,[[777888999,null,1]]]]],null,null];</script>
+      </body></html>
+    `;
+
     try {
       resetFeedbackRateLimitForTesting();
       resetGoogleTokenCacheForTesting();
@@ -1345,9 +1376,25 @@ describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, A
       process.env.FEEDBACK_WEBHOOK_URL = 'https://hooks.example.org/feedback';
 
       const calledUrls: string[] = [];
-      globalThis.fetch = (async (url: unknown) => {
+      let simulateClosedGoogleForm = false;
+      globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
         const u = String(url);
         calledUrls.push(u);
+        if (u.includes('docs.google.com/forms')) {
+          if (simulateClosedGoogleForm) {
+            return new Response('no longer accepting responses', {
+              status: 302,
+              headers: { location: 'https://docs.google.com/forms/d/e/1FAIpQLScTest/closedform' },
+            });
+          }
+          if (!init?.method || init.method === 'GET') {
+            return new Response(sampleFormHtml, { status: 200 });
+          }
+          return new Response(
+            '<div class="freebirdFormviewerViewResponseConfirmationMessage">Your response has been recorded.</div>',
+            { status: 200 }
+          );
+        }
         if (u.includes('oauth2.googleapis.com/token')) {
           return new Response(JSON.stringify({ access_token: 'mock-token', expires_in: 3600 }), {
             status: 200,
@@ -1356,7 +1403,7 @@ describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, A
         return new Response(JSON.stringify({ ok: true, id: 'msg_123' }), { status: 200 });
       }) as typeof fetch;
 
-      // 1. Honeypot rejection before external API calls
+      // 1. Honeypot rejection before any external API calls
       const spamRes = await handleFeedbackRequest({
         clientIp: '198.51.100.60',
         body: {
@@ -1370,26 +1417,41 @@ describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, A
       assert.equal(spamRes.payload.spamBlocked, true);
       assert.equal(calledUrls.length, 0);
 
-      // 2. Valid structured submission hits Sheets + Webhook + Resend
+      // 2. If primary Google Form fails/is closed, fail strictly without silently falling back to Sheets/Email
+      simulateClosedGoogleForm = true;
+      const failPrimary = await handleFeedbackRequest({
+        clientIp: '198.51.100.60',
+        body: {
+          visitorName: 'Rohan Sharma',
+          visitorLocation: 'Bengaluru, India',
+          suggestions: 'Add Windows 11 24H2 Kerberos PKINIT event ID 19 troubleshooting.',
+        },
+      });
+      assert.equal(failPrimary.status, 503);
+      assert.equal(failPrimary.payload.accepted, false);
+      assert.equal(calledUrls.some((u) => u.includes('sheets.googleapis.com')), false);
+
+      // 3. Valid Google Forms submission succeeds as primary destination + mirrors to Sheets/Webhook/Resend
+      simulateClosedGoogleForm = false;
       const okRes = await handleFeedbackRequest({
         clientIp: '198.51.100.61',
         body: {
           visitorName: 'Rohan Sharma',
           visitorLocation: 'Bengaluru, India',
           suggestions: 'Add Windows 11 24H2 Kerberos PKINIT event ID 19 troubleshooting.',
-          userExperience: 'Helpful Runbook',
-          pagePath: '/issues/kerberos-error',
         },
       });
       assert.equal(okRes.status, 200);
       assert.equal(okRes.payload.accepted, true);
+      assert.equal(okRes.payload.destination, 'google_forms');
       assert.match(String(okRes.payload.submissionId), /^FB-\d{8}-[A-F0-9]{6}$/);
-      assert.deepEqual(okRes.payload.channels, ['google_sheets', 'webhook', 'email']);
+      assert.deepEqual(okRes.payload.channels, ['google_forms', 'google_sheets', 'webhook', 'email']);
+      assert.ok(calledUrls.some((u) => u.includes('docs.google.com/forms')));
       assert.ok(calledUrls.some((u) => u.includes('sheets.googleapis.com')));
       assert.ok(calledUrls.some((u) => u.includes('api.resend.com/emails')));
       assert.ok(calledUrls.some((u) => u.includes('hooks.example.org/feedback')));
 
-      // 3. Immediate duplicate submission returns 409
+      // 4. Immediate duplicate submission returns 409
       const dupRes = await handleFeedbackRequest({
         clientIp: '198.51.100.62',
         body: {

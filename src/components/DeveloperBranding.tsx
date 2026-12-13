@@ -1,22 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2,
   Code2,
   ExternalLink,
   Layers,
   Loader2,
   MessageSquareHeart,
-  RefreshCw,
-  Send,
   Sparkles,
   X,
 } from 'lucide-react';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
-import {
-  trackEvent,
-  trackFeedbackOpened,
-  trackFeedbackSubmitted,
-} from '../utils/analytics';
+import { trackEvent, trackFeedbackOpened } from '../utils/analytics';
+import { getFeedbackFormEmbedConfig } from '../utils/siteConfig';
 import { CONSENT_BANNER_VISIBILITY_EVENT } from './ConsentBanner';
 
 export const WhatsAppIcon: React.FC<{ className?: string }> = ({
@@ -182,31 +176,19 @@ export function openFeedbackModal(): void {
   }
 }
 
-const EXPERIENCE_OPTIONS = [
-  'General Feedback',
-  'Helpful Guide',
-  'Report Outdated Command',
-  'Feature Suggestion',
-] as const;
-
 export const FloatingFeedbackWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [consentBannerVisible, setConsentBannerVisible] = useState(false);
-  const [visitorName, setVisitorName] = useState('');
-  const [visitorLocation, setVisitorLocation] = useState('');
-  const [userExperience, setUserExperience] = useState<string>('General Feedback');
-  const [suggestions, setSuggestions] = useState('');
-  const [honeypot, setHoneypot] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [submissionId, setSubmissionId] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState('');
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+
+  const { embedUrl, directUrl } = getFeedbackFormEmbedConfig();
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onExternalOpen = () => {
+      setIframeLoaded(false);
       setIsOpen(true);
       trackFeedbackOpened('page_trigger');
     };
@@ -241,88 +223,13 @@ export const FloatingFeedbackWidget: React.FC = () => {
     triggerRef.current?.focus();
   };
 
-  const submitFeedback = async () => {
-    if (submitting) return;
-
-    const cleanName = visitorName.trim();
-    const cleanLocation = visitorLocation.trim();
-    const cleanDescription = suggestions.trim();
-
-    if (!cleanName || !cleanLocation || !cleanDescription) {
-      setSubmitError('Please complete Your Name, Your Location, and Description & Suggestions.');
-      return;
-    }
-
-    if (cleanName.length < 2 || cleanLocation.length < 2 || cleanDescription.length < 5) {
-      setSubmitError('Please enter a valid name, location, and at least 5 characters of feedback.');
-      return;
-    }
-
-    setSubmitError('');
-    setSubmitting(true);
-
-    try {
-      const pagePath =
-        typeof window !== 'undefined' && window.location?.pathname
-          ? window.location.pathname
-          : '/';
-
-      const response = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          visitorName: cleanName,
-          visitorLocation: cleanLocation,
-          userExperience,
-          suggestions: cleanDescription,
-          pagePath,
-          website: honeypot,
-        }),
-      });
-
-      const data = (await response.json().catch(() => ({}))) as {
-        accepted?: boolean;
-        submissionId?: string;
-        destination?: string;
-        error?: string;
-      };
-
-      if (!response.ok || data?.accepted !== true) {
-        setSubmitError(
-          typeof data?.error === 'string' && data.error.trim()
-            ? data.error
-            : "We couldn't submit your feedback right now. Please try again in a moment."
-        );
-        return;
-      }
-
-      setSubmissionId(typeof data.submissionId === 'string' ? data.submissionId : null);
-      setSubmitted(true);
-      setVisitorName('');
-      setVisitorLocation('');
-      setSuggestions('');
-      setHoneypot('');
-      trackFeedbackSubmitted(userExperience, data.destination || 'feedback_api');
-    } catch {
-      setSubmitError("We couldn't submit your feedback right now. Please try again in a moment.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void submitFeedback();
-  };
-
   return (
     <>
       <button
         ref={triggerRef}
         type="button"
         onClick={() => {
+          setIframeLoaded(false);
           setIsOpen(true);
           trackFeedbackOpened('floating_feedback');
         }}
@@ -345,13 +252,13 @@ export const FloatingFeedbackWidget: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="feedback-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-2.5 sm:p-5 md:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
-          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#263154] dark:bg-[#0d101b] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-[#1c233a] px-5 py-4">
+          <div className="w-full max-w-2xl h-[88vh] sm:h-[85vh] max-h-[820px] flex flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#263154] dark:bg-[#0d101b] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-[#1c233a] px-4 py-3.5 sm:px-5 sm:py-4 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] text-white dark:text-[#06070d]">
                   <MessageSquareHeart className="h-4 w-4" aria-hidden="true" />
@@ -369,181 +276,63 @@ export const FloatingFeedbackWidget: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={handleClose}
-                aria-label="Close feedback modal"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-500 hover:text-slate-950 dark:border-[#253052] dark:bg-[#131829] dark:text-slate-300 dark:hover:border-[#27d3f0] dark:hover:text-white cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={directUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-500 hover:text-slate-950 dark:border-[#253052] dark:bg-[#131829] dark:text-slate-300 dark:hover:border-[#27d3f0] dark:hover:text-white"
+                >
+                  <span>Open Form</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+
+                <button
+                  ref={closeRef}
+                  type="button"
+                  onClick={handleClose}
+                  aria-label="Close feedback modal"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-500 hover:text-slate-950 dark:border-[#253052] dark:bg-[#131829] dark:text-slate-300 dark:hover:border-[#27d3f0] dark:hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-              {submitted ? (
-                <div className="py-6 text-center space-y-4">
-                  <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
-                    Thank You for Your Feedback
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    Thank you for helping us improve IT SUPPORT! Your feedback has been successfully received.
+            <div className="relative flex-1 min-h-0 bg-white">
+              {!iframeLoaded && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#0d101b] p-6 text-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-sky-600 dark:text-[#27d3f0]" />
+                  <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
+                    Loading official Google Form...
                   </p>
-                  {submissionId && (
-                    <p className="inline-block rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 text-xs font-mono text-emerald-800 dark:text-emerald-300">
-                      Reference ID: {submissionId}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSubmitted(false);
-                        setSubmissionId(null);
-                      }}
-                      className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 hover:border-sky-600 dark:border-[#242c46] dark:bg-[#131829] dark:text-white dark:hover:border-[#27d3f0] cursor-pointer"
-                    >
-                      Submit Another
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleClose}
-                      className="rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2 text-xs font-semibold text-white dark:text-[#06070d] cursor-pointer"
-                    >
-                      Close
-                    </button>
-                  </div>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4" data-testid="feedback-modal-form">
-                  <input
-                    type="text"
-                    name="website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                    className="hidden"
-                  />
-
-                  <div>
-                    <label
-                      htmlFor="feedback-name"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                    >
-                      Your Name <span className="text-rose-600 dark:text-amber-400">*</span>
-                    </label>
-                    <input
-                      id="feedback-name"
-                      name="visitorName"
-                      type="text"
-                      required
-                      maxLength={120}
-                      value={visitorName}
-                      onChange={(e) => setVisitorName(e.target.value)}
-                      placeholder="Enter your name"
-                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#27d3f0]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="feedback-location"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                    >
-                      Your Location <span className="text-rose-600 dark:text-amber-400">*</span>
-                    </label>
-                    <input
-                      id="feedback-location"
-                      name="visitorLocation"
-                      type="text"
-                      required
-                      maxLength={160}
-                      value={visitorLocation}
-                      onChange={(e) => setVisitorLocation(e.target.value)}
-                      placeholder="City and Country"
-                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#27d3f0]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="feedback-experience"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                    >
-                      Feedback Category
-                    </label>
-                    <select
-                      id="feedback-experience"
-                      name="userExperience"
-                      value={userExperience}
-                      onChange={(e) => setUserExperience(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:focus:border-[#27d3f0]"
-                    >
-                      {EXPERIENCE_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="feedback-description"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                    >
-                      Description &amp; Suggestions <span className="text-rose-600 dark:text-amber-400">*</span>
-                    </label>
-                    <textarea
-                      id="feedback-description"
-                      name="suggestions"
-                      required
-                      rows={4}
-                      maxLength={3000}
-                      value={suggestions}
-                      onChange={(e) => setSuggestions(e.target.value)}
-                      placeholder="Share your feedback, issue details, or suggestions..."
-                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none dark:border-[#242c46] dark:bg-[#070911] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#27d3f0]"
-                    />
-                  </div>
-
-                  {submitError && (
-                    <div
-                      role="alert"
-                      className="rounded-lg border border-rose-500/30 bg-rose-50 dark:border-amber-500/30 dark:bg-amber-500/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    >
-                      <p className="text-xs font-medium text-rose-700 dark:text-amber-300">
-                        {submitError}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => void submitFeedback()}
-                        disabled={submitting}
-                        className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-md border border-rose-500/40 dark:border-amber-400/40 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-amber-200 hover:bg-rose-100 dark:hover:bg-amber-500/20 cursor-pointer"
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        <span>Retry</span>
-                      </button>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-5 py-3 text-sm font-bold text-white dark:text-[#06070d] hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
-                  >
-                    {submitting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
-                    <span>{submitting ? 'Submitting...' : 'Submit Feedback'}</span>
-                  </button>
-                </form>
               )}
+
+              <iframe
+                src={embedUrl}
+                title="IT SUPPORT Visitor Feedback Form"
+                data-testid="google-form-embed-iframe"
+                onLoad={() => setIframeLoaded(true)}
+                className="h-full w-full border-0 bg-white"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              >
+                Loading…
+              </iframe>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-[#1c233a] px-4 py-2.5 sm:px-5 text-xs text-slate-500 dark:text-slate-400 shrink-0">
+              <span>Responses go directly to Google Forms.</span>
+              <a
+                href={directUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                <span>Open directly in Google Forms</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>

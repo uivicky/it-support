@@ -10,20 +10,23 @@ Copy `.env.example` to `.env` locally, and configure production keys inside **Ve
 | `GEMINI_API_KEY` | Server only | Google Gemini API key used by `/api/ai/troubleshoot`. |
 | `APP_URL` | Server / Build | Canonical origin (`https://it-support-engg.vercel.app`). |
 
-## 2. Feedback & Newsletter Primary Storage: Google Sheets (Recommended)
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and enable the **Google Sheets API**.
-2. Create a **Service Account** and generate a JSON key (`client_email` and `private_key`).
-3. Create a Google Spreadsheet with two tabs: **`Feedback`** and **`Newsletter`**.
-4. Recommended column headers:
-   - `Feedback` tab row 1: `Submission ID | Timestamp | Name | Location | Suggestions | Status | Category | Page`
-   - `Newsletter` tab row 1: `Subscriber ID | Email | Topic | Subscribed At | Status | Source`
-5. Click **Share** on the spreadsheet and grant **Editor** access to `GOOGLE_SERVICE_ACCOUNT_EMAIL`.
-6. Set in Vercel:
-   - `GOOGLE_SHEETS_SPREADSHEET_ID` (from the Sheet URL `/d/<ID>/edit`)
-   - `GOOGLE_SERVICE_ACCOUNT_EMAIL`
-   - `GOOGLE_PRIVATE_KEY` (paste PEM key; escaped `\n` newlines are supported automatically)
-   - `GOOGLE_SHEETS_FEEDBACK_TAB=Feedback`
-   - `GOOGLE_SHEETS_NEWSLETTER_TAB=Newsletter`
+## 2. Primary Feedback (Google Forms) & Newsletter Storage (Google Sheets)
+1. **Primary Feedback (Google Forms)**:
+   - `/api/feedback` submits directly to the configured 3-field Google Form (`GOOGLE_FEEDBACK_FORM_URL` / `VITE_GOOGLE_FEEDBACK_FORM_URL`) containing **Name**, **Location (City, Country)**, and **Suggestion / Idea** (all 3 required, anonymous, no sign-in required).
+   - Optional entry overrides: `GOOGLE_FORM_ENTRY_NAME`, `GOOGLE_FORM_ENTRY_LOCATION`, `GOOGLE_FORM_ENTRY_DESCRIPTION` (auto-extracted when the Google Form is open).
+2. **Newsletter Storage & Optional Mirror (Google Sheets)**:
+   - Open [Google Cloud Console](https://console.cloud.google.com/) and enable the **Google Sheets API**.
+   - Create a **Service Account** and generate a JSON key (`client_email` and `private_key`).
+   - Create a Google Spreadsheet with a **`Newsletter`** tab (and optional **`Feedback`** mirror tab):
+     - `Newsletter` tab row 1: `Subscriber ID | Email | Topic | Subscribed At | Status | Source`
+     - `Feedback` tab row 1 (optional mirror): `Submission ID | Timestamp | Name | Location | Suggestion / Idea | Status`
+   - Click **Share** on the spreadsheet and grant **Editor** access to `GOOGLE_SERVICE_ACCOUNT_EMAIL`.
+   - Set in Vercel:
+     - `GOOGLE_SHEETS_SPREADSHEET_ID` (from the Sheet URL `/d/<ID>/edit`)
+     - `GOOGLE_SERVICE_ACCOUNT_EMAIL`
+     - `GOOGLE_PRIVATE_KEY` (paste PEM key; escaped `\n` newlines are supported automatically)
+     - `GOOGLE_SHEETS_FEEDBACK_TAB=Feedback`
+     - `GOOGLE_SHEETS_NEWSLETTER_TAB=Newsletter`
 
 ## 3. Email Alerts & Welcome Emails: Resend (`RESEND_API_KEY`)
 1. Verify your sending domain in [Resend](https://resend.com/).

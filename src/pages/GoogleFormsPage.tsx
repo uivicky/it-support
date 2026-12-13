@@ -348,7 +348,7 @@ export const GoogleFormsPage: React.FC = () => {
     const title = newFormTitle.trim() || 'IT SUPPORT Visitor Feedback';
     setPendingAction({
       title: 'Create New 3-Field Google Form?',
-      description: `This will create a new Google Form named "${title}" in your Google Drive with 3 required fields: Your Name, Your Location (City and Country), and Description & Suggestions.`,
+      description: `This will create a new Google Form named "${title}" in your Google Drive with 3 required fields: Name, Location (City, Country), and Suggestion / Idea.`,
       confirmLabel: 'Create Google Form',
       execute: async (token) => {
         const created = await createFeedbackGoogleForm(token, {
@@ -573,7 +573,7 @@ export const GoogleFormsPage: React.FC = () => {
                   className="rounded-xl border border-indigo-200 bg-indigo-50/60 dark:border-[#263154] dark:bg-[#080a12] p-4 space-y-3"
                 >
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Create 3-Field IT Feedback Form (Name, Location, Description &amp; Suggestions)
+                    Create 3-Field IT Feedback Form (Name, Location, Suggestion / Idea)
                   </p>
                   <input
                     type="text"

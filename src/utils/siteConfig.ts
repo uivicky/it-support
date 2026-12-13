@@ -6,8 +6,11 @@
 export const CONSENT_STORAGE_KEY = 'itsupport_consent_v1';
 export const CONSENT_UPDATED_EVENT = 'itsupport-consent-updated';
 export const CONSENT_DISMISSED_SESSION_KEY = 'itsupport_consent_dismissed_v1';
+export const DEFAULT_FEEDBACK_FORM_SHORT_URL = 'https://forms.gle/Tnj7n93u5vfphVoC7';
 export const DEFAULT_PUBLIC_GOOGLE_FORM_URL =
-  'https://docs.google.com/forms/d/e/1FAIpQLScfb3REGo8YJ0OJsoFaV9UZmdR4CC-IoG_I9CLE9huASGvhqg/viewform';
+  'https://docs.google.com/forms/d/e/1FAIpQLSerRswKTNEumCYJPclhP_PzO6u_UMy_dB0rZFgUzlzSzr6MVA/viewform';
+export const DEFAULT_PUBLIC_GOOGLE_FORM_EMBED_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSerRswKTNEumCYJPclhP_PzO6u_UMy_dB0rZFgUzlzSzr6MVA/viewform?embedded=true';
 
 const EEA_UK_CH_COUNTRY_CODES = new Set([
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
@@ -156,16 +159,39 @@ export function normalizeGoogleFormEmbedUrl(raw?: string): string | undefined {
     const parsed = new URL(value);
     if (parsed.protocol !== 'https:') return undefined;
     const host = parsed.hostname.toLowerCase();
-    if (host !== 'docs.google.com' && host !== 'forms.gle') {
+    if (host === 'forms.gle') {
+      const normalizedShortPath = parsed.pathname.replace(/\/+$/, '');
+      if (normalizedShortPath === '/Tnj7n93u5vfphVoC7') {
+        return DEFAULT_PUBLIC_GOOGLE_FORM_EMBED_URL;
+      }
+      return `https://forms.gle${normalizedShortPath}`;
+    }
+    if (host !== 'docs.google.com') {
       return undefined;
     }
-    if (host === 'docs.google.com' && !parsed.searchParams.has('embedded')) {
+    if (!parsed.searchParams.has('embedded')) {
       parsed.searchParams.set('embedded', 'true');
     }
     return parsed.toString();
   } catch {
     return undefined;
   }
+}
+
+export function getFeedbackFormEmbedConfig(overrideUrl?: string): {
+  embedUrl: string;
+  directUrl: string;
+} {
+  const envUrl = readViteEnv('VITE_GOOGLE_FEEDBACK_FORM_URL');
+  const candidate = (overrideUrl ?? envUrl ?? '').trim();
+  const normalizedEmbed = normalizeGoogleFormEmbedUrl(
+    candidate || DEFAULT_PUBLIC_GOOGLE_FORM_URL
+  );
+  const embedUrl = normalizedEmbed || DEFAULT_PUBLIC_GOOGLE_FORM_EMBED_URL;
+  const directUrl = embedUrl.startsWith(DEFAULT_PUBLIC_GOOGLE_FORM_URL)
+    ? DEFAULT_FEEDBACK_FORM_SHORT_URL
+    : embedUrl.replace(/[?&]embedded=true$/, '');
+  return { embedUrl, directUrl };
 }
 
 /**

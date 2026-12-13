@@ -620,7 +620,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             6. Visitor Feedback, Newsletter &amp; External Links
           </h2>
           <p>
-            When you voluntarily submit the Visitor Feedback Form (<code className="font-mono text-xs">/api/feedback</code>) or subscribe to email updates (<code className="font-mono text-xs">/api/newsletter</code>), only the fields you enter (such as your name, city/country, suggestions, or newsletter email address) are processed over HTTPS to our configured Google Sheets storage, Resend transactional email service, or secure webhook destination solely to review feedback or deliver IT runbook digests.
+            When you voluntarily submit the embedded Google Form inside the Visitor Feedback Modal, your entries go directly to Google Forms under Google&apos;s standard form processing. When you subscribe to email updates (<code className="font-mono text-xs">/api/newsletter</code>), only the email address and topic you provide are processed over HTTPS to our configured newsletter storage solely to deliver IT runbook digests.
           </p>
           <p>
             Every newsletter email and endpoint response supports instant one-click or self-service unsubscribe without creating a site account. IT SUPPORT also links to external sites including official Microsoft, Cisco, Ubuntu, and Red Hat documentation, YouTube tutorial searches, and direct WhatsApp links (<code className="font-mono text-xs">wa.me</code>), which are governed by each destination platform&apos;s own privacy policy.
