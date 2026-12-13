@@ -152,6 +152,9 @@ export function inferContentCategory(pathname: string): string {
   if (path.startsWith('/simulator')) return 'simulator';
   if (path.startsWith('/ai-assistant')) return 'ai_assistant';
   if (path.startsWith('/roadmap')) return 'roadmap';
+  if (path.startsWith('/skill-assessment')) return 'skill_assessment';
+  if (path.startsWith('/resume-builder')) return 'resume_builder';
+  if (path.startsWith('/tools')) return 'tools';
   if (path.startsWith('/commands') || path.startsWith('/interview-questions')) return 'reference';
   if (
     path === '/about' ||
@@ -572,6 +575,20 @@ export function trackInternalNavClicked(
     nav_source: source,
     engagement_type: 'internal_navigation',
     completion_status: 'clicked',
+  });
+}
+
+export function trackToolUsed(
+  toolId: string,
+  action: string,
+  category: string = 'tools'
+): void {
+  trackEvent('it_tool_used', {
+    content_id: toolId,
+    content_category: category,
+    tool_action: action.slice(0, 60),
+    engagement_type: 'interactive_tool',
+    completion_status: 'interacted',
   });
 }
 

@@ -54,14 +54,12 @@ export const RoadmapPage: React.FC = () => {
 
   usePageSEO({
     title: 'IT Career Roadmaps & 13-Stage Learning Path',
-    description:
-      'Follow 6 specialized IT career roadmaps (Help Desk, Windows, Networking, Linux, Active Directory, SysAdmin) plus a 13-stage visual learning path.',
+    description: `Follow ${CAREER_ROADMAPS.length} specialized IT career roadmaps (Beginner, Helpdesk, Desktop, Network, M365, Active Directory, Linux, SysAdmin) plus a 13-stage visual learning path.`,
     canonicalPath: '/roadmap',
     breadcrumbs,
     jsonLd: buildCourseSchema({
       name: 'Complete IT Support & Infrastructure Engineering Roadmap',
-      description:
-        'Free 13-stage IT curriculum and 6 role-based career roadmaps covering Help Desk, Windows Support, Networking, Linux, Active Directory, and System Administration.',
+      description: `Free 13-stage IT curriculum and ${CAREER_ROADMAPS.length} role-based career roadmaps covering Beginner IT Support, Helpdesk, Desktop Support, Windows, Networking, M365, Linux, Active Directory, and System Administration.`,
       url: `${CANONICAL_SITE_ORIGIN}/roadmap`,
       courseCode: 'IT-CAREER-TRACKS',
       educationalLevel: 'Beginner to Senior Engineer',
@@ -146,13 +144,13 @@ export const RoadmapPage: React.FC = () => {
         </div>
       </header>
 
-      {/* 6 DEDICATED ROLE-BASED CAREER ROADMAPS */}
+      {/* ROLE-BASED CAREER ROADMAPS */}
       <section aria-labelledby="role-roadmaps-heading" className="mt-8 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-[#8b6cff] inline-flex items-center gap-1.5">
               <Compass className="h-3.5 w-3.5" />
-              <span>6 Specialized Career Tracks · Full Course Curriculum</span>
+              <span>{CAREER_ROADMAPS.length} Specialized Career Tracks · Full Course Curriculum</span>
             </p>
             <h2
               id="role-roadmaps-heading"
@@ -161,13 +159,27 @@ export const RoadmapPage: React.FC = () => {
               Choose Your Role-Focused Career Roadmap
             </h2>
           </div>
-          <Link
-            to="/profile"
-            rel="nofollow"
-            className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap"
-          >
-            Track Saved Roadmap Goals in Profile →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold whitespace-nowrap">
+            <Link
+              to="/skill-assessment"
+              className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-sky-800 hover:border-sky-600 dark:border-[#27d3f0]/40 dark:bg-[#0e1b2a] dark:text-[#27d3f0]"
+            >
+              Not sure where to start? Take Skill Assessment →
+            </Link>
+            <Link
+              to="/resume-builder"
+              className="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-indigo-800 hover:border-indigo-500 dark:border-[#8b6cff]/40 dark:bg-[#15122b] dark:text-[#e9ebf7]"
+            >
+              Build ATS IT Resume →
+            </Link>
+            <Link
+              to="/profile"
+              rel="nofollow"
+              className="text-sky-700 dark:text-[#27d3f0] hover:underline"
+            >
+              My Profile →
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

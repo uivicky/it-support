@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -28,6 +28,8 @@ import {
   getCommonCidrTable,
   subnetMaskToCidr,
 } from '../utils/networkCalc';
+import { DNS_RESOLUTION_SCENARIOS } from '../utils/itToolsEngine';
+import { trackToolUsed } from '../utils/analytics';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import {
@@ -44,8 +46,21 @@ type ToolSection =
   | 'ports'
   | 'ip-guide';
 
+const VALID_TABS: ReadonlySet<ToolSection> = new Set([
+  'visual-lessons',
+  'calculators',
+  'models',
+  'dns',
+  'ports',
+  'ip-guide',
+]);
+
 export const NetworkingToolsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<ToolSection>('visual-lessons');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab') as ToolSection | null;
+  const [activeTab, setActiveTab] = useState<ToolSection>(() =>
+    initialTabParam && VALID_TABS.has(initialTabParam) ? initialTabParam : 'visual-lessons'
+  );
   const [selectedLessonId, setSelectedLessonId] = useState<string>(
     NETWORKING_VISUAL_LESSONS[0].id
   );
@@ -57,8 +72,24 @@ export const NetworkingToolsPage: React.FC = () => {
   const [maskInput, setMaskInput] = useState('255.255.255.192');
   const [maskError, setMaskError] = useState('');
   const [dnsDomain, setDnsDomain] = useState('company.com');
+  const [selectedDnsScenarioId, setSelectedDnsScenarioId] = useState<string>(
+    DNS_RESOLUTION_SCENARIOS[0].id
+  );
   const [portQuery, setPortQuery] = useState('');
   const [selectedOsiLayer, setSelectedOsiLayer] = useState<number>(7);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as ToolSection | null;
+    if (tabParam && VALID_TABS.has(tabParam) && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams, activeTab]);
+
+  const handleSelectTab = (tab: ToolSection) => {
+    setActiveTab(tab);
+    setSearchParams({ tab }, { replace: true });
+    trackToolUsed('networking_studio', `tab_${tab}`, 'networking');
+  };
 
   const breadcrumbs = [
     { name: 'Home', item: '/' },
@@ -159,6 +190,13 @@ export const NetworkingToolsPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
+            to="/tools"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 dark:border-[#27d3f0]/40 bg-sky-50 dark:bg-[#111c30] px-3.5 py-2 text-xs sm:text-sm font-semibold text-sky-800 dark:text-[#27d3f0] hover:border-sky-600 whitespace-nowrap shrink-0"
+          >
+            <span>Network Checklist &amp; Hub</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
             to="/challenges?mode=networking"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#263154] bg-white dark:bg-[#151827] px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 dark:text-white hover:border-indigo-500 dark:hover:border-[#8b6cff] whitespace-nowrap shrink-0"
           >
@@ -190,7 +228,7 @@ export const NetworkingToolsPage: React.FC = () => {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.id as ToolSection)}
+              onClick={() => handleSelectTab(tab.id as ToolSection)}
               className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 active
                   ? 'border-sky-600 dark:border-[#27d3f0] bg-sky-50 dark:bg-[#27d3f0]/15 text-sky-700 dark:text-[#27d3f0]'
@@ -267,7 +305,7 @@ export const NetworkingToolsPage: React.FC = () => {
               {selectedLesson.id === 'subnet-mask' || selectedLesson.id === 'ip-address' ? (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('calculators')}
+                  onClick={() => handleSelectTab('calculators')}
                   className="rounded-lg border border-sky-300 dark:border-[#27d3f0]/50 bg-sky-50 dark:bg-[#111c30] px-3.5 py-2 text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:bg-sky-100 dark:hover:bg-[#162540] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Try in Visual Subnet Calculator →
@@ -275,7 +313,7 @@ export const NetworkingToolsPage: React.FC = () => {
               ) : selectedLesson.id === 'osi-model' || selectedLesson.id === 'tcp-ip-model' ? (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('models')}
+                  onClick={() => handleSelectTab('models')}
                   className="rounded-lg border border-indigo-300 dark:border-[#8b6cff]/50 bg-indigo-50 dark:bg-[#171330] px-3.5 py-2 text-xs font-semibold text-indigo-700 dark:text-[#e9ebf7] hover:border-indigo-500 dark:hover:border-[#8b6cff] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Open Clickable OSI Layers →
@@ -576,6 +614,7 @@ export const NetworkingToolsPage: React.FC = () => {
                       onClick={() => {
                         setIpInput(preset.ip);
                         handleCidrChange(preset.cidr);
+                        trackToolUsed('subnet_calculator', `preset_${preset.cidr}`, 'networking');
                       }}
                       className="rounded-md border border-slate-300 dark:border-[#242c46] bg-slate-50 dark:bg-[#121728] px-2.5 py-1 font-mono text-xs text-slate-700 dark:text-slate-300 hover:border-sky-600 dark:hover:border-[#27d3f0] hover:text-slate-900 dark:hover:text-white cursor-pointer"
                     >
@@ -941,9 +980,106 @@ export const NetworkingToolsPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: DNS LOOKUP GUIDE & COMMAND GENERATOR */}
-      {activeTab === 'dns' && (
+      {/* TAB 3: INTERACTIVE DNS RESOLUTION SIMULATOR + LOOKUP BUILDER */}
+      {activeTab === 'dns' && (() => {
+        const activeDnsScenario =
+          DNS_RESOLUTION_SCENARIOS.find((s) => s.id === selectedDnsScenarioId) ||
+          DNS_RESOLUTION_SCENARIOS[0];
+        return (
         <div className="mt-8 space-y-6">
+          {/* Interactive DNS Resolution Simulator */}
+          <section className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 space-y-5 shadow-sm dark:shadow-none">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                  Interactive DNS Resolver Walkthrough
+                </p>
+                <h2 className="mt-1 font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Simulate Real DNS Lookups &amp; Common Resolution Failures
+                </h2>
+              </div>
+              <span
+                className={`font-mono text-xs font-semibold ${
+                  activeDnsScenario.outcomeHealthy
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-amber-700 dark:text-amber-400'
+                }`}
+              >
+                {activeDnsScenario.outcomeBadge}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {DNS_RESOLUTION_SCENARIOS.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDnsScenarioId(sc.id);
+                    trackToolUsed('dns_simulator', sc.id, 'networking');
+                  }}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    sc.id === activeDnsScenario.id
+                      ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-[#27d3f0] dark:bg-[#27d3f0]/15 dark:text-[#27d3f0]'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-400 dark:border-[#232c48] dark:bg-[#080a12] dark:text-slate-300'
+                  }`}
+                >
+                  {sc.recordType}: {sc.title.split(' (')[0]}
+                </button>
+              ))}
+            </div>
+
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <strong className="font-mono text-sky-700 dark:text-[#27d3f0]">
+                {activeDnsScenario.queryExample} ({activeDnsScenario.recordType})
+              </strong>{' '}
+              — {activeDnsScenario.summary}
+            </p>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {activeDnsScenario.hops.map((hop) => (
+                <div
+                  key={hop.hopName}
+                  className={`rounded-xl border p-4 space-y-1.5 ${
+                    hop.status === 'fail'
+                      ? 'border-rose-500/50 bg-rose-50/40 dark:border-rose-500/40 dark:bg-rose-500/10'
+                      : hop.status === 'warn'
+                      ? 'border-amber-400/50 bg-amber-50/40 dark:border-amber-500/35 dark:bg-amber-500/10'
+                      : 'border-emerald-500/40 bg-emerald-50/30 dark:border-emerald-500/30 dark:bg-emerald-500/5'
+                  }`}
+                >
+                  <p className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                    {hop.hopName}
+                  </p>
+                  <p className="text-[11px] font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                    {hop.role}
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {hop.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center pt-1">
+              <div className="lg:col-span-7 rounded-lg border border-slate-800 dark:border-[#1b233d] bg-slate-900 dark:bg-[#070911] p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="block text-[10px] uppercase text-slate-400">
+                    Verification Command
+                  </span>
+                  <code className="block truncate font-mono text-xs text-[#27d3f0]">
+                    {activeDnsScenario.diagnosticCommand}
+                  </code>
+                </div>
+                <CopyButton text={activeDnsScenario.diagnosticCommand} label="Copy" />
+              </div>
+              <p className="lg:col-span-5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong className="text-slate-900 dark:text-white">Engineer Note:</strong>{' '}
+                {activeDnsScenario.fixNote}
+              </p>
+            </div>
+          </section>
+
           <div className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 shadow-sm dark:shadow-none">
             <label
               htmlFor="dns-domain-input"
@@ -1001,7 +1137,8 @@ export const NetworkingToolsPage: React.FC = () => {
             })}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 4: COMMON PORT REFERENCE */}
       {activeTab === 'ports' && (

@@ -31,14 +31,14 @@ export const SIMULATOR_SCENARIOS: SimulatorScenario[] = [
   {
     id: 'no-internet',
     ticketNumber: 'INC-1041',
-    title: 'No Internet — WiFi Connected With Warning Icon',
+    title: 'DHCP Failure (APIPA 169.254) — WiFi Connected With No Internet',
     difficulty: 'Beginner',
     callerName: 'Maya Patel',
     callerRole: 'Marketing Coordinator',
     problemReport:
       'My laptop is connected to Office-WiFi with full signal bars, yet Chrome says "No Internet" and Slack will not load.',
     environmentClue: 'Windows 11 laptop · Other coworkers in the same room HAVE working internet.',
-    relatedCategory: 'WiFi & LAN',
+    relatedCategory: 'DNS & DHCP',
     verificationCommand: 'ipconfig /renew && ping 8.8.8.8',
     resolutionSummary:
       'Isolated the problem to Maya’s laptop (since coworkers were online), spotted a 169.254.x.x APIPA address in ipconfig, and renewed a valid DHCP lease.',
@@ -780,6 +780,231 @@ export const SIMULATOR_SCENARIOS: SimulatorScenario[] = [
             isCorrect: false,
             feedback:
               'Never tamper with live SAM/SYSTEM/SOFTWARE registry hive files.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'password-reset-request',
+    ticketNumber: 'INC-1051',
+    title: 'Password Reset Request — Urgent Caller Claims Locked Out Before Meeting',
+    difficulty: 'Beginner',
+    callerName: 'Claire Bennett (Unverified Caller)',
+    callerRole: 'Regional Account Director',
+    problemReport:
+      'Hi, I am locked out of my laptop right before a client pitch! Can you please reset my Microsoft 365 & Active Directory password to Summer2026! and read it to me right now?',
+    environmentClue: 'Caller phoned from an unrecognized personal number · Company policy mandates out-of-band MFA identity verification.',
+    relatedCategory: 'User Account & Login Issues',
+    verificationCommand: 'Set-ADAccountPassword clbennett -Reset -NewPassword $sec -PassThru | Set-ADUser -ChangePasswordAtLogon $true',
+    resolutionSummary:
+      'Blocked a potential social-engineering password reset by requiring verified corporate identity + manager/MFA push verification first, issued a high-entropy one-time password delivered via secure verified channel, enforced "User must change password at next logon", and verified MFA sign-in.',
+    steps: [
+      {
+        stepNumber: 1,
+        prompt:
+          'Claire sounds stressed and asks you to set her password to `Summer2026!` immediately over an unknown phone number. What MUST you do first?',
+        options: [
+          {
+            id: 'a',
+            label: 'Verify the caller’s identity using an out-of-band corporate verification step (registered MFA number/push challenge or verified manager callback) before touching the account',
+            isCorrect: true,
+            feedback:
+              'Essential security discipline! Helpdesk urgency is the #1 tactic used in social engineering attacks (such as scattered-spider style intrusions). Never reset credentials without verified out-of-band confirmation.',
+          },
+          {
+            id: 'b',
+            label: 'Reset her password immediately to `Summer2026!` because she claims to be an Account Director',
+            isCorrect: false,
+            feedback:
+              'Dangerous! Attackers routinely spoof executive urgency and caller IDs to hijack high-privilege Microsoft 365 and VPN accounts.',
+          },
+          {
+            id: 'c',
+            label: 'Add her to Domain Admins so she never gets locked out again',
+            isCorrect: false,
+            feedback:
+              'Severe privilege escalation violation—never grant Domain Admin rights to resolve user password requests.',
+          },
+        ],
+      },
+      {
+        stepNumber: 2,
+        prompt:
+          'Out-of-band Microsoft Authenticator Number Matching confirmed Claire’s identity! How do you complete the reset securely?',
+        diagnosticOutput:
+          'Identity Verification: PASSED (Authenticator Number Match)\nAccount: clbennett | MFA Enforced: True',
+        options: [
+          {
+            id: 'a',
+            label: 'Generate a unique random temporary password, check "User must change password at next logon", revoke stale sessions if needed, and confirm successful sign-in',
+            isCorrect: true,
+            feedback:
+              'Clean and compliant! Random one-time credentials + forced change at next logon ensures IT support never retains knowledge of the user’s permanent password.',
+          },
+          {
+            id: 'b',
+            label: 'Disable MFA on her Entra ID account and reuse her old password',
+            isCorrect: false,
+            feedback:
+              'Never disable MFA to expedite logins—disabling MFA leaves the account exposed to credential stuffing and phishing.',
+          },
+          {
+            id: 'c',
+            label: 'Post the temporary password in a public Slack/Teams channel',
+            isCorrect: false,
+            feedback:
+              'Never share credentials in public or multi-user chat channels.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'shared-folder-permissions',
+    ticketNumber: 'INC-1052',
+    title: 'Shared Folder Permissions — "Access Denied" on \\\\FILESRV01\\Finance$',
+    difficulty: 'Intermediate',
+    callerName: 'Daniel Okafor',
+    callerRole: 'Payroll Specialist',
+    problemReport:
+      'I was added to the `SG_Finance_Editors` Active Directory group 5 minutes ago, yet opening `\\\\FILESRV01\\Finance$` still shows "Windows cannot access... You do not have permission."',
+    environmentClue: 'ADUC shows Daniel IS a member of `SG_Finance_Editors` · User has NOT signed out since being added · Share permissions vs NTFS checked.',
+    relatedCategory: 'File Sharing & Permissions',
+    verificationCommand: 'whoami /groups | findstr /i Finance && icacls "\\\\FILESRV01\\Finance$"',
+    resolutionSummary:
+      'Confirmed NTFS + SMB Share permissions granted Modify access to `SG_Finance_Editors`, identified that Kerberos TGT group memberships are only refreshed at logon (`whoami /groups` lacked the new SID), and had Daniel lock/re-sign in (or purge Kerberos tickets via `klist purge`) to load the updated token.',
+    steps: [
+      {
+        stepNumber: 1,
+        prompt:
+          'Active Directory already lists Daniel inside `SG_Finance_Editors`, and NTFS Modify + SMB Change permissions are properly assigned to that group. Why does `whoami /groups` on his PC still NOT list `SG_Finance_Editors`?',
+        options: [
+          {
+            id: 'a',
+            label: 'Windows caches Active Directory security group memberships inside the user’s Kerberos logon token until the user signs out and signs back in (or refreshes Kerberos tickets)',
+            isCorrect: true,
+            feedback:
+              'Classic sysadmin knowledge! Adding someone to an AD security group does not update an already-issued Kerberos TGT/access token until re-authentication (`sign out/in`, or `klist purge` + lock/unlock).',
+          },
+          {
+            id: 'b',
+            label: 'Shared folders require disabling BitLocker on the client laptop',
+            isCorrect: false,
+            feedback:
+              'Full-disk BitLocker encryption on the client has zero relationship to remote SMB/NTFS authorization.',
+          },
+          {
+            id: 'c',
+            label: 'Give `Everyone` Full Control on both SMB Share and NTFS root',
+            isCorrect: false,
+            feedback:
+              'Terrible security risk! Never expose Finance payroll shares to `Everyone Full Control`.',
+          },
+        ],
+      },
+      {
+        stepNumber: 2,
+        prompt:
+          'Daniel signs out and signs back in (`whoami /groups` now shows `SG_Finance_Editors`), yet another teammate in the same group still gets Access Denied. Looking at the server output below, what is blocking access?',
+        diagnosticOutput:
+          'SMB Share Permissions (\\\\FILESRV01\\Finance$): Authenticated Users -> Read Only\nNTFS Security Tab (D:\\Shares\\Finance): SG_Finance_Editors -> Modify',
+        options: [
+          {
+            id: 'a',
+            label: 'Effective SMB + NTFS access uses the MOST RESTRICTIVE intersection—update SMB Share Permissions to grant `Authenticated Users` (or `SG_Finance_Editors`) "Change" so NTFS controls granular access',
+            isCorrect: true,
+            feedback:
+              'Spot on! When SMB Share permission is capped at `Read` and NTFS grants `Modify`, effective access evaluates to `Read` only. Best practice sets SMB Share to `Authenticated Users -> Change` and enforces least-privilege permissions via NTFS.',
+          },
+          {
+            id: 'b',
+            label: 'Assign an explicit `Deny Full Control` rule to `Domain Users` on the folder',
+            isCorrect: false,
+            feedback:
+              'Explicit `Deny` overrides all `Allow` permissions in Windows—every domain user including administrators would be locked out!',
+          },
+          {
+            id: 'c',
+            label: 'Enable SMBv1 legacy protocol on the file server',
+            isCorrect: false,
+            feedback:
+              'SMBv1 is deprecated and vulnerable to ransomware (WannaCry/EternalBlue); keep SMBv3 enabled.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'windows-update-failure',
+    ticketNumber: 'INC-1053',
+    title: 'Windows Update Failure — Cumulative Patch Fails With 0x800f081f / 0x80070005',
+    difficulty: 'Intermediate',
+    callerName: 'Rachel Lin',
+    callerRole: 'Operations Manager',
+    problemReport:
+      'Every morning Windows Update fails installing the monthly Cumulative Update at 72% with error `0x800f081f` ("source files could not be found") and rolls back after 15 minutes.',
+    environmentClue: 'Windows 11 23H2 · 42 GB free space on C: · `C:\\Windows\\SoftwareDistribution` downloads corrupted after VPN disconnect mid-patch.',
+    relatedCategory: 'Windows 10 & Windows 11',
+    verificationCommand: 'DISM /Online /Cleanup-Image /RestoreHealth && sfc /scannow',
+    resolutionSummary:
+      'Stopped `wuauserv` and `bits`, renamed corrupted `SoftwareDistribution` & `catroot2` caches to force a clean metadata refresh, repaired the WinSxS component store with `DISM /RestoreHealth` followed by `sfc /scannow`, and installed the update cleanly.',
+    steps: [
+      {
+        stepNumber: 1,
+        prompt:
+          'Disk space is healthy (42 GB free), yet `0x800f081f` keeps failing during component servicing after a dropped VPN download. Which diagnostic & repair sequence restores Windows servicing integrity safely?',
+        options: [
+          {
+            id: 'a',
+            label: 'Run `DISM /Online /Cleanup-Image /RestoreHealth` first to repair the WinSxS component store, then run `sfc /scannow` to repair protected OS files',
+            isCorrect: true,
+            feedback:
+              'Exact right order! `0x800f081f` means the WinSxS payload source is missing or corrupt. DISM repairs the component store first so `sfc /scannow` has healthy files to copy from.',
+          },
+          {
+            id: 'b',
+            label: 'Shift+Delete `C:\\Windows\\WinSxS` in File Explorer to save space',
+            isCorrect: false,
+            feedback:
+              'Destructive mistake! Deleting `WinSxS` destroys Windows servicing metadata and breaks all future updates and feature repairs.',
+          },
+          {
+            id: 'c',
+            label: 'Turn off the Windows Update service permanently (`sc config wuauserv start= disabled`)',
+            isCorrect: false,
+            feedback:
+              'Disabling security updates leaves the endpoint unpatched against critical CVEs.',
+          },
+        ],
+      },
+      {
+        stepNumber: 2,
+        prompt:
+          'DISM completed cleanly! Before clicking "Check for updates", how do you clear the corrupted partial update cache left from the dropped VPN download?',
+        diagnosticOutput:
+          'DISM: The restore operation completed successfully.\nSFC: Windows Resource Protection did not find any integrity violations.\nCache Status: SoftwareDistribution\\Download contains corrupt 1.4 GB .esd',
+        options: [
+          {
+            id: 'a',
+            label: 'Stop `wuauserv` and `bits` services, rename `C:\\Windows\\SoftwareDistribution` and `System32\\catroot2` (e.g., `.old`), restart services, and re-run Windows Update',
+            isCorrect: true,
+            feedback:
+              'Textbook remediation! Renaming `SoftwareDistribution` and `catroot2` while update services are stopped forces Windows Update to fetch fresh catalog signatures and complete the install cleanly.',
+          },
+          {
+            id: 'b',
+            label: 'Edit the system clock year to 2099 so Windows Update expires old patches',
+            isCorrect: false,
+            feedback:
+              'Manipulating the system clock breaks TLS certificates, Kerberos auth, and Windows Update catalog signatures.',
+          },
+          {
+            id: 'c',
+            label: 'Unplug Ethernet while Windows is configuring updates at reboot',
+            isCorrect: false,
+            feedback:
+              'Interrupting update commits mid-reboot can corrupt boot configuration or leave packages half-staged.',
           },
         ],
       },

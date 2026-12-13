@@ -81,7 +81,7 @@ export const CareerRoadmapDetailPage: React.FC = () => {
       : 'IT Career Roadmap Not Found',
     description: roadmap
       ? roadmap.metaDescription
-      : 'Explore structured Windows, Networking, Linux, Active Directory, Help Desk, and System Administrator roadmaps.',
+      : 'Explore structured IT Support Beginner, Helpdesk, Desktop Support, Windows, Networking, M365, Linux, Active Directory, and System Administrator roadmaps.',
     canonicalPath: roadmap ? roadmap.route : `/roadmap/${slug || ''}`,
     robots: !roadmap ? 'noindex, nofollow' : undefined,
     breadcrumbs,
@@ -95,7 +95,7 @@ export const CareerRoadmapDetailPage: React.FC = () => {
           Career Roadmap Not Found
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
-          Pick one of our 6 specialized IT career roadmaps or open the 13-stage master curriculum below.
+          Pick one of our {CAREER_ROADMAPS.length} specialized IT career roadmaps or open the 13-stage master curriculum below.
         </p>
         <div className="pt-2 flex flex-wrap justify-center gap-3">
           <Link
@@ -242,13 +242,21 @@ export const CareerRoadmapDetailPage: React.FC = () => {
               Check off each milestone as you complete the labs and commands to earn +20 XP in your browser profile.
             </p>
           </div>
-          <Link
-            to={`/challenges?mode=${roadmap.quizModeId}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-800 hover:border-indigo-400 dark:border-[#8b6cff]/45 dark:bg-[#15122b] dark:text-[#27d3f0] whitespace-nowrap shrink-0"
-          >
-            <Trophy className="h-4 w-4" />
-            <span>Take Career Assessment Quiz</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/skill-assessment"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 hover:border-sky-400 dark:border-[#27d3f0]/40 dark:bg-[#0e1b2a] dark:text-[#27d3f0] whitespace-nowrap"
+            >
+              <span>6-Domain Skill Assessment</span>
+            </Link>
+            <Link
+              to={`/challenges?mode=${roadmap.quizModeId}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-800 hover:border-indigo-400 dark:border-[#8b6cff]/45 dark:bg-[#15122b] dark:text-[#27d3f0] whitespace-nowrap"
+            >
+              <Trophy className="h-4 w-4" />
+              <span>Take Career Assessment Quiz</span>
+            </Link>
+          </div>
         </div>
 
         <div className="space-y-5">
@@ -373,6 +381,30 @@ export const CareerRoadmapDetailPage: React.FC = () => {
                         className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
                       >
                         <span>Interactive Packet Lab</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </>
+                  )}
+                  {phase.linkedSimulatorId && (
+                    <>
+                      <span className="text-slate-400">·</span>
+                      <Link
+                        to={`/simulator?ticket=${phase.linkedSimulatorId}`}
+                        className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-300 hover:underline"
+                      >
+                        <span>Solve Workplace Ticket</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </>
+                  )}
+                  {phase.linkedToolRoute && (
+                    <>
+                      <span className="text-slate-400">·</span>
+                      <Link
+                        to={phase.linkedToolRoute.to}
+                        className="inline-flex items-center gap-1 font-medium text-sky-700 dark:text-[#27d3f0] hover:underline"
+                      >
+                        <span>{phase.linkedToolRoute.label}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </>

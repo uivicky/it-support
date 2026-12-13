@@ -10,6 +10,9 @@ export interface EnrichedSEOData {
   searchIntentTitle: string;
   metaDescription: string;
   primaryH1: string;
+  quickAnswerSnippet: string;
+  safetyGuidance: string;
+  troubleshootingAlternatives: string[];
   realWorldExample: string;
   commonMistakes: string[];
   conclusionSummary: string;
@@ -591,10 +594,88 @@ export function generateAdvancedDiagnostics(issue: ITIssue): string[] {
   ];
 }
 
+export function generateQuickAnswerSnippet(issue: ITIssue): string {
+  const stepOne = stripPlainTextFormatting(issue.solutionSteps[0] || '').replace(/\.$/, '');
+  const primaryCmd = stripPlainTextFormatting(issue.commands[0]?.command?.split('\n')[0] || '');
+  const primaryCause = stripPlainTextFormatting(issue.possibleCauses[0] || issue.category).replace(/\.$/, '');
+  const expected = stripPlainTextFormatting(issue.expectedResult).replace(/\.$/, '');
+  const cmdPart = primaryCmd ? ` Run \`${primaryCmd}\` first to confirm baseline state.` : '';
+  const composed = `To resolve ${stripPlainTextFormatting(issue.title)}, first ${stepOne.charAt(0).toLowerCase()}${stepOne.slice(1)}.${cmdPart} This addresses ${primaryCause} and verifies ${expected}.`;
+  return trimAtWordBoundary(composed, 320);
+}
+
+export function generateSafetyGuidance(issue: ITIssue): string {
+  if (issue.safetyWarning && issue.safetyWarning.trim().length > 0) {
+    return issue.safetyWarning.trim();
+  }
+  const profile = getDomainProfile(issue.category);
+  const cmdShell = issue.commands[0]?.shell || 'administrative CLI';
+  return `Start with read-only checks (${profile.telemetryTool}) before altering system files, policies, or ${cmdShell} state. Avoid ${profile.antiPattern}, and capture a restore point, backup, or baseline output before applying changes in production.`;
+}
+
+export function generateTroubleshootingAlternatives(issue: ITIssue): string[] {
+  const profile = getDomainProfile(issue.category);
+  const altCause = (issue.possibleCauses[1] || issue.possibleCauses[0] || profile.escalationLayer).replace(/\.$/, '');
+  const altStep = (issue.solutionSteps[issue.solutionSteps.length - 1] || `Verify ${profile.escalationLayer}`).replace(/\.$/, '');
+  const cat = issue.category.toLowerCase();
+  const hubTip =
+    cat.includes('network') || cat.includes('dns') || cat.includes('wifi') || cat.includes('vpn')
+      ? 'Cross-check subnet masks, DHCP leases, and layer-by-layer reachability using the Network Troubleshooting Checklist (/tools) or Subnet Calculator (/networking-tools).'
+      : cat.includes('linux')
+      ? 'Compare unit logs against an unaffected peer host via journalctl -xe and verify disk/inode headroom (df -h && df -i) before service restarts.'
+      : cat.includes('active directory') || cat.includes('group policy')
+      ? 'Test authentication and policy inheritance from a known-good OU/workstation and confirm Domain Controller time sync (w32tm /query /status) before resetting computer accounts.'
+      : 'Test in Clean Boot or an alternate local profile to isolate third-party driver, extension, or cached profile corruption before escalating to OS repair.';
+
+  return [
+    `Alternate Root Vector: If initial steps leave the error unresolved, inspect ${altCause} via ${profile.telemetryTool}.`,
+    `Secondary Remediation Path: ${altStep} and re-verify in an elevated session or maintenance window.`,
+    hubTip,
+  ];
+}
+
+export function explainIssueCommand(
+  cmd: { command: string; shell: string; note?: string },
+  category: string
+): string {
+  const raw = cmd.command.trim().toLowerCase();
+  const shellLower = cmd.shell.toLowerCase();
+  const elevationNote =
+    shellLower.includes('admin') || shellLower.includes('root') || shellLower.includes('sudo')
+      ? 'Requires elevated/administrative privileges to inspect protected system state or apply changes.'
+      : 'Safe to run in a standard terminal session to capture live diagnostic telemetry.';
+
+  if (raw.startsWith('ipconfig') || raw.includes('get-netip')) {
+    return `Inspects local IPv4/IPv6 leases, subnet mask, default gateway, and DNS server assignments (${elevationNote})`;
+  }
+  if (raw.startsWith('nslookup') || raw.startsWith('dig') || raw.includes('resolve-dnsname')) {
+    return `Queries the active DNS resolver directly to verify record responses, TTL, and authoritative lookups (${elevationNote})`;
+  }
+  if (raw.startsWith('test-netconnection') || raw.startsWith('ping') || raw.startsWith('tracert') || raw.startsWith('traceroute')) {
+    return `Measures network path reachability, round-trip latency, or TCP port handshake status across hops (${elevationNote})`;
+  }
+  if (raw.includes('sfc') || raw.includes('dism')) {
+    return `Scans protected Windows OS image and system files against component store hashes to repair corruption (${elevationNote})`;
+  }
+  if (raw.includes('gpupdate') || raw.includes('gpresult') || raw.includes('dcdiag') || raw.includes('repadmin')) {
+    return `Audits Active Directory replication, Domain Controller health, or Group Policy application order (${elevationNote})`;
+  }
+  if (raw.includes('journalctl') || raw.includes('systemctl')) {
+    return `Reads Linux systemd unit status and structured service logs to pinpoint startup or crash exit codes (${elevationNote})`;
+  }
+  if (cmd.note) {
+    return `${cmd.note.replace(/\.$/, '')}. ${elevationNote}`;
+  }
+  return `Diagnostic command for ${category}: verifies runtime configuration before making changes. ${elevationNote}`;
+}
+
 export function enrichRunbookSEO(issue: ITIssue): EnrichedSEOData {
   const searchIntentTitle = formatSearchIntentTitle(issue);
   const primaryH1 = formatPrimaryH1(issue);
   const metaDescription = buildRunbookMetaDescription(issue);
+  const quickAnswerSnippet = generateQuickAnswerSnippet(issue);
+  const safetyGuidance = generateSafetyGuidance(issue);
+  const troubleshootingAlternatives = generateTroubleshootingAlternatives(issue);
   const realWorldExample = generateRealWorldExample(issue);
   const commonMistakes = generateCommonMistakes(issue);
   const conclusionSummary = generateConclusionSummary(issue);
@@ -607,6 +688,9 @@ export function enrichRunbookSEO(issue: ITIssue): EnrichedSEOData {
     searchIntentTitle,
     metaDescription,
     primaryH1,
+    quickAnswerSnippet,
+    safetyGuidance,
+    troubleshootingAlternatives,
     realWorldExample,
     commonMistakes,
     conclusionSummary,

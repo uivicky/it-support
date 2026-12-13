@@ -12,6 +12,8 @@ export interface CareerRoadmapPhase {
   linkedIssueCategory: ITCategory;
   linkedLessonId?: string;
   linkedLabId?: string;
+  linkedSimulatorId?: string;
+  linkedToolRoute?: { label: string; to: string };
 }
 
 export interface CareerRoadmapDefinition {
@@ -39,13 +41,13 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     id: 'help-desk-engineer',
     slug: 'help-desk-engineer',
     route: '/roadmap/help-desk-engineer',
-    shortTitle: 'Help Desk Engineer',
-    title: 'Help Desk Engineer Roadmap',
+    shortTitle: 'Helpdesk Engineer',
+    title: 'Helpdesk Engineer Roadmap',
     subtitle:
-      'Go from zero IT experience to confident L1/L2 Help Desk Engineer—covering workstation triage, ticketing SLAs, networking isolation, Microsoft 365, printers, and live call etiquette.',
+      'Transition from foundational knowledge to confident L1/L2 Helpdesk Engineer—covering workstation triage, ticketing SLAs, networking isolation, Microsoft 365, printers, and live call etiquette.',
     metaDescription:
-      'Help Desk Engineer Roadmap: 5 phases covering CompTIA A+, Windows 11 triage, TCP/IP & DNS, Active Directory lockouts, and ITIL ticketing.',
-    targetRoles: ['IT Help Desk Technician (L1)', 'Service Desk Analyst', 'Desktop Support Specialist'],
+      'Helpdesk Engineer Roadmap: 5 phases covering CompTIA A+, Windows 11 triage, TCP/IP & DNS, Active Directory lockouts, and ITIL ticketing.',
+    targetRoles: ['IT Help Desk Technician (L1)', 'Service Desk Analyst', 'Technical Support Engineer'],
     certifications: ['CompTIA A+ (Core 1 & 2)', 'ITIL 4 Foundation', 'Microsoft MS-900'],
     estimatedDuration: '6 – 10 Weeks',
     difficultyRange: 'Beginner → Intermediate',
@@ -71,6 +73,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
         commands: ['net stop spooler', 'powercfg /batteryreport', 'wmic diskdrive get status'],
         linkedIssueCategory: 'Laptop & Desktop Hardware',
         linkedLessonId: 'what-is-ram',
+        linkedSimulatorId: 'printer-offline',
       },
       {
         id: 'hd-phase-2',
@@ -88,7 +91,9 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Step through the animated Packet Flow and DNS Resolution labs in the Visual IT Learning Lab.',
         commands: ['ipconfig /all', 'ipconfig /flushdns', 'ping 1.1.1.1', 'nslookup microsoft.com'],
         linkedIssueCategory: 'Networking & TCP/IP',
-        linkedLabId: 'dns-lookup',
+        linkedLabId: 'how-dns-works',
+        linkedSimulatorId: 'no-internet',
+        linkedToolRoute: { label: 'OSI Network Checklist', to: '/tools' },
       },
       {
         id: 'hd-phase-3',
@@ -107,6 +112,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
         commands: ['DISM /Online /Cleanup-Image /RestoreHealth', 'sfc /scannow', 'outlook.exe /safe'],
         linkedIssueCategory: 'Microsoft 365',
         linkedLessonId: 'what-is-an-operating-system',
+        linkedSimulatorId: 'outlook-not-opening',
       },
       {
         id: 'hd-phase-4',
@@ -121,10 +127,11 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Forcing Group Policy updates & reading gpresult',
         ],
         handsOnLab:
-          'Practice verifying Active Directory secure channel health and inspecting user permissions.',
+          'Practice verifying Active Directory secure channel health and solving Password Reset / Lockout tickets.',
         commands: ['whoami /all', 'gpupdate /force', 'gpresult /r'],
         linkedIssueCategory: 'Active Directory',
-        linkedLabId: 'ad-authentication',
+        linkedLabId: 'how-active-directory-works',
+        linkedSimulatorId: 'password-reset-request',
       },
       {
         id: 'hd-phase-5',
@@ -139,26 +146,247 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Mastering top 55 scenario-based interview questions',
         ],
         handsOnLab:
-          'Score 80%+ across the Scenario Quiz and complete L1 Support Interview Questions.',
+          'Score 80%+ across the Scenario Quiz, complete the IT Skill Assessment, and export your L1 Resume.',
         commands: ['systeminfo', 'msinfo32', 'eventvwr.msc'],
         linkedIssueCategory: 'IT Helpdesk & Ticketing',
+        linkedToolRoute: { label: 'IT Skill Assessment', to: '/skill-assessment' },
       },
     ],
     faqs: [
       {
-        question: 'Can I start the Help Desk Engineer Roadmap with zero IT background?',
+        question: 'Can I start the Helpdesk Engineer Roadmap with zero IT background?',
         answer:
-          'Yes. Phase 1 begins with everyday computer hardware and simple analogies, linking directly to our 25 Beginner Lessons so complete newcomers build confidence step by step.',
+          'Yes. Phase 1 begins with everyday computer hardware and simple analogies, linking directly to our 25 Beginner Lessons—or start with the dedicated IT Support Beginner Roadmap first.',
       },
       {
-        question: 'What certifications match this Help Desk Engineer Roadmap?',
+        question: 'What certifications match this Helpdesk Engineer Roadmap?',
         answer:
           'Completing all 5 phases aligns directly with CompTIA A+ (220-1101/1102), ITIL 4 Foundation ticketing workflows, and Microsoft 365 Certified: Fundamentals (MS-900).',
       },
       {
         question: 'How long does it take to become job-ready for L1 Help Desk?',
         answer:
-          'With 1 hour of daily hands-on practice across our 325+ runbooks, CLI trainer, and 10 ticket simulations, most learners reach L1 interview readiness in 6 to 10 weeks.',
+          'With 1 hour of daily hands-on practice across our 325+ runbooks, CLI trainer, and 13 workplace ticket simulations, most learners reach L1 interview readiness in 6 to 10 weeks.',
+      },
+    ],
+  },
+  {
+    id: 'it-support-beginner',
+    slug: 'it-support-beginner',
+    route: '/roadmap/it-support-beginner',
+    shortTitle: 'IT Support Beginner',
+    title: 'IT Support Beginner Roadmap',
+    subtitle:
+      'Designed specifically for total career switchers with zero prior IT experience—learn how computers boot, what IP/DNS/DHCP actually mean, Windows basics, and first-ticket confidence.',
+    metaDescription:
+      'IT Support Beginner Roadmap: zero-to-L1 step-by-step track covering computer parts, operating systems, IP/DNS basics, password security, and beginner labs.',
+    targetRoles: ['Entry-Level IT Trainee', 'Junior Technical Support', 'IT Intern / Apprentice'],
+    certifications: ['Google IT Support Certificate', 'CompTIA Tech+ (FC0-U71)', 'CompTIA A+ Prep'],
+    estimatedDuration: '4 – 6 Weeks',
+    difficultyRange: 'Absolute Beginner',
+    courseLevel: 'Zero Experience Foundation',
+    accent: 'emerald',
+    primaryGuideRoute: { label: '25 Beginner Visual Lessons', to: '/beginners' },
+    quizModeId: 'quick-5',
+    phases: [
+      {
+        id: 'beg-phase-1',
+        phaseNumber: 1,
+        title: 'How Computers Think: CPU, RAM, SSD & Boot Flow',
+        duration: 'Week 1',
+        summary:
+          'Learn everyday analogies comparing CPU (the chef), RAM (the kitchen counter), and SSD storage (the pantry) plus how power reaches Windows.',
+        skills: [
+          'Distinguishing RAM shortages vs full disk drives',
+          'SSD NVMe speed vs spinning HDD reliability',
+          'Power-On Self-Test (POST) & UEFI basics',
+        ],
+        handsOnLab:
+          'Complete Visual Lessons 1–10 and step through the Computer Boot animation in Visual Lab.',
+        commands: ['systeminfo', 'wmic diskdrive get status'],
+        linkedIssueCategory: 'Laptop & Desktop Hardware',
+        linkedLessonId: 'what-is-a-computer',
+        linkedLabId: 'how-computer-boots',
+      },
+      {
+        id: 'beg-phase-2',
+        phaseNumber: 2,
+        title: 'Operating Systems, Windows Navigation & Safe Updates',
+        duration: 'Week 2',
+        summary:
+          'Understand filesystems, Task Manager, background services, Restart vs Fast Startup, and running non-destructive diagnostics.',
+        skills: [
+          'Reading Task Manager CPU, Memory, and Uptime metrics',
+          'Stopping hung apps cleanly without hard power-offs',
+          'Why "Restart" fixes glitches that "Shut down" skips',
+        ],
+        handsOnLab:
+          'Solve the Slow Computer workplace ticket inside the Simulator.',
+        commands: ['taskmgr', 'winver', 'sfc /scannow'],
+        linkedIssueCategory: 'Windows 10 & Windows 11',
+        linkedLessonId: 'what-is-windows',
+        linkedSimulatorId: 'slow-computer',
+      },
+      {
+        id: 'beg-phase-3',
+        phaseNumber: 3,
+        title: 'Plain-English Networking: IP, Router, DNS & DHCP',
+        duration: 'Week 3',
+        summary:
+          'Demystify IP addresses (street address), DNS (internet phonebook), DHCP (automatic room assignment), and WiFi vs Ethernet.',
+        skills: [
+          'Recognizing `192.168.x.x` private IPs vs `169.254.x.x` APIPA failures',
+          'Testing connection with `ping 8.8.8.8` vs `nslookup`',
+          'Tracing packet hops visually',
+        ],
+        handsOnLab:
+          'Step through DNS & DHCP DORA simulations and practice the OSI Network Checklist.',
+        commands: ['ipconfig', 'ping 1.1.1.1', 'nslookup google.com'],
+        linkedIssueCategory: 'Networking & TCP/IP',
+        linkedLessonId: 'what-is-dns',
+        linkedLabId: 'how-dns-works',
+        linkedToolRoute: { label: 'Free IT Tools Hub', to: '/tools' },
+      },
+      {
+        id: 'beg-phase-4',
+        phaseNumber: 4,
+        title: 'Workplace Security Hygiene, MFA & Your First IT Resume',
+        duration: 'Week 4–6',
+        summary:
+          'Understand phishing red flags, password entropy/passphrases, MFA verification rules, and turn your home lab practice into an entry-level IT resume.',
+        skills: [
+          'Spotting social-engineering caller requests',
+          'NIST password passphrase length principles',
+          'Structured troubleshooting notes for hiring managers',
+        ],
+        handsOnLab:
+          'Test passphrases in the Password Strength Lab, pass the Password Reset ticket, and build your starter resume.',
+        commands: ['whoami', 'net user'],
+        linkedIssueCategory: 'Cybersecurity',
+        linkedLessonId: 'what-is-cybersecurity',
+        linkedSimulatorId: 'password-reset-request',
+        linkedToolRoute: { label: 'IT Resume Builder', to: '/resume-builder' },
+      },
+    ],
+    faqs: [
+      {
+        question: 'Do I need a technical degree before starting the IT Support Beginner Roadmap?',
+        answer:
+          'No prior degree or coding knowledge is needed. Every lesson uses everyday analogies paired with safe simulated terminals and guided workplace scenarios.',
+      },
+      {
+        question: 'Which roadmap should I move into after finishing IT Support Beginner?',
+        answer:
+          'Move directly into the Helpdesk Engineer Roadmap or Desktop Support Engineer Roadmap, then evaluate your readiness with our 6-domain IT Skill Assessment.',
+      },
+    ],
+  },
+  {
+    id: 'desktop-support-engineer',
+    slug: 'desktop-support-engineer',
+    route: '/roadmap/desktop-support-engineer',
+    shortTitle: 'Desktop Support',
+    title: 'Desktop Support Engineer Roadmap',
+    subtitle:
+      'Own enterprise endpoint engineering—covering OS imaging & Windows Autopilot, USB-C docking & multi-monitor hardware, BitLocker TPM keys, printers, software deployment, and VIP deskside triage.',
+    metaDescription:
+      'Desktop Support Engineer Roadmap: Windows 11 Autopilot, BitLocker TPM recovery, USB-C docks, Print Spooler, software packaging, and hardware bench diagnostics.',
+    targetRoles: ['Desktop Support Engineer (L2)', 'Field Support Technician', 'Endpoint Deployment Specialist'],
+    certifications: ['Microsoft MD-102', 'CompTIA A+ (Core 1 & 2)', 'Apple Device Support (Optional)'],
+    estimatedDuration: '6 – 9 Weeks',
+    difficultyRange: 'Beginner → Intermediate',
+    courseLevel: 'Enterprise Endpoint & Deskside L2',
+    accent: 'amber',
+    primaryGuideRoute: { label: 'Windows Troubleshooting Guide', to: '/windows-troubleshooting' },
+    quizModeId: 'hardware',
+    phases: [
+      {
+        id: 'desk-phase-1',
+        phaseNumber: 1,
+        title: 'Workstation Hardware Bench, Docking Stations & Thermals',
+        duration: 'Week 1–2',
+        summary:
+          'Isolate faulty USB-C/Thunderbolt docks, flaky laptop batteries, NVMe SMART failures, RAM POST beep codes, and CPU thermal throttling.',
+        skills: [
+          'Powercfg battery & sleep-study diagnostics',
+          'Dock firmware / DisplayLink vs native DP Alt Mode isolation',
+          'Safe ESD cleaning, fan maintenance, and SSD cloning checks',
+        ],
+        handsOnLab:
+          'Diagnose the Laptop Overheating & BIOS Storage Reset tickets in the Workplace Simulator.',
+        commands: ['powercfg /batteryreport', 'powercfg /sleepstudy', 'wmic memorychip get speed,capacity'],
+        linkedIssueCategory: 'Laptop & Desktop Hardware',
+        linkedLessonId: 'what-is-an-ssd',
+        linkedSimulatorId: 'laptop-overheating',
+      },
+      {
+        id: 'desk-phase-2',
+        phaseNumber: 2,
+        title: 'OS Deployment, BitLocker TPM Keys & Boot Recovery',
+        duration: 'Week 3–4',
+        summary:
+          'Enroll Windows 11 endpoints with Autopilot/Intune, suspend BitLocker cleanly prior to BIOS firmware flashes, and repair UEFI EFI partitions.',
+        skills: [
+          'Autopilot Hardware Hash capture & OOBE diagnostics',
+          'Pre-BIOS BitLocker suspension (`Suspend-BitLocker -RebootCount 1`)',
+          'WinRE `bcdboot` rebuilds & `.bak` profile Registry restoration',
+        ],
+        handsOnLab:
+          'Solve the Windows Boot Failure (`INACCESSIBLE_BOOT_DEVICE`) and Windows Update Failure tickets.',
+        commands: ['manage-bde -status', 'dsregcmd /status', 'bcdboot C:\\Windows /s S: /f UEFI'],
+        linkedIssueCategory: 'Windows 10 & Windows 11',
+        linkedLabId: 'how-computer-boots',
+        linkedSimulatorId: 'windows-boot-failure',
+      },
+      {
+        id: 'desk-phase-3',
+        phaseNumber: 3,
+        title: 'Enterprise Printing, Shared Drives & Application Repair',
+        duration: 'Week 5–6',
+        summary:
+          'Deploy reliable Standard TCP/IP printer queues (preventing WSD drops), map SMB/NTFS network shares, and troubleshoot Office/line-of-business MSI installers.',
+        skills: [
+          'Standard TCP/IP Port 9100 vs WSD printer stability',
+          'SMB vs NTFS permission conflicts & mapped drive Group Policy',
+          'Repairing Outlook COM add-ins, OST caches, and Teams cache resets',
+        ],
+        handsOnLab:
+          'Solve the Printer Offline and Shared Folder Permissions workplace tickets.',
+        commands: ['Restart-Service Spooler -Force', 'net use * /delete', 'icacls "D:\\Shares\\Dept"'],
+        linkedIssueCategory: 'Printer & Scanner',
+        linkedLabId: 'how-printer-works',
+        linkedSimulatorId: 'shared-folder-permissions',
+      },
+      {
+        id: 'desk-phase-4',
+        phaseNumber: 4,
+        title: 'Disk Cleanup, Patching & Deskside VIP Escalations',
+        duration: 'Week 7–9',
+        summary:
+          'Reclaim zero-byte system drives safely via DISM component cleanup, resolve cumulative update errors (`0x800f081f`), and document SOP handoffs.',
+        skills: [
+          'Safe `SoftwareDistribution` + `catroot2` cache rebuilds',
+          'Component Store cleanup (`DISM /StartComponentCleanup`)',
+          'Executive deskside communication & root-cause documentation',
+        ],
+        handsOnLab:
+          'Complete the Disk Space Full & Windows Update Simulator cases and verify with the Skill Assessment.',
+        commands: ['DISM /Online /Cleanup-Image /RestoreHealth', 'sfc /scannow', 'cleanmgr /sagerun:1'],
+        linkedIssueCategory: 'Storage & Disk Management',
+        linkedSimulatorId: 'windows-update-failure',
+        linkedToolRoute: { label: 'Skill Assessment', to: '/skill-assessment' },
+      },
+    ],
+    faqs: [
+      {
+        question: 'How does Desktop Support Engineer differ from Helpdesk Engineer?',
+        answer:
+          'Helpdesk focuses heavily on first-contact phone/chat triage and L1 ticket resolution, while Desktop Support Engineers handle hands-on OS imaging, BitLocker/BIOS lifecycle, docking/hardware swaps, deskside VIP escalations, and endpoint configuration.',
+      },
+      {
+        question: 'Which Microsoft certification pairs best with Desktop Support Engineer?',
+        answer:
+          'Microsoft Certified: Endpoint Administrator Associate (Exam MD-102) pairs cleanly alongside CompTIA A+ Core 1 & Core 2.',
       },
     ],
   },
@@ -197,6 +425,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
         commands: ['tasklist /svc', 'netstat -ano', 'msinfo32'],
         linkedIssueCategory: 'Windows 10 & Windows 11',
         linkedLessonId: 'what-is-an-operating-system',
+        linkedSimulatorId: 'slow-computer',
       },
       {
         id: 'win-phase-2',
@@ -211,13 +440,14 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Reclaiming superseded WinSxS space safely',
         ],
         handsOnLab:
-          'Run the Windows Update & Slow Computer runbooks and verify each repair command.',
+          'Run the Windows Update Failure & Slow Computer cases in the Workplace Simulator.',
         commands: [
           'DISM /Online /Cleanup-Image /RestoreHealth',
           'sfc /scannow',
           'Dism.exe /online /Cleanup-Image /StartComponentCleanup',
         ],
         linkedIssueCategory: 'Windows 10 & Windows 11',
+        linkedSimulatorId: 'windows-update-failure',
       },
       {
         id: 'win-phase-3',
@@ -235,7 +465,8 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Walk through the UEFI Bootloader Visual Lab to see every stage from Power On to Winlogon.',
         commands: ['bcdboot C:\\Windows /s S: /f UEFI', 'manage-bde -status', 'regedit'],
         linkedIssueCategory: 'Windows 10 & Windows 11',
-        linkedLabId: 'windows-boot',
+        linkedLabId: 'how-computer-boots',
+        linkedSimulatorId: 'windows-boot-failure',
       },
       {
         id: 'win-phase-4',
@@ -272,13 +503,13 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     id: 'networking',
     slug: 'networking',
     route: '/roadmap/networking',
-    shortTitle: 'Networking',
-    title: 'Networking Roadmap',
+    shortTitle: 'Network Support',
+    title: 'Network Support Engineer Roadmap',
     subtitle:
       'Build rock-solid packet-level intuition—from OSI 7-layer troubleshooting, IPv4 CIDR subnetting, and DHCP DORA to DNS hierarchies, 802.1Q VLAN trunks, WiFi RF tuning, and VPN MTU debugging.',
     metaDescription:
-      'Networking Roadmap for IT engineers: OSI triage, IPv4 CIDR subnetting labs, DHCP Relay, DNS records, VLAN switching, and IPSec VPN MTU tuning.',
-    targetRoles: ['Network Support Technician', 'Junior Network Engineer', 'NOC Analyst'],
+      'Network Support Engineer Roadmap: OSI triage, IPv4 CIDR subnetting labs, DHCP Relay, DNS records, VLAN switching, and IPSec VPN MTU tuning.',
+    targetRoles: ['Network Support Engineer', 'NOC Support Analyst', 'Junior Network Engineer'],
     certifications: ['CompTIA Network+ (N10-009)', 'Cisco CCNA (200-301)'],
     estimatedDuration: '8 – 12 Weeks',
     difficultyRange: 'Beginner → Advanced',
@@ -303,7 +534,8 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Watch the Packet Flow & WiFi Router NAT animations inside the Visual IT Learning Lab.',
         commands: ['arp -a', 'getmac /v', 'netsh wlan show interfaces'],
         linkedIssueCategory: 'WiFi & LAN',
-        linkedLabId: 'packet-flow',
+        linkedLabId: 'how-internet-works',
+        linkedToolRoute: { label: 'OSI Network Checklist', to: '/tools' },
       },
       {
         id: 'net-phase-2',
@@ -322,6 +554,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
         commands: ['ipconfig /all', 'route print', 'tracert 8.8.8.8', 'Test-NetConnection -Port 443'],
         linkedIssueCategory: 'Networking & TCP/IP',
         linkedLessonId: 'what-is-an-ip-address',
+        linkedToolRoute: { label: 'Subnet Calculator', to: '/networking-tools?tab=calculators' },
       },
       {
         id: 'net-phase-3',
@@ -336,10 +569,12 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Resolving stale DNS cache & NXDOMAIN poisoning',
         ],
         handsOnLab:
-          'Run through the DHCP DORA & DNS Resolution animated simulations step-by-step.',
+          'Run through the DHCP DORA & DNS Resolution Simulator and solve the DNS Failure ticket.',
         commands: ['ipconfig /release', 'ipconfig /renew', 'nslookup -type=mx gmail.com', 'Resolve-DnsName'],
         linkedIssueCategory: 'DNS & DHCP',
-        linkedLabId: 'dhcp-dora',
+        linkedLabId: 'how-dhcp-works',
+        linkedSimulatorId: 'dns-failure',
+        linkedToolRoute: { label: 'DNS Resolver Simulator', to: '/networking-tools?tab=dns' },
       },
       {
         id: 'net-phase-4',
@@ -354,17 +589,18 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Zero-trust split-tunnel VPN DNS leaks',
         ],
         handsOnLab:
-          'Simulate a VPN MTU Blackhole inside Visual Lab and solve the Remote VPN Simulator ticket.',
+          'Simulate a VPN Tunnel inside Visual Lab and solve the IPSec VPN MTU Simulator ticket.',
         commands: ['ping -f -l 1472 10.0.0.1', 'netstat -ano | findstr :443', 'ss -tulpn'],
         linkedIssueCategory: 'VPN & Remote Access',
-        linkedLabId: 'vpn-tunnel',
+        linkedLabId: 'how-vpn-works',
+        linkedSimulatorId: 'vpn-not-connecting',
       },
     ],
     faqs: [
       {
         question: 'Do I need physical Cisco switches to follow this Networking Roadmap?',
         answer:
-          'No. Every phase pairs conceptual explanations with our built-in Subnet Calculator, Common Ports Reference, Visual Packet Flow Labs, and simulated CLI Terminal right in your browser.',
+          'No. Every phase pairs conceptual explanations with our built-in Subnet Calculator, Common Ports Reference, DNS Resolver Simulator, Visual Packet Flow Labs, and simulated CLI Terminal right in your browser.',
       },
       {
         question: 'Why does ICMP ping work when websites hang over a VPN?',
@@ -377,12 +613,12 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     id: 'linux',
     slug: 'linux',
     route: '/roadmap/linux',
-    shortTitle: 'Linux Systems',
-    title: 'Linux Roadmap',
+    shortTitle: 'Linux Administrator',
+    title: 'Linux Administrator Roadmap',
     subtitle:
       'Gain production confidence on Ubuntu, Debian, and RHEL/Rocky Linux—covering filesystem permissions, systemd logs, disk & inode rescues, LVM online resizing, SSH hardening, and SELinux.',
     metaDescription:
-      'Linux Roadmap for SysAdmins: filesystem permissions, systemd & journalctl debugging, inode/lsof disk rescue, LVM resize, SSH keys, and SELinux.',
+      'Linux Administrator Roadmap: filesystem permissions, systemd & journalctl debugging, inode/lsof disk rescue, LVM resize, SSH keys, and SELinux.',
     targetRoles: ['Linux Systems Administrator', 'Cloud Infrastructure Engineer', 'DevOps Support Engineer'],
     certifications: ['CompTIA Linux+ (XK0-005)', 'Red Hat RHCSA (EX200)', 'LPIC-1'],
     estimatedDuration: '8 – 10 Weeks',
@@ -422,7 +658,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Spotting OOM Killer events in dmesg & free -h',
         ],
         handsOnLab:
-          'Work through Linux service outage runbooks and inspect Linux interview scenario #4.',
+          'Work through Linux service outage runbooks and inspect Linux interview questions.',
         commands: ['systemctl status nginx', 'journalctl -xeu nginx', 'dmesg -T | grep -i oom'],
         linkedIssueCategory: 'Linux',
       },
@@ -439,7 +675,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Online PV -> VG -> LV expansion (`lvextend -r`)',
         ],
         handsOnLab:
-          'Master all 5 Linux troubleshooting questions and verify storage commands safely.',
+          'Master all Linux troubleshooting questions and verify storage commands safely.',
         commands: ['df -h', 'df -i', 'sudo lsof +L1', 'sudo mount -a', 'lvextend -r -l +100%FREE'],
         linkedIssueCategory: 'Storage & Disk Management',
       },
@@ -475,15 +711,122 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
     ],
   },
   {
+    id: 'microsoft-365-administrator',
+    slug: 'microsoft-365-administrator',
+    route: '/roadmap/microsoft-365-administrator',
+    shortTitle: 'Microsoft 365 Admin',
+    title: 'Microsoft 365 Administrator Roadmap',
+    subtitle:
+      'Administer modern cloud workplaces—mastering Entra ID Conditional Access & MFA, Exchange Online mail flow (SPF/DKIM/DMARC), Outlook desktop profiles, SharePoint/OneDrive permissions, and BEC response.',
+    metaDescription:
+      'Microsoft 365 Administrator Roadmap: Entra ID MFA, Conditional Access, Exchange Online message traces, SPF/DKIM/DMARC, Outlook OST repairs, and Teams/OneDrive.',
+    targetRoles: ['Microsoft 365 Administrator', 'Cloud Workplace Support', 'Collaboration Engineer'],
+    certifications: ['Microsoft MS-900 (M365 Fundamentals)', 'Microsoft MS-102 (M365 Administrator)', 'SC-300'],
+    estimatedDuration: '6 – 9 Weeks',
+    difficultyRange: 'Intermediate → Advanced',
+    courseLevel: 'Cloud Identity & Collaboration Track',
+    accent: 'cyan',
+    primaryGuideRoute: { label: 'Microsoft 365 Troubleshooting Guide', to: '/microsoft-365-guide' },
+    quizModeId: 'scenario',
+    phases: [
+      {
+        id: 'm365-phase-1',
+        phaseNumber: 1,
+        title: 'Entra ID Licensing, MFA & Conditional Access Policies',
+        duration: 'Week 1–2',
+        summary:
+          'Manage Microsoft 365 users, license assignments, phishing-resistant MFA resets, and troubleshoot blocked sign-ins in Entra ID sign-in logs.',
+        skills: [
+          'Reading Entra ID Sign-in Log error codes & CA results',
+          'Requiring Authenticator Number Matching & FIDO2',
+          'Managing Shared Mailboxes without unnecessary licenses',
+        ],
+        handsOnLab:
+          'Practice Entra ID login & Outlook troubleshooting runbooks and solve Password Reset security checks.',
+        commands: ['Connect-MgGraph -Scopes "User.ReadWrite.All"', 'dsregcmd /status'],
+        linkedIssueCategory: 'Microsoft 365',
+        linkedLessonId: 'what-is-microsoft-365',
+        linkedSimulatorId: 'password-reset-request',
+      },
+      {
+        id: 'm365-phase-2',
+        phaseNumber: 2,
+        title: 'Exchange Online, Outlook Connectivity & OST Recovery',
+        duration: 'Week 3–5',
+        summary:
+          'Fix hanging Outlook desktop clients, Autodiscover DNS records, corrupted `.ost` caches, and stalled Teams/Exchange calendars.',
+        skills: [
+          'Outlook Safe Mode (`outlook.exe /safe`) & COM add-in isolation',
+          'Autodiscover CNAME resolution & Cached Exchange Mode',
+          'Rebuilding Mail Profiles cleanly via Control Panel (`mlcfg32.cpl`)',
+        ],
+        handsOnLab:
+          'Trace email delivery visually in the Email Flow Lab and solve the Outlook Freeze simulation.',
+        commands: ['outlook.exe /safe', 'outlook.exe /resetnavpane', 'Test-Mailflow'],
+        linkedIssueCategory: 'Outlook & Exchange',
+        linkedLabId: 'how-email-works',
+        linkedSimulatorId: 'outlook-not-opening',
+      },
+      {
+        id: 'm365-phase-3',
+        phaseNumber: 3,
+        title: 'Mail Flow Diagnostics, SPF/DKIM/DMARC & Anti-Phishing',
+        duration: 'Week 6–7',
+        summary:
+          'Prevent legitimate corporate emails from landing in Spam by enforcing SPF (<= 10 DNS lookups), DKIM CNAME selectors, and DMARC alignment.',
+        skills: [
+          'Running Exchange Online Message Trace for bounced mail',
+          'Troubleshooting 550 5.7.1 & DMARC quarantine failures',
+          'Post-BEC response (`Revoke-MgUserSignInSession` & Inbox Rules audit)',
+        ],
+        handsOnLab:
+          'Use the DNS Resolver Simulator to trace MX and TXT records and read M365 Email Security runbooks.',
+        commands: ['nslookup -type=txt corp.com', 'Get-InboxRule -IncludeHidden', 'Revoke-MgUserSignInSession'],
+        linkedIssueCategory: 'Email Troubleshooting',
+        linkedToolRoute: { label: 'DNS Resolver Simulator', to: '/networking-tools?tab=dns' },
+      },
+      {
+        id: 'm365-phase-4',
+        phaseNumber: 4,
+        title: 'OneDrive Sync, SharePoint Permissions & Teams Governance',
+        duration: 'Week 8–9',
+        summary:
+          'Resolve OneDrive sync loops (`%localappdata%\\Microsoft\\OneDrive\\onedrive.exe /reset`), clean up SharePoint inheritance breaks, and clear Teams media caches.',
+        skills: [
+          'OneDrive Files On-Demand & Known Folder Move (KFM)',
+          'SharePoint External Sharing & Access Denied diagnosis',
+          'Clearing New Teams cache & audio device conflicts',
+        ],
+        handsOnLab:
+          'Review OneDrive & SharePoint runbooks and test your M365 score in the IT Skill Assessment.',
+        commands: ['%localappdata%\\Microsoft\\OneDrive\\onedrive.exe /reset', 'Get-SPOSite'],
+        linkedIssueCategory: 'Microsoft 365',
+        linkedToolRoute: { label: 'IT Skill Assessment', to: '/skill-assessment' },
+      },
+    ],
+    faqs: [
+      {
+        question: 'What is the most important skill for a Microsoft 365 Administrator?',
+        answer:
+          'Understanding Entra ID identity (sign-in logs, MFA, Conditional Access) combined with Exchange Online mail flow diagnostics (Message Trace + SPF/DKIM/DMARC DNS records) solves over 70% of escalated M365 tickets.',
+      },
+      {
+        question: 'Why does Outlook on the Web work when desktop Outlook hangs?',
+        answer:
+          'OWA proves the cloud mailbox and Entra authentication are healthy, narrowing the issue to local Windows Outlook profile corruption, oversized `.ost` cache, or a hanging COM add-in.',
+      },
+    ],
+  },
+  {
     id: 'active-directory',
     slug: 'active-directory',
     route: '/roadmap/active-directory',
-    shortTitle: 'Active Directory',
-    title: 'Active Directory Roadmap',
+    shortTitle: 'Active Directory Admin',
+    title: 'Active Directory Administrator Roadmap',
     subtitle:
       'Become the go-to identity engineer—mastering Domain Controllers, DNS `_msdcs` SRV records, Kerberos vs NTLM, 5 FSMO roles, Group Policy LSDOU precedence, Event ID 4740 lockouts, and Hybrid Entra Sync.',
     metaDescription:
-      'Active Directory Roadmap: Domain Controllers, FSMO roles, AD DNS rules, repadmin & dcdiag checks, GPO MS16-072 delegation, and Windows LAPS.',
+      'Active Directory Administrator Roadmap: Domain Controllers, FSMO roles, AD DNS rules, repadmin & dcdiag checks, GPO MS16-072 delegation, and Windows LAPS.',
     targetRoles: ['Active Directory Administrator', 'L2/L3 Infrastructure Engineer', 'Identity & Access Engineer'],
     certifications: ['Microsoft AZ-800 (Hybrid Server)', 'MS-900 / SC-300'],
     estimatedDuration: '6 – 9 Weeks',
@@ -509,7 +852,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Trace the Active Directory Kerberos Login flow in the Visual IT Learning Lab.',
         commands: ['nltest /dsgetdc:corp.local', 'nslookup -type=srv _ldap._tcp.dc._msdcs.corp.local'],
         linkedIssueCategory: 'Active Directory',
-        linkedLabId: 'ad-authentication',
+        linkedLabId: 'how-active-directory-works',
       },
       {
         id: 'ad-phase-2',
@@ -524,9 +867,10 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Eliminating shared local admin passwords with Windows LAPS',
         ],
         handsOnLab:
-          'Solve the Domain Account Lockout & Trust Failure scenarios in Real-World IT Simulator.',
+          'Solve the Domain Account Lockout & Shared Folder Permissions scenarios in Real-World IT Simulator.',
         commands: ['Test-ComputerSecureChannel -Repair', 'net user jdoe /domain', 'quser'],
         linkedIssueCategory: 'Active Directory',
+        linkedSimulatorId: 'domain-login-failure',
       },
       {
         id: 'ad-phase-3',
@@ -611,6 +955,7 @@ export const CAREER_ROADMAPS: CareerRoadmapDefinition[] = [
           'Explore Windows Server Guide runbooks and test server health workflows.',
         commands: ['vssadmin list writers', 'Restart-Service NlaSvc -Force', 'Set-ClusterQuorum -CloudWitness'],
         linkedIssueCategory: 'Windows Server',
+        linkedSimulatorId: 'shared-folder-permissions',
       },
       {
         id: 'sa-phase-2',

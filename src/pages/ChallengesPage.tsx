@@ -360,17 +360,58 @@ export const ChallengesPage: React.FC = () => {
         </section>
       ) : (
         /* 8 Quiz Modes Grid */
-        <section>
-          <div className="flex items-center justify-between mb-5">
+        <section className="space-y-6">
+          {Object.keys(progress.completedQuizModes).filter((id) => id !== 'daily-spot').length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white dark:border-[#1e2640] dark:bg-[#0d101b] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-['Sora',sans-serif] text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Your Recorded Quiz Results</span>
+                </h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                  {Object.keys(progress.completedQuizModes).filter((id) => id !== 'daily-spot').length} modes completed
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {QUIZ_MODES.map((m) => {
+                  const rec = progress.completedQuizModes[m.id];
+                  if (!rec) return null;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => startMode(m.id)}
+                      className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:border-emerald-600 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-200 cursor-pointer"
+                    >
+                      <span>{m.title}</span>
+                      <span className="font-mono tabular-nums">
+                        {rec.bestScore}/{rec.total} · {rec.attempts}x
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-['Sora',sans-serif] text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               Choose a Quiz or Challenge Mode
             </h2>
-            <Link
-              to="/simulator"
-              className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
-            >
-              Try Ticket Simulator →
-            </Link>
+            <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold">
+              <Link
+                to="/skill-assessment"
+                className="text-indigo-700 dark:text-[#8b6cff] hover:underline"
+              >
+                6-Domain Skill Assessment →
+              </Link>
+              <Link
+                to="/simulator"
+                className="text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                Try Ticket Simulator →
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

@@ -170,6 +170,62 @@ export const DomainGuidePage: React.FC<DomainGuidePageProps> = ({ guide }) => {
         </aside>
       </div>
 
+      {/* Quick Symptom-to-Command Triage Table (Featured Snippet & Fast Scan) */}
+      {domainIssues.length > 0 && (
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] overflow-hidden shadow-xs dark:shadow-none">
+          <div className="border-b border-slate-200 dark:border-[#181e31] px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-['Sora',sans-serif] text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                {guide.title}: Quick Symptom &amp; First Command Matrix
+              </h2>
+              <p className="mt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Compare top {guide.title.toLowerCase()} symptoms with primary root causes and first verification commands.
+              </p>
+            </div>
+            <Link
+              to="/tools"
+              className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap"
+            >
+              Open Free IT Tools Hub →
+            </Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="border-b border-slate-200 dark:border-[#181e31] bg-slate-50 dark:bg-[#090c16] text-xs uppercase text-slate-600 dark:text-slate-400">
+                <tr>
+                  <th className="px-5 py-3">Issue / Symptom</th>
+                  <th className="px-5 py-3">Primary Cause</th>
+                  <th className="px-5 py-3">First Check Command</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-[#161c2e]">
+                {domainIssues.slice(0, 6).map((item) => {
+                  const firstCmd = item.commands[0]?.command?.split('\n')[0] || 'Inspect Event / Service Logs';
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-[#111627]">
+                      <td className="px-5 py-3 font-medium">
+                        <Link
+                          to={`/issues/${item.slug}`}
+                          className="text-sky-700 dark:text-[#27d3f0] hover:underline"
+                        >
+                          {item.title}
+                        </Link>
+                      </td>
+                      <td className="px-5 py-3 text-slate-600 dark:text-slate-300">
+                        {item.possibleCauses[0] || item.category}
+                      </td>
+                      <td className="px-5 py-3 font-mono text-xs text-slate-800 dark:text-slate-200">
+                        {firstCmd}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* Consent-Gated Ad Slot */}
       <AdSlot placement="guide" />
 

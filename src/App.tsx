@@ -40,6 +40,9 @@ const CommandsPage = lazy(() =>
 const NetworkingToolsPage = lazy(() =>
   import('./pages/NetworkingToolsPage').then((m) => ({ default: m.NetworkingToolsPage }))
 );
+const ToolsHubPage = lazy(() =>
+  import('./pages/ToolsHubPage').then((m) => ({ default: m.ToolsHubPage }))
+);
 const InterviewPage = lazy(() =>
   import('./pages/InterviewPage').then((m) => ({ default: m.InterviewPage }))
 );
@@ -83,6 +86,16 @@ const CareerRoadmapDetailPage = lazy(() =>
 const GoogleFormsPage = lazy(() =>
   import('./pages/GoogleFormsPage').then((m) => ({
     default: m.GoogleFormsPage,
+  }))
+);
+const SkillAssessmentPage = lazy(() =>
+  import('./pages/SkillAssessmentPage').then((m) => ({
+    default: m.SkillAssessmentPage,
+  }))
+);
+const ResumeBuilderPage = lazy(() =>
+  import('./pages/ResumeBuilderPage').then((m) => ({
+    default: m.ResumeBuilderPage,
   }))
 );
 
@@ -258,9 +271,12 @@ export default function App() {
             {/* Interactive Tools, CLI Library, Interview Prep & Career Roadmap */}
             <Route path="/commands" element={<CommandsPage />} />
             <Route path="/networking-tools" element={<NetworkingToolsPage />} />
+            <Route path="/tools" element={<ToolsHubPage />} />
             <Route path="/interview-questions" element={<InterviewPage />} />
             <Route path="/roadmap" element={<RoadmapPage />} />
             <Route path="/roadmap/:slug" element={<CareerRoadmapDetailPage />} />
+            <Route path="/skill-assessment" element={<SkillAssessmentPage />} />
+            <Route path="/resume-builder" element={<ResumeBuilderPage />} />
             <Route path="/profile" element={<ProfileDashboardPage />} />
             <Route path="/google-forms" element={<GoogleFormsPage />} />
 

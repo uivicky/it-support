@@ -24,6 +24,7 @@ import {
   Terminal,
   TrendingUp,
   Wifi,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import beginnerImg from '../assets/images/level_complete_beginner_1793481764840.jpg';
@@ -34,6 +35,7 @@ import { BEGINNER_LESSONS } from '../data/beginnerLessonsData';
 import { SIMULATOR_SCENARIOS } from '../data/simulatorData';
 import { VISUAL_LEARNING_LABS } from '../data/learningLabData';
 import { CAREER_ROADMAPS } from '../data/careerRoadmapsData';
+import { QUIZ_MODES } from '../data/quizzesData';
 import {
   CERTIFICATION_ROADMAP,
   HOME_FAQS,
@@ -176,6 +178,29 @@ export const HomePage: React.FC = () => {
         .filter((item): item is NonNullable<typeof item> => Boolean(item))
         .slice(0, 4),
     [progress.recentIssueIds]
+  );
+
+  const bookmarkedIssuesPreview = useMemo(
+    () =>
+      bookmarkedIds
+        .map((id) => ALL_ISSUES.find((item) => item.id === id))
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+        .slice(0, 3),
+    [bookmarkedIds]
+  );
+
+  const recordedQuizEntries = useMemo(
+    () =>
+      Object.entries(progress.completedQuizModes || {})
+        .filter(([modeId]) => modeId !== 'daily-spot')
+        .slice(0, 3)
+        .map(([modeId, rec]) => ({
+          modeId,
+          title: QUIZ_MODES.find((m) => m.id === modeId)?.title || modeId,
+          bestScore: rec.bestScore,
+          total: rec.total,
+        })),
+    [progress.completedQuizModes]
   );
 
   const weeklyTarget = progress.weeklyGoalTarget || 5;
@@ -802,22 +827,66 @@ export const HomePage: React.FC = () => {
               </Link>
             </div>
 
-            {recentViewedIssues.length > 0 && (
-              <div className="pt-3 border-t border-slate-200/80 dark:border-[#1c233d] space-y-2">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Recently Viewed Runbooks
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {recentViewedIssues.map((recent) => (
-                    <Link
-                      key={recent.id}
-                      to={`/issues/${recent.slug}`}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-sky-600 hover:text-sky-700 dark:border-[#232b45] dark:bg-[#090c16] dark:text-slate-300 dark:hover:border-[#27d3f0] truncate max-w-[240px]"
-                    >
-                      {recent.title}
-                    </Link>
-                  ))}
-                </div>
+            {(recentViewedIssues.length > 0 ||
+              bookmarkedIssuesPreview.length > 0 ||
+              recordedQuizEntries.length > 0) && (
+              <div className="pt-3 border-t border-slate-200/80 dark:border-[#1c233d] space-y-3">
+                {recentViewedIssues.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Recently Viewed Runbooks
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {recentViewedIssues.map((recent) => (
+                        <Link
+                          key={recent.id}
+                          to={`/issues/${recent.slug}`}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-sky-600 hover:text-sky-700 dark:border-[#232b45] dark:bg-[#090c16] dark:text-slate-300 dark:hover:border-[#27d3f0] truncate max-w-[240px]"
+                        >
+                          {recent.title}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {bookmarkedIssuesPreview.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Saved Bookmarks ({bookmarkedIds.length})
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {bookmarkedIssuesPreview.map((bm) => (
+                        <Link
+                          key={bm.id}
+                          to={`/issues/${bm.slug}`}
+                          className="rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1 text-xs font-medium text-sky-800 hover:border-sky-600 dark:border-[#243254] dark:bg-[#0e1526] dark:text-[#27d3f0] truncate max-w-[240px]"
+                        >
+                          {bm.title}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {recordedQuizEntries.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Your Best Quiz Scores
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {recordedQuizEntries.map((q) => (
+                        <Link
+                          key={q.modeId}
+                          to={`/challenges?mode=${q.modeId}`}
+                          className="rounded-lg border border-emerald-500/30 bg-emerald-50/60 px-2.5 py-1 text-xs font-mono font-semibold text-emerald-800 hover:border-emerald-600 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                        >
+                          {q.title}: {q.bestScore}/{q.total}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1003,23 +1072,37 @@ export const HomePage: React.FC = () => {
           })}
         </div>
 
-        {/* 6 Role-Focused Career Roadmaps Strip */}
+        {/* Role-Focused Career Roadmaps Strip */}
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#202844] dark:bg-[#0d101b] space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-['Sora',sans-serif] text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                6 Role-Specific IT Career Roadmaps
+                {CAREER_ROADMAPS.length} Role-Specific IT Career Roadmaps
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                Jump directly into your target job track with structured phases, commands, labs, and assessments:
+                Jump directly into your target job track with structured phases, workplace tickets, labs, and assessments:
               </p>
             </div>
-            <Link
-              to="/roadmap"
-              className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap shrink-0"
-            >
-              Compare All Roadmaps →
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/skill-assessment"
+                className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:border-sky-600 dark:border-[#27d3f0]/40 dark:bg-[#0e1b2a] dark:text-[#27d3f0] whitespace-nowrap"
+              >
+                6-Domain Skill Assessment
+              </Link>
+              <Link
+                to="/resume-builder"
+                className="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:border-indigo-500 dark:border-[#8b6cff]/40 dark:bg-[#15122b] dark:text-[#e9ebf7] whitespace-nowrap"
+              >
+                ATS Resume Builder
+              </Link>
+              <Link
+                to="/roadmap"
+                className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline whitespace-nowrap"
+              >
+                Compare All Roadmaps →
+              </Link>
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CAREER_ROADMAPS.map((track) => (
@@ -1056,7 +1139,14 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
-              to="/networking-tools"
+              to="/tools"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2 text-xs sm:text-sm font-bold text-white dark:text-[#06070d] hover:opacity-95 whitespace-nowrap"
+            >
+              <Wrench className="h-4 w-4" />
+              <span>Free IT Tools Hub (7)</span>
+            </Link>
+            <Link
+              to="/networking-tools?tab=calculators"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-sky-700 hover:border-sky-600 dark:border-[#263154] dark:bg-[#151827] dark:text-[#27d3f0] dark:hover:border-[#27d3f0] whitespace-nowrap"
             >
               <Calculator className="h-4 w-4" />

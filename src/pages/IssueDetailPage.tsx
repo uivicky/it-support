@@ -51,7 +51,7 @@ import {
   extractAutoInternalLinks,
   getRelatedTroubleshootingVideos,
 } from '../utils/articleEnhancements';
-import { enrichRunbookSEO } from '../utils/runbookSEO';
+import { enrichRunbookSEO, explainIssueCommand } from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { openFeedbackModal } from '../components/DeveloperBranding';
 import {
@@ -456,6 +456,20 @@ export const IssueDetailPage: React.FC = () => {
           <p className="mt-3 text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300">
             {issue.shortDescription}
           </p>
+
+          {enrichedSEO && (
+            <div
+              aria-label="Quick Fix Summary"
+              className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 dark:border-[#223055] dark:bg-[#0b1020] px-4 py-3.5"
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                Quick Resolution Summary (TL;DR)
+              </p>
+              <p className="mt-1 text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                {enrichedSEO.quickAnswerSnippet}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Share + Progress Action Row */}
@@ -618,8 +632,8 @@ export const IssueDetailPage: React.FC = () => {
           </section>
         </div>
 
-        {/* Safety Warning Banner */}
-        {issue.safetyWarning && (
+        {/* Guaranteed System Safety Guidance Banner */}
+        {(issue.safetyWarning || enrichedSEO?.safetyGuidance) && (
           <div
             role="alert"
             className="rounded-xl border border-amber-400/60 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-4 sm:p-5 flex items-start gap-3.5"
@@ -627,10 +641,10 @@ export const IssueDetailPage: React.FC = () => {
             <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
             <div>
               <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-300">
-                System Safety Warning
+                {issue.safetyWarning ? 'System Safety Warning' : 'Operational Safety Guidance'}
               </h2>
               <p className="mt-1 text-sm leading-relaxed text-amber-900/90 dark:text-amber-100/90">
-                {issue.safetyWarning}
+                {issue.safetyWarning || enrichedSEO?.safetyGuidance}
               </p>
             </div>
           </div>
@@ -750,6 +764,10 @@ export const IssueDetailPage: React.FC = () => {
                 <pre className="overflow-x-auto p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-100">
                   <code>{cmd.command}</code>
                 </pre>
+                <div className="border-t border-slate-800 dark:border-[#181f35] bg-slate-950/60 dark:bg-[#090c17] px-4 py-2 text-xs text-slate-300 leading-relaxed">
+                  <span className="font-semibold text-[#27d3f0]">What it does: </span>
+                  {explainIssueCommand(cmd, issue.category)}
+                </div>
               </div>
             ))}
           </div>
@@ -898,6 +916,25 @@ export const IssueDetailPage: React.FC = () => {
                 </ul>
               </section>
             </div>
+
+            {enrichedSEO.troubleshootingAlternatives.length > 0 && (
+              <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6">
+                <h2 className="font-['Sora',sans-serif] text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
+                  <span>Troubleshooting Alternatives &amp; Escalation Options</span>
+                </h2>
+                <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                  {enrichedSEO.troubleshootingAlternatives.map((alt, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="font-mono text-xs font-bold text-sky-700 dark:text-[#27d3f0] mt-0.5 tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      <span>{alt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {/* Real-World Example, Common Mistakes & Engineering Conclusion */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

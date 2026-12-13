@@ -5,13 +5,58 @@ import { getQuestionsForMode } from '../data/quizzesData';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { trackEvent } from '../utils/analytics';
 
+const DAILY_SPOT_STORAGE_KEY = 'itsupport_daily_spot_v1';
+
+function getTodayLocalIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export const DailyChallengeWidget: React.FC = () => {
   const { progress, completeQuiz } = useLearningProgress();
   const dailyQuestions = useMemo(() => getQuestionsForMode('daily'), []);
   const question = dailyQuestions[0];
+  const todayIso = useMemo(() => getTodayLocalIso(), []);
 
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [xpAwarded, setXpAwarded] = useState<number | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.localStorage.getItem(DAILY_SPOT_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        dateIso?: string;
+        questionId?: string;
+        selectedIdx?: number;
+      };
+      if (parsed.dateIso === todayIso && parsed.questionId === question?.id && typeof parsed.selectedIdx === 'number') {
+        return parsed.selectedIdx;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+  const [xpAwarded, setXpAwarded] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.localStorage.getItem(DAILY_SPOT_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        dateIso?: string;
+        questionId?: string;
+        xpAwarded?: number;
+      };
+      if (parsed.dateIso === todayIso && parsed.questionId === question?.id && typeof parsed.xpAwarded === 'number') {
+        return parsed.xpAwarded;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
 
   if (!question) return null;
 
@@ -24,6 +69,19 @@ export const DailyChallengeWidget: React.FC = () => {
     const won = idx === question.correctIndex;
     const res = completeQuiz('daily-spot', won ? 1 : 0, 1);
     setXpAwarded(res.xpGained);
+    try {
+      window.localStorage.setItem(
+        DAILY_SPOT_STORAGE_KEY,
+        JSON.stringify({
+          dateIso: todayIso,
+          questionId: question.id,
+          selectedIdx: idx,
+          xpAwarded: res.xpGained,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
     trackEvent('daily_challenge_spot_answer', {
       category: question.category,
       correct: won,

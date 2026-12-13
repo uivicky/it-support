@@ -102,13 +102,13 @@ describe('Interactive Learning Upgrade Datasets & Engines', () => {
     });
   });
 
-  it('provides all 8 Visual IT Learning Lab simulations and 10 Real-World IT Simulator scenarios', () => {
+  it('provides all 8 Visual IT Learning Lab simulations and 13 Real-World IT Simulator scenarios', () => {
     assert.equal(VISUAL_LEARNING_LABS.length, 8);
     for (const lab of VISUAL_LEARNING_LABS) {
       assert.ok(lab.stages.length >= 4, `Lab ${lab.id} should have >= 4 stages`);
     }
 
-    assert.equal(SIMULATOR_SCENARIOS.length, 10);
+    assert.equal(SIMULATOR_SCENARIOS.length, 13);
     for (const sc of SIMULATOR_SCENARIOS) {
       assert.equal(sc.steps.length, 2);
       for (const st of sc.steps) {
@@ -423,12 +423,13 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     }
   });
 
-  it('generates canonical sitemap covering 353 canonical indexable URLs and excludes noindex/alias pages', async () => {
+  it('generates canonical sitemap covering 354 canonical indexable URLs and excludes noindex/alias pages', async () => {
     const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
     const xml = buildSitemapXml('https://it-support-engg.vercel.app');
 
     assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/</loc>'));
+    assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/tools</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/windows-troubleshooting</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/issues/windows-update-failed-with-error-0x80070005-access-denied</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/roadmap/help-desk-engineer</loc>'));
@@ -437,12 +438,12 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     assert.ok(!xml.includes('<loc>https://it-support-engg.vercel.app/profile</loc>'));
     assert.ok(!xml.includes('<loc>https://it-support-engg.vercel.app/quick-desk</loc>'));
 
-    // Count URLs in sitemap (28 canonical static routes + 325 issues = 353)
+    // Count URLs in sitemap (34 canonical static routes + 325 issues = 359)
     const urlMatches = xml.match(/<loc>/g);
-    assert.equal(urlMatches?.length, 353, `Expected 353 URLs in sitemap, found ${urlMatches?.length}`);
+    assert.equal(urlMatches?.length, 359, `Expected 359 URLs in sitemap, found ${urlMatches?.length}`);
   });
 
-  it('validates user bookmarks, 6 dedicated career roadmaps, reading time, auto-internal linking, and video guides', async () => {
+  it('validates user bookmarks, 9 dedicated career roadmaps, reading time, auto-internal linking, and video guides', async () => {
     const { CAREER_ROADMAPS } = await import('../data/careerRoadmapsData');
     const {
       calculateIssueReadingTime,
@@ -450,7 +451,7 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
       getRelatedTroubleshootingVideos,
     } = await import('./articleEnhancements');
 
-    assert.equal(CAREER_ROADMAPS.length, 6);
+    assert.equal(CAREER_ROADMAPS.length, 9);
     for (const track of CAREER_ROADMAPS) {
       assert.ok(track.phases.length >= 4, `Roadmap ${track.id} needs >= 4 phases`);
       assert.ok(track.faqs.length >= 2, `Roadmap ${track.id} needs >= 2 FAQs`);
@@ -660,8 +661,8 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
       }
     }
 
-    // 3. Static route SEO resolver covers all 356 concrete paths (353 canonical + 3 utility/alias)
-    assert.equal(getAllPrerenderPaths().length, 356);
+    // 3. Static route SEO resolver covers all 362 concrete paths (359 canonical + 3 utility/alias)
+    assert.equal(getAllPrerenderPaths().length, 362);
 
     const homeSeo = resolveStaticRouteSEO('/');
     assert.equal(homeSeo.canonicalUrl, 'https://it-support-engg.vercel.app/');
@@ -1700,6 +1701,300 @@ describe('Master Production Systems: Feedback Primary Google Forms, Newsletter, 
     assert.equal(mockWin.dataLayer.length, 4, 'Internal traffic opt-out must suppress analytics');
   });
 });
+
+describe('Organic Growth, Free IT Tools Hub, DNS Simulator & Runbook Snippets', () => {
+  it('verifies /tools SEO metadata, api/sitemap.ts parity with scripts/generate-sitemap.ts, and tool analytics', async () => {
+    const { resolveStaticRouteSEO } = await import('./routeSEO');
+    const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
+    const sitemapHandler = (await import('../../api/sitemap')).default;
+    const { inferContentCategory, resetAnalyticsForTesting, trackToolUsed } = await import('./analytics');
+
+    const toolsSeo = resolveStaticRouteSEO('/tools');
+    assert.equal(toolsSeo.canonicalPath, '/tools');
+    assert.equal(toolsSeo.isNotFound, false);
+    assert.ok(toolsSeo.jsonLdSchemas.some((s) => s['@type'] === 'WebApplication'));
+
+    let apiBody = '';
+    let apiStatus = 0;
+    const mockRes = {
+      setHeader: () => mockRes,
+      status: (code: number) => {
+        apiStatus = code;
+        return mockRes;
+      },
+      send: (body: string) => {
+        apiBody = body;
+        return mockRes;
+      },
+    };
+    sitemapHandler({}, mockRes);
+    assert.equal(apiStatus, 200);
+    assert.equal(apiBody, buildSitemapXml('https://it-support-engg.vercel.app'));
+
+    const mockWin = {
+      dataLayer: [] as Array<Record<string, unknown>>,
+      location: {
+        href: 'https://it-support-engg.vercel.app/tools',
+        hostname: 'it-support-engg.vercel.app',
+        pathname: '/tools',
+        search: '',
+      },
+      document: { title: 'Free IT Tools Hub | IT SUPPORT' },
+      navigator: { doNotTrack: '0', webdriver: false },
+    };
+    (globalThis as unknown as { window: typeof mockWin }).window = mockWin;
+    resetAnalyticsForTesting();
+
+    assert.equal(inferContentCategory('/tools'), 'tools');
+    trackToolUsed('password_checker', 'demo_passphrase', 'cybersecurity');
+    assert.equal(mockWin.dataLayer.length, 1);
+    assert.equal(mockWin.dataLayer[0].event, 'it_tool_used');
+    assert.equal(mockWin.dataLayer[0].content_id, 'password_checker');
+  });
+
+  it('validates client-side Password Strength Analyzer, Network Checklist Isolator, and DNS Scenarios', async () => {
+    const {
+      analyzePasswordEducation,
+      diagnoseNetworkChecklist,
+      DNS_RESOLUTION_SCENARIOS,
+      NETWORK_CHECKLIST_STEPS,
+    } = await import('./itToolsEngine');
+
+    // Password analyzer educational behavior
+    const emptyRes = analyzePasswordEducation('');
+    assert.equal(emptyRes.tier, 'Empty');
+    assert.equal(emptyRes.effectiveEntropyBits, 0);
+
+    const weakRes = analyzePasswordEducation('password123');
+    assert.equal(weakRes.tier, 'Very Weak');
+    assert.ok(weakRes.warnings.length > 0);
+
+    const walkRes = analyzePasswordEducation('qwerty12345');
+    assert.ok(walkRes.warnings.some((w) => w.includes('sequences')));
+
+    const strongPhrase = analyzePasswordEducation('copper-lantern-orbit-94');
+    assert.equal(strongPhrase.isPassphraseLike, true);
+    assert.ok(strongPhrase.tier === 'Strong' || strongPhrase.tier === 'Very Strong');
+    assert.ok(strongPhrase.effectiveEntropyBits > weakRes.effectiveEntropyBits);
+
+    // Network checklist maps every step to a valid existing runbook slug & isolates lowest failure
+    const validSlugs = new Set(ALL_ISSUES.map((i) => i.slug));
+    for (const step of NETWORK_CHECKLIST_STEPS) {
+      assert.ok(validSlugs.has(step.relatedIssueSlug), `Invalid slug in checklist: ${step.relatedIssueSlug}`);
+    }
+
+    const isolated = diagnoseNetworkChecklist({
+      'l1-physical': 'pass',
+      'l2-dhcp-ip': 'fail',
+      'l7-dns': 'fail',
+    });
+    assert.equal(isolated.lowestFailedStep?.id, 'l2-dhcp-ip');
+    assert.equal(isolated.passedCount, 1);
+    assert.equal(isolated.failedCount, 2);
+
+    const allPassMap = Object.fromEntries(NETWORK_CHECKLIST_STEPS.map((s) => [s.id, 'pass' as const]));
+    const allGood = diagnoseNetworkChecklist(allPassMap);
+    assert.equal(allGood.lowestFailedStep, null);
+    assert.equal(allGood.passedCount, NETWORK_CHECKLIST_STEPS.length);
+
+    assert.equal(DNS_RESOLUTION_SCENARIOS.length, 5);
+  });
+
+  it('guarantees Quick Answer snippets, fallback Safety Guidance, Alternatives, and Command Explanations across all 325 runbooks', async () => {
+    const { enrichRunbookSEO, explainIssueCommand } = await import('./runbookSEO');
+    for (const issue of ALL_ISSUES) {
+      const enriched = enrichRunbookSEO(issue);
+      assert.ok(enriched.quickAnswerSnippet.length >= 40, `Missing TL;DR on ${issue.id}`);
+      assert.ok(enriched.safetyGuidance.length >= 30, `Missing safetyGuidance on ${issue.id}`);
+      assert.equal(enriched.troubleshootingAlternatives.length, 3, `Expected 3 alternatives on ${issue.id}`);
+      if (issue.commands[0]) {
+        const exp = explainIssueCommand(issue.commands[0], issue.category);
+        assert.ok(exp.length > 20, `Missing command explanation on ${issue.id}`);
+      }
+    }
+  });
+});
+
+describe('Phase 3: Career Roadmaps, Workplace Simulator, Skill Assessment & ATS Resume Builder', () => {
+  it('verifies all 8 requested career roadmaps and validates linked lessons, labs, and simulator IDs', async () => {
+    const { CAREER_ROADMAPS } = await import('../data/careerRoadmapsData');
+    const validLessonIds = new Set(BEGINNER_LESSONS.map((l) => l.id));
+    const validLabIds = new Set(VISUAL_LEARNING_LABS.map((l) => l.id));
+    const validSimulatorIds = new Set(SIMULATOR_SCENARIOS.map((s) => s.id));
+
+    const expectedRolePrefixes = [
+      'IT Support Beginner',
+      'Helpdesk Engineer',
+      'Desktop Support Engineer',
+      'Network Support Engineer',
+      'Microsoft 365 Administrator',
+      'Active Directory Administrator',
+      'Linux Administrator',
+      'System Administrator',
+    ];
+
+    for (const role of expectedRolePrefixes) {
+      assert.ok(
+        CAREER_ROADMAPS.some((r) => r.title.includes(role)),
+        `Missing required career roadmap: ${role}`
+      );
+    }
+
+    for (const track of CAREER_ROADMAPS) {
+      for (const phase of track.phases) {
+        assert.ok(phase.skills.length >= 3, `Phase ${phase.id} must list skills`);
+        if (phase.linkedLessonId) {
+          assert.ok(
+            validLessonIds.has(phase.linkedLessonId),
+            `Invalid linkedLessonId ${phase.linkedLessonId} in ${phase.id}`
+          );
+        }
+        if (phase.linkedLabId) {
+          assert.ok(
+            validLabIds.has(phase.linkedLabId),
+            `Invalid linkedLabId ${phase.linkedLabId} in ${phase.id}`
+          );
+        }
+        if (phase.linkedSimulatorId) {
+          assert.ok(
+            validSimulatorIds.has(phase.linkedSimulatorId),
+            `Invalid linkedSimulatorId ${phase.linkedSimulatorId} in ${phase.id}`
+          );
+        }
+      }
+    }
+  });
+
+  it('covers all 10 required workplace support ticket scenarios in Simulator', () => {
+    const ids = new Set(SIMULATOR_SCENARIOS.map((s) => s.id));
+    for (const requiredId of [
+      'password-reset-request',
+      'domain-login-failure',
+      'outlook-not-opening',
+      'printer-offline',
+      'dns-failure',
+      'no-internet',
+      'slow-computer',
+      'vpn-not-connecting',
+      'shared-folder-permissions',
+      'windows-update-failure',
+    ]) {
+      assert.ok(ids.has(requiredId), `Missing required workplace simulator scenario: ${requiredId}`);
+    }
+  });
+
+  it('evaluates all 6 Skill Assessment domains, sorts weakest first, and tailors recommendations', async () => {
+    const {
+      ASSESSMENT_DOMAINS,
+      evaluateSkillAssessment,
+      SKILL_ASSESSMENT_QUESTIONS,
+    } = await import('./skillAssessmentEngine');
+
+    assert.equal(ASSESSMENT_DOMAINS.length, 6);
+    assert.equal(SKILL_ASSESSMENT_QUESTIONS.length, 18);
+
+    // Scenario A: Score 100% everywhere EXCEPT Networking (0/3) -> Networking must rank weakest & guide recommendation
+    const netWeakAnswers: Record<string, number> = {};
+    for (const q of SKILL_ASSESSMENT_QUESTIONS) {
+      if (q.domain === 'Networking') {
+        netWeakAnswers[q.id] = (q.correctIndex + 1) % 4;
+      } else {
+        netWeakAnswers[q.id] = q.correctIndex;
+      }
+    }
+    const netReport = evaluateSkillAssessment(netWeakAnswers, '2026-12-13T00:00:00Z');
+    assert.equal(netReport.totalCorrect, 15);
+    assert.equal(netReport.totalQuestions, 18);
+    assert.equal(netReport.overallPercent, 83);
+    assert.equal(netReport.readinessTier, 'L2 / Junior SysAdmin Ready');
+    assert.equal(netReport.weakestDomains[0].domain, 'Networking');
+    assert.equal(netReport.weakestDomains[0].percent, 0);
+    assert.equal(netReport.recommendedRoadmapRoute, '/roadmap/networking');
+
+    // Scenario B: Low overall score (< 55%) routes to IT Support Beginner Roadmap
+    const lowAnswers: Record<string, number> = {};
+    for (const q of SKILL_ASSESSMENT_QUESTIONS) {
+      lowAnswers[q.id] = (q.correctIndex + 1) % 4;
+    }
+    const lowReport = evaluateSkillAssessment(lowAnswers, '2026-12-13T00:00:00Z');
+    assert.equal(lowReport.totalCorrect, 0);
+    assert.equal(lowReport.readinessTier, 'IT Support Foundation');
+    assert.equal(lowReport.recommendedRoadmapRoute, '/roadmap/it-support-beginner');
+  });
+
+  it('generates clean ATS Plain Text and Markdown resumes from editable role templates', async () => {
+    const {
+      cloneTemplateDraft,
+      formatResumeAsMarkdown,
+      formatResumeAsPlainText,
+      IT_RESUME_ACTION_BULLETS,
+      RESUME_ROLE_TEMPLATES,
+    } = await import('./resumeBuilderEngine');
+
+    assert.equal(RESUME_ROLE_TEMPLATES.length, 4);
+    assert.ok(IT_RESUME_ACTION_BULLETS.length >= 6);
+
+    const draft = cloneTemplateDraft('desktop-support-engineer');
+    draft.fullName = 'Alex Morgan';
+    draft.targetRole = 'Desktop Support Engineer';
+
+    const plain = formatResumeAsPlainText(draft);
+    assert.match(plain, /Alex Morgan/);
+    assert.match(plain, /TECHNICAL SKILLS/);
+    assert.match(plain, /EXPERIENCE/);
+    assert.match(plain, /IT PROJECTS & HOME LABS/);
+    assert.match(plain, /CERTIFICATIONS/);
+    assert.match(plain, /EDUCATION/);
+
+    const md = formatResumeAsMarkdown(draft);
+    assert.match(md, /^# Alex Morgan/m);
+    assert.match(md, /^## Technical Skills/m);
+  });
+
+  it('verifies /skill-assessment, /resume-builder, and new roadmap SEO + exact sitemap parity', async () => {
+    const { resolveStaticRouteSEO } = await import('./routeSEO');
+    const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
+    const sitemapHandler = (await import('../../api/sitemap')).default;
+    const { inferContentCategory } = await import('./analytics');
+
+    const skillSeo = resolveStaticRouteSEO('/skill-assessment');
+    assert.equal(skillSeo.canonicalPath, '/skill-assessment');
+    assert.equal(skillSeo.isNotFound, false);
+    assert.ok(skillSeo.jsonLdSchemas.some((s) => s['@type'] === 'Quiz'));
+
+    const resumeSeo = resolveStaticRouteSEO('/resume-builder');
+    assert.equal(resumeSeo.canonicalPath, '/resume-builder');
+    assert.equal(resumeSeo.isNotFound, false);
+    assert.ok(resumeSeo.jsonLdSchemas.some((s) => s['@type'] === 'WebApplication'));
+
+    for (const slug of [
+      '/roadmap/it-support-beginner',
+      '/roadmap/desktop-support-engineer',
+      '/roadmap/microsoft-365-administrator',
+    ]) {
+      const seo = resolveStaticRouteSEO(slug);
+      assert.equal(seo.canonicalPath, slug);
+      assert.equal(seo.isNotFound, false);
+    }
+
+    assert.equal(inferContentCategory('/skill-assessment'), 'skill_assessment');
+    assert.equal(inferContentCategory('/resume-builder'), 'resume_builder');
+
+    let apiBody = '';
+    const mockRes = {
+      setHeader: () => mockRes,
+      status: () => mockRes,
+      send: (body: string) => {
+        apiBody = body;
+        return mockRes;
+      },
+    };
+    sitemapHandler({}, mockRes);
+    assert.equal(apiBody, buildSitemapXml('https://it-support-engg.vercel.app'));
+  });
+});
+
+
 
 
 

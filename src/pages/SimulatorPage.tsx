@@ -59,15 +59,15 @@ export const SimulatorPage: React.FC = () => {
   ];
 
   usePageSEO({
-    title: 'Helpdesk & SysAdmin Ticket Simulator (10 Cases)',
+    title: `Helpdesk & SysAdmin Ticket Simulator (${SIMULATOR_SCENARIOS.length} Cases)`,
     description:
-      'Practice real IT incident triage across 10 helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.',
+      `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.`,
     canonicalPath: '/simulator',
     breadcrumbs,
     jsonLd: buildWebApplicationSchema({
       name: 'IT SUPPORT Real-World Helpdesk Ticket Simulator',
       description:
-        'Interactive 10-scenario IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.',
+        `Interactive ${SIMULATOR_SCENARIOS.length}-scenario IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.`,
       url: `${CANONICAL_SITE_ORIGIN}/simulator`,
       applicationCategory: 'EducationalApplication',
     }),
@@ -142,7 +142,7 @@ export const SimulatorPage: React.FC = () => {
             Real-World IT Troubleshooting Simulator
           </h1>
           <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Practice real decision-making across 10 live support tickets. Every option explains why an engineering action works—or why a risky shortcut makes things worse.
+            Practice real decision-making across {SIMULATOR_SCENARIOS.length} live workplace support tickets—covering password resets, account lockouts, Outlook, printers, DNS, DHCP, VPNs, shared folders, slow PCs, and Windows updates. Every option explains why an engineering action works—or why a risky shortcut makes things worse.
           </p>
         </div>
 
@@ -438,10 +438,10 @@ export const SimulatorPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
           <div>
             <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-              All 10 Real-World Helpdesk &amp; SysAdmin Ticket Scenarios
+              All {SIMULATOR_SCENARIOS.length} Real-World Helpdesk &amp; SysAdmin Ticket Scenarios
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              Review all 10 simulated support cases covering APIPA leases, DNS failures, printer spooler hangs, AD account lockouts, BitLocker recovery, and M365 sign-in loops.
+              Review all {SIMULATOR_SCENARIOS.length} simulated workplace cases covering password resets, account lockouts, Outlook connectivity, printer spools, DNS/DHCP failures, slow PCs, VPNs, SMB/NTFS folder permissions, and Windows updates.
             </p>
           </div>
           <Link

@@ -25,11 +25,13 @@ import { VISUAL_LEARNING_LABS } from '../data/learningLabData';
 import { SIMULATOR_SCENARIOS } from '../data/simulatorData';
 import { CAREER_ROADMAPS } from '../data/careerRoadmapsData';
 import { ROADMAP_13_STAGES } from '../data/networkingLessonsAndRoadmap13';
+import { QUIZ_MODES } from '../data/quizzesData';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { IssueCard } from '../components/IssueCard';
 import { NewsletterForm } from '../components/NewsletterForm';
 import { usePageSEO } from '../utils/seo';
+import { loadSavedSkillAssessment } from '../utils/skillAssessmentEngine';
 
 export const ProfileDashboardPage: React.FC = () => {
   const {
@@ -96,6 +98,7 @@ export const ProfileDashboardPage: React.FC = () => {
   const targetTrack =
     CAREER_ROADMAPS.find((r) => r.id === progress.targetRoadmapId) ||
     CAREER_ROADMAPS[0];
+  const savedAssessment = useMemo(() => loadSavedSkillAssessment(), []);
 
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -341,7 +344,7 @@ export const ProfileDashboardPage: React.FC = () => {
             },
             {
               id: 'roadmaps' as const,
-              label: 'Career Roadmaps (6)',
+              label: `Career Roadmaps (${CAREER_ROADMAPS.length})`,
               icon: Compass,
             },
             {
@@ -537,18 +540,81 @@ export const ProfileDashboardPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 className="font-['Sora',sans-serif] text-xl font-bold text-slate-900 dark:text-white">
-                Career Roadmaps Progress (6 Role Tracks + 13-Stage Master Path)
+                Career Roadmaps Progress ({CAREER_ROADMAPS.length} Role Tracks + 13-Stage Master Path)
               </h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 13-Stage Master Progress: {completedStages.length}/{ROADMAP_13_STAGES.length} stages completed.
               </p>
             </div>
-            <Link
-              to="/roadmap"
-              className="text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
-            >
-              Open 13-Stage Visual Journey →
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+              <Link
+                to="/skill-assessment"
+                className="text-indigo-700 dark:text-[#8b6cff] hover:underline"
+              >
+                Skill Assessment →
+              </Link>
+              <Link
+                to="/resume-builder"
+                className="text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                ATS Resume Builder →
+              </Link>
+              <Link
+                to="/roadmap"
+                className="text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                Open 13-Stage Visual Journey →
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white dark:border-[#1f2742] dark:bg-[#0d101b] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {savedAssessment ? (
+              <>
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                    Saved 6-Domain Skill Assessment
+                  </p>
+                  <p className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white">
+                    {savedAssessment.readinessTier} · {savedAssessment.overallPercent}% ({savedAssessment.totalCorrect}/{savedAssessment.totalQuestions})
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Top focus: {savedAssessment.weakestDomains.map((d) => `${d.domain} (${d.percent}%)`).join(', ')}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <Link
+                    to={savedAssessment.recommendedRoadmapRoute}
+                    className="rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-3.5 py-2 text-xs font-bold text-white dark:text-[#06070d]"
+                  >
+                    Open Recommended Track
+                  </Link>
+                  <Link
+                    to="/skill-assessment"
+                    className="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:border-[#263154] dark:bg-[#090c16] dark:text-slate-200"
+                  >
+                    Retake Assessment
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <p className="font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white">
+                    Find Your Weakest IT Domains in 5 Minutes
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Evaluate Windows, Networking, Hardware, Active Directory, M365, and Troubleshooting to get a personalized roadmap.
+                  </p>
+                </div>
+                <Link
+                  to="/skill-assessment"
+                  className="rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2 text-xs font-bold text-white dark:text-[#06070d] shrink-0"
+                >
+                  Start 6-Domain Skill Assessment →
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -638,6 +704,46 @@ export const ProfileDashboardPage: React.FC = () => {
                 {progress.practicedCommands.length} Unique Commands
               </p>
             </Link>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-['Sora',sans-serif] text-xl font-bold text-slate-900 dark:text-white">
+                Completed Quiz Scores ({Object.keys(progress.completedQuizModes).filter((id) => id !== 'daily-spot').length})
+              </h2>
+              <Link
+                to="/challenges"
+                className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
+              >
+                Open Quizzes Arena →
+              </Link>
+            </div>
+            {Object.keys(progress.completedQuizModes).filter((id) => id !== 'daily-spot').length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {QUIZ_MODES.map((m) => {
+                  const rec = progress.completedQuizModes[m.id];
+                  if (!rec) return null;
+                  return (
+                    <Link
+                      key={m.id}
+                      to={`/challenges?mode=${m.id}`}
+                      className="rounded-xl border border-slate-200 bg-white dark:border-[#1f2742] dark:bg-[#0d101b] p-4 hover:border-emerald-500 transition-colors"
+                    >
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                        {m.title}
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                        Best: {rec.bestScore}/{rec.total} · {rec.attempts} attempt(s)
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Complete any topic quiz on the Challenges page to record your scores here.
+              </p>
+            )}
           </div>
 
           <div className="space-y-4">

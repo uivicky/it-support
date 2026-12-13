@@ -723,7 +723,7 @@ export const TermsPage: React.FC = () => {
             4. Acceptable Use &amp; Third-Party References
           </h2>
           <p>
-            Automated scraping attacks, spam submissions, or attempts to bypass server rate limits on <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/ai/troubleshoot</code>, <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/feedback</code>, <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/newsletter</code>, or <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/contact</code> are prohibited. Trademarks and external documentation links belong to their respective platform vendors.
+            Automated scraping attacks, spam submissions, or attempts to bypass server rate limits on <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/ai/troubleshoot</code>, <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/newsletter</code>, or <code className="font-mono text-xs text-sky-700 dark:text-[#27d3f0]">/api/contact</code> are prohibited. Trademarks and external documentation links belong to their respective platform vendors.
           </p>
         </section>
       </div>

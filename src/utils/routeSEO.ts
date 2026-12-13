@@ -44,14 +44,20 @@ export const CANONICAL_STATIC_ROUTES: string[] = [
   '/azure-cloud-guide',
   '/commands',
   '/networking-tools',
+  '/tools',
   '/interview-questions',
   '/roadmap',
+  '/roadmap/it-support-beginner',
   '/roadmap/help-desk-engineer',
+  '/roadmap/desktop-support-engineer',
   '/roadmap/windows-support',
   '/roadmap/networking',
-  '/roadmap/linux',
+  '/roadmap/microsoft-365-administrator',
   '/roadmap/active-directory',
+  '/roadmap/linux',
   '/roadmap/system-administrator',
+  '/skill-assessment',
+  '/resume-builder',
   '/about',
   '/contact',
   '/privacy-policy',
@@ -255,9 +261,8 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/simulator') {
     const scenario = SIMULATOR_SCENARIOS[0];
     return finalizeSEO({
-      title: 'Helpdesk & SysAdmin Ticket Simulator (10 Cases)',
-      description:
-        'Practice real IT incident triage across 10 helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.',
+      title: `Helpdesk & SysAdmin Ticket Simulator (${SIMULATOR_SCENARIOS.length} Cases)`,
+      description: `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} workplace helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.`,
       canonicalPath: '/simulator',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -266,8 +271,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
       ],
       jsonLd: buildWebApplicationSchema({
         name: 'IT SUPPORT Real-World Helpdesk Ticket Simulator',
-        description:
-          'Interactive 10-scenario IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.',
+        description: `Interactive ${SIMULATOR_SCENARIOS.length}-scenario workplace IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.`,
         url: `${CANONICAL_SITE_ORIGIN}/simulator`,
         applicationCategory: 'EducationalApplication',
       }),
@@ -369,6 +373,26 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     });
   }
 
+  if (pathname === '/tools') {
+    return finalizeSEO({
+      title: 'Free IT Tools Hub — Network Checklist, Subnet, DNS & Password Lab',
+      description:
+        'Use 7 free client-side IT tools: Interactive Network Troubleshooting Checklist, IPv4 Subnet Calculator, DNS Simulator, Windows Commands, and Password Strength Lab.',
+      canonicalPath: '/tools',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'Free IT Tools Hub', item: '/tools' },
+      ],
+      jsonLd: buildWebApplicationSchema({
+        name: 'IT SUPPORT Free Interactive IT Engineering Tools Hub',
+        description:
+          'Browser-local IT toolkit featuring an OSI Network Troubleshooting Checklist, Educational Password Strength Checker, IPv4 Subnet Calculator, DNS Lookup Simulator, CLI Trainer, and Interview Practice.',
+        url: `${CANONICAL_SITE_ORIGIN}/tools`,
+        applicationCategory: 'UtilitiesApplication',
+      }),
+    });
+  }
+
   if (pathname === '/interview-questions') {
     return finalizeSEO({
       title: 'IT Interview Questions & Answers (L1–SysAdmin)',
@@ -402,8 +426,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/roadmap') {
     return finalizeSEO({
       title: 'IT Career Roadmaps & 13-Stage Learning Path',
-      description:
-        'Follow 6 specialized IT career roadmaps (Help Desk, Windows, Networking, Linux, Active Directory, SysAdmin) plus a 13-stage visual learning path.',
+      description: `Follow ${CAREER_ROADMAPS.length} specialized IT career roadmaps (Beginner, Helpdesk, Desktop, Network, M365, Active Directory, Linux, SysAdmin) plus a 13-stage visual learning path.`,
       canonicalPath: '/roadmap',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -411,8 +434,7 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
       ],
       jsonLd: buildCourseSchema({
         name: 'Complete IT Support & Infrastructure Engineering Roadmap',
-        description:
-          'Free 13-stage IT curriculum and 6 role-based career roadmaps covering Help Desk, Windows Support, Networking, Linux, Active Directory, and System Administration.',
+        description: `Free 13-stage IT curriculum and ${CAREER_ROADMAPS.length} role-based career roadmaps covering Beginner IT Support, Helpdesk, Desktop Support, Windows, Networking, M365, Linux, Active Directory, and System Administration.`,
         url: `${CANONICAL_SITE_ORIGIN}/roadmap`,
         courseCode: 'IT-CAREER-TRACKS',
         educationalLevel: 'Beginner to Senior Engineer',
@@ -420,6 +442,49 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
           name: r.title,
           description: r.subtitle,
         })),
+      }),
+    });
+  }
+
+  if (pathname === '/skill-assessment') {
+    return finalizeSEO({
+      title: 'IT Support Skill Assessment — 6-Domain Evaluation',
+      description:
+        'Evaluate your IT Support readiness across Windows, Networking, Hardware, Active Directory, Microsoft 365, and Troubleshooting with a personalized study plan.',
+      canonicalPath: '/skill-assessment',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'IT Career Roadmaps', item: '/roadmap' },
+        { name: 'IT Skill Assessment', item: '/skill-assessment' },
+      ],
+      jsonLd: buildQuizSchema({
+        name: 'IT Support 6-Domain Skill Assessment',
+        description:
+          '18-question diagnostic evaluation across Windows, Networking, Hardware, Active Directory, Microsoft 365, and Troubleshooting with tailored roadmap recommendations.',
+        url: `${CANONICAL_SITE_ORIGIN}/skill-assessment`,
+        educationalLevel: 'Beginner to L2 Engineer',
+        about: 'IT Support Readiness & Career Pathing',
+      }),
+    });
+  }
+
+  if (pathname === '/resume-builder') {
+    return finalizeSEO({
+      title: 'ATS-Friendly IT Resume Builder & Role Templates',
+      description:
+        'Create a clean, recruiter-ready IT Support, Helpdesk, Desktop Support, or Junior SysAdmin resume with editable templates, action bullets, and PDF/Text export.',
+      canonicalPath: '/resume-builder',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'IT Tools Hub', item: '/tools' },
+        { name: 'IT Resume Builder', item: '/resume-builder' },
+      ],
+      jsonLd: buildWebApplicationSchema({
+        name: 'IT SUPPORT ATS-Friendly IT Resume Builder',
+        description:
+          'Client-side IT resume generator featuring editable Helpdesk, Beginner, Desktop Support, and SysAdmin templates with skills, labs, certifications, and clean PDF print.',
+        url: `${CANONICAL_SITE_ORIGIN}/resume-builder`,
+        applicationCategory: 'BusinessApplication',
       }),
     });
   }

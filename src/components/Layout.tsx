@@ -37,6 +37,9 @@ const PRIMARY_NAV = [
 ];
 
 const SECONDARY_TOOLS = [
+  { label: 'IT Skill Assessment', to: '/skill-assessment' },
+  { label: 'IT Resume Builder', to: '/resume-builder' },
+  { label: 'Free IT Tools Hub', to: '/tools' },
   { label: 'My Profile & Bookmarks', to: '/profile' },
   { label: 'Google Forms Studio', to: '/google-forms' },
   { label: 'Real-World Simulator', to: '/simulator' },
@@ -56,8 +59,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#06070d] dark:text-[#e9ebf7] selection:bg-[#8b6cff]/25 selection:text-slate-900 dark:selection:text-white transition-colors duration-200">
-      <header className="sticky top-0 z-40 h-16 border-b border-slate-200 bg-white/95 dark:border-[#191f34] dark:bg-[#06070d]/92 backdrop-blur-md">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#06070d] dark:text-[#e9ebf7] print:bg-white print:text-slate-900 selection:bg-[#8b6cff]/25 selection:text-slate-900 dark:selection:text-white transition-colors duration-200">
+      <header className="sticky top-0 z-40 h-16 border-b border-slate-200 bg-white/95 dark:border-[#191f34] dark:bg-[#06070d]/92 backdrop-blur-md print:hidden">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
           {/* Zone 1: Clean Single-Element Brand Wordmark */}
           <Link
@@ -182,7 +185,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-slate-200 bg-white dark:border-[#181e31] dark:bg-[#080a12] mt-20">
+      <footer className="border-t border-slate-200 bg-white dark:border-[#181e31] dark:bg-[#080a12] mt-20 print:hidden">
         <div className="mx-auto max-w-7xl px-4 pt-14 pb-24 sm:px-6 sm:pb-16 lg:px-8">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-6">
             <div className="lg:col-span-2">
@@ -223,7 +226,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </li>
                 <li>
                   <Link to="/simulator" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
-                    Real-World IT Simulator (10)
+                    Real-World IT Simulator (13)
                   </Link>
                 </li>
                 <li>
@@ -232,8 +235,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </Link>
                 </li>
                 <li>
+                  <Link to="/skill-assessment" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    IT Skill Assessment (6 Domains)
+                  </Link>
+                </li>
+                <li>
                   <Link to="/roadmap" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
-                    All IT Career Roadmaps
+                    All IT Career Roadmaps (9)
                   </Link>
                 </li>
                 <li>
@@ -296,6 +304,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <li>
                   <Link to="/commands" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
                     CLI Commands &amp; Terminal
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/tools" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    Free IT Tools Hub (7)
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/resume-builder" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    IT Resume Builder (ATS)
                   </Link>
                 </li>
                 <li>
@@ -372,8 +390,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       </footer>
 
-      <ConsentBanner />
-      <FloatingFeedbackWidget />
+      <div className="print:hidden">
+        <ConsentBanner />
+        <FloatingFeedbackWidget />
+      </div>
     </div>
   );
 };
