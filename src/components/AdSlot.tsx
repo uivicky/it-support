@@ -4,6 +4,7 @@ import {
   ensureAdSenseScriptLoaded,
   isAdPlacementEnabled,
 } from '../utils/adsense';
+import { CONSENT_UPDATED_EVENT } from '../utils/siteConfig';
 
 interface AdSlotProps {
   placement: AdPlacementKey;
@@ -39,8 +40,10 @@ export const AdSlot: React.FC<AdSlotProps> = ({ placement, className = '' }) => 
 
     evaluate();
     window.addEventListener('storage', evaluate);
+    window.addEventListener(CONSENT_UPDATED_EVENT, evaluate);
     return () => {
       window.removeEventListener('storage', evaluate);
+      window.removeEventListener(CONSENT_UPDATED_EVENT, evaluate);
     };
   }, [placement]);
 

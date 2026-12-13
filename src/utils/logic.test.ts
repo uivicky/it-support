@@ -1535,11 +1535,45 @@ describe('Master Production Systems: Feedback Storage, Newsletter, Engagement, A
       recordWeeklyGoalTarget,
     } = await import('./gamification');
     const { isAdPlacementEnabled } = await import('./adsense');
+    const { CONSENT_STORAGE_KEY } = await import('./siteConfig');
 
     // 1. AdSense remains disabled when unconfigured
     assert.deepEqual(isAdPlacementEnabled('home'), { enabled: false });
     assert.deepEqual(isAdPlacementEnabled('article'), { enabled: false });
     assert.deepEqual(isAdPlacementEnabled('guide'), { enabled: false });
+
+    // 1b. When configured, AdSense honors itsupport_consent_v1 opt-out vs opt-in
+    const origPub = process.env.VITE_ADSENSE_PUBLISHER_ID;
+    const origSlot = process.env.VITE_ADSENSE_SLOT_HOME;
+    const origWin = (globalThis as unknown as { window?: unknown }).window;
+    try {
+      process.env.VITE_ADSENSE_PUBLISHER_ID = 'ca-pub-1234567890123456';
+      process.env.VITE_ADSENSE_SLOT_HOME = '1234567890';
+      const consentStore = new Map<string, string>();
+      (globalThis as unknown as { window: unknown }).window = {
+        navigator: { language: 'en-US' },
+        localStorage: {
+          getItem: (k: string) => consentStore.get(k) ?? null,
+        },
+      };
+
+      consentStore.set(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: false, ads: false }));
+      assert.deepEqual(isAdPlacementEnabled('home'), { enabled: false });
+
+      consentStore.set(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: true, ads: true }));
+      assert.deepEqual(isAdPlacementEnabled('home'), {
+        enabled: true,
+        publisherId: 'ca-pub-1234567890123456',
+        slotId: '1234567890',
+      });
+    } finally {
+      if (origPub === undefined) delete process.env.VITE_ADSENSE_PUBLISHER_ID;
+      else process.env.VITE_ADSENSE_PUBLISHER_ID = origPub;
+      if (origSlot === undefined) delete process.env.VITE_ADSENSE_SLOT_HOME;
+      else process.env.VITE_ADSENSE_SLOT_HOME = origSlot;
+      if (origWin === undefined) delete (globalThis as unknown as { window?: unknown }).window;
+      else (globalThis as unknown as { window?: unknown }).window = origWin;
+    }
 
     // 2. Weekly goals, helpful voting, and recently viewed runbooks
     let prog = createInitialProgressState();

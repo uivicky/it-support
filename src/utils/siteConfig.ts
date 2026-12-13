@@ -4,6 +4,7 @@
  */
 
 export const CONSENT_STORAGE_KEY = 'itsupport_consent_v1';
+export const CONSENT_UPDATED_EVENT = 'itsupport-consent-updated';
 export const CONSENT_DISMISSED_SESSION_KEY = 'itsupport_consent_dismissed_v1';
 export const DEFAULT_PUBLIC_GOOGLE_FORM_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScfb3REGo8YJ0OJsoFaV9UZmdR4CC-IoG_I9CLE9huASGvhqg/viewform';
@@ -303,6 +304,7 @@ export function saveAndApplyConsent(prefs: { analytics: boolean; ads: boolean })
       // Ignore storage quota errors
     }
     applyConsentModeV2(next);
+    window.dispatchEvent(new CustomEvent(CONSENT_UPDATED_EVENT, { detail: next }));
   }
 
   return next;

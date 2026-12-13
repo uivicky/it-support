@@ -158,55 +158,79 @@ export async function handleNewsletterUnsubscribe(params: {
   const tabName = process.env.GOOGLE_SHEETS_NEWSLETTER_TAB?.trim() || 'Newsletter';
   const webhookUrl = process.env.NEWSLETTER_WEBHOOK_URL?.trim() || '';
   const channels: string[] = [];
+  const errors: string[] = [];
 
   if (isGoogleSheetsConfigured()) {
-    const rows = await readGoogleSheetRows({ tabName, range: 'A1:F5000', timeoutMs });
-    let foundRowNumber = -1;
-    for (let i = 0; i < rows.length; i += 1) {
-      if ((rows[i]?.[1] || '').trim().toLowerCase() === cleanEmail) {
-        foundRowNumber = i + 1;
+    try {
+      const rows = await readGoogleSheetRows({ tabName, range: 'A1:F5000', timeoutMs });
+      let foundRowNumber = -1;
+      for (let i = 0; i < rows.length; i += 1) {
+        if ((rows[i]?.[1] || '').trim().toLowerCase() === cleanEmail) {
+          foundRowNumber = i + 1;
+        }
       }
+      if (foundRowNumber > 0) {
+        await updateGoogleSheetRange({
+          tabName,
+          range: `E${foundRowNumber}:E${foundRowNumber}`,
+          values: [['unsubscribed']],
+          timeoutMs,
+        });
+      } else {
+        await appendGoogleSheetRow({
+          tabName,
+          timeoutMs,
+          values: [
+            `NL-UNSUB-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+            cleanEmail,
+            'none',
+            new Date().toISOString(),
+            'unsubscribed',
+            'unsubscribe_request',
+          ],
+        });
+      }
+      channels.push('google_sheets');
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Google Sheets unsubscribe update failed.');
     }
-    if (foundRowNumber > 0) {
-      await updateGoogleSheetRange({
-        tabName,
-        range: `E${foundRowNumber}:E${foundRowNumber}`,
-        values: [['unsubscribed']],
-        timeoutMs,
-      });
-    } else {
-      await appendGoogleSheetRow({
-        tabName,
-        timeoutMs,
-        values: [
-          `NL-UNSUB-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-          cleanEmail,
-          'none',
-          new Date().toISOString(),
-          'unsubscribed',
-          'unsubscribe_request',
-        ],
-      });
-    }
-    channels.push('google_sheets');
   }
 
   if (isResendConfigured() && process.env.RESEND_AUDIENCE_ID?.trim()) {
-    await syncResendAudienceContact({ email: cleanEmail, unsubscribed: true, timeoutMs });
-    channels.push('resend_audience');
+    try {
+      await syncResendAudienceContact({ email: cleanEmail, unsubscribed: true, timeoutMs });
+      channels.push('resend_audience');
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Resend audience unsubscribe sync failed.');
+    }
   }
 
   if (isAllowedWebhookUrl(webhookUrl)) {
-    await postJsonWebhook({
-      url: webhookUrl,
-      timeoutMs,
+    try {
+      await postJsonWebhook({
+        url: webhookUrl,
+        timeoutMs,
+        payload: {
+          action: 'unsubscribe',
+          email: cleanEmail,
+          updatedAt: new Date().toISOString(),
+        },
+      });
+      channels.push('webhook');
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Newsletter unsubscribe webhook failed.');
+    }
+  }
+
+  if (channels.length === 0) {
+    return {
+      status: 502,
       payload: {
-        action: 'unsubscribe',
-        email: cleanEmail,
-        updatedAt: new Date().toISOString(),
+        unsubscribed: false,
+        error:
+          errors[0] || 'Unable to process unsubscribe request right now. Please try again shortly.',
       },
-    });
-    channels.push('webhook');
+    };
   }
 
   subscriberStateMap.set(cleanEmail, { status: 'unsubscribed', topic: 'none' });

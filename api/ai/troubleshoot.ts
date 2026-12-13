@@ -283,9 +283,24 @@ export default async function handler(req: any, res: any) {
     req.socket?.remoteAddress ||
     'anonymous';
 
+  let parsedBody: Record<string, unknown> = {};
+  if (typeof req.body === 'string') {
+    try {
+      const parsed = JSON.parse(req.body || '{}');
+      parsedBody =
+        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : {};
+    } catch {
+      return res.status(400).json({ configured: isGeminiConfigured(), error: 'Invalid JSON request body.' });
+    }
+  } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    parsedBody = req.body as Record<string, unknown>;
+  }
+
   const result = await handleTroubleshootRequest({
     clientIp,
-    body: typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {},
+    body: parsedBody,
   });
 
   if (result.headers) {

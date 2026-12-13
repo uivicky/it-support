@@ -10,9 +10,8 @@
  * no scripts or empty ad boxes are rendered.
  */
 
-import { getDefaultConsentPreferences } from './siteConfig';
+import { CONSENT_STORAGE_KEY, getDefaultConsentPreferences } from './siteConfig';
 
-const CONSENT_STORAGE_KEY = 'itsupport_privacy_consent_v1';
 let adsenseScriptLoaded = false;
 
 declare global {

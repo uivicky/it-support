@@ -4,7 +4,7 @@ IT SUPPORT prioritizes helpful, accurate technical documentation first and imple
 
 ## 1. Technical Safeguards Implemented
 - **Inert Until Configured**: `src/components/AdSlot.tsx` and `src/utils/adsense.ts` render **nothing (`null`)** and load **zero AdSense scripts** unless `VITE_ADSENSE_PUBLISHER_ID` (`ca-pub-...`) and the slot ID (`VITE_ADSENSE_SLOT_*`) are explicitly set.
-- **Consent Mode v2 Gated**: Ad slots only load when `itsupport_privacy_consent_v1` permits advertising cookies (regional EEA/UK/CH visitors default to `ads: false` until accepted).
+- **Consent Mode v2 Gated**: Ad slots only load when `itsupport_consent_v1` permits advertising cookies (regional EEA/UK/CH visitors default to `ads: false` until accepted).
 - **Clear Ad Separation & CLS Protection**: Enabled slots display an explicit `"Advertisement"` label above a reserved `min-h-[120px]` container with generous spacing—preventing accidental clicks and layout shifts.
 - **Zero Ads on Utility/Thin/Error Screens**: No ad slots are placed on `/profile`, `/google-forms`, `/contact`, `/privacy-policy`, `/terms`, `404`, or inside interactive quizzes/forms/AI chat boxes.
 
