@@ -2881,6 +2881,209 @@ describe('Phase 7: Advanced Real-World IT Support Lab', () => {
   });
 });
 
+describe('Phase 8: Knowledge Base Authority, Search, Command Safety & Link Integrity', () => {
+  it('validates 100% cross-link integrity across all 325 issues (Labs, Lessons, Roadmaps, Advanced Labs, Job Prep)', async () => {
+    const { resolveTopicMapping } = await import('./contentDiscovery');
+    const { extractAutoInternalLinks } = await import('./articleEnhancements');
+    const { CAREER_ROADMAPS } = await import('../data/careerRoadmapsData');
+    const { ADVANCED_LAB_MODULES } = await import('../data/advancedLabsData');
+    const { JOB_PREP_MODULES } = await import('../data/jobPrepData');
+
+    const labIdSet = new Set(VISUAL_LEARNING_LABS.map((l) => l.id));
+    const lessonIdSet = new Set(BEGINNER_LESSONS.map((l) => l.id));
+    const roadmapSlugSet = new Set(CAREER_ROADMAPS.map((r) => r.slug));
+    const advLabIdSet = new Set(ADVANCED_LAB_MODULES.map((m) => m.id));
+    const jobPrepIdSet = new Set(JOB_PREP_MODULES.map((m) => m.id));
+
+    const simIdSet = new Set(SIMULATOR_SCENARIOS.map((s) => s.id));
+
+    for (const issue of ALL_ISSUES) {
+      const mapping = resolveTopicMapping(issue);
+      const validLabTo =
+        mapping.labTo === '/tools' ||
+        mapping.labTo === '/commands' ||
+        mapping.labTo === '/networking-tools' ||
+        (mapping.labTo.startsWith('/learning-lab?lab=') &&
+          labIdSet.has(mapping.labTo.slice('/learning-lab?lab='.length)));
+      assert.ok(validLabTo, `Broken labTo "${mapping.labTo}" on issue ${issue.id}`);
+      assert.ok(
+        mapping.beginnerLessonTo.startsWith('/beginners?lesson=') &&
+          lessonIdSet.has(mapping.beginnerLessonTo.slice('/beginners?lesson='.length)),
+        `Broken beginnerLessonTo "${mapping.beginnerLessonTo}" on issue ${issue.id}`
+      );
+      assert.ok(
+        mapping.roadmapTo.startsWith('/roadmap/') &&
+          roadmapSlugSet.has(mapping.roadmapTo.slice('/roadmap/'.length)),
+        `Broken roadmapTo "${mapping.roadmapTo}" on issue ${issue.id}`
+      );
+      assert.ok(
+        mapping.advancedLabTo.startsWith('/simulator?mode=labs&lab=') &&
+          advLabIdSet.has(mapping.advancedLabTo.slice('/simulator?mode=labs&lab='.length)),
+        `Broken advancedLabTo "${mapping.advancedLabTo}" on issue ${issue.id}`
+      );
+      assert.ok(
+        mapping.jobPrepTo.startsWith('/job-preparation?module=') &&
+          jobPrepIdSet.has(mapping.jobPrepTo.slice('/job-preparation?module='.length)),
+        `Broken jobPrepTo "${mapping.jobPrepTo}" on issue ${issue.id}`
+      );
+      assert.ok(
+        mapping.ticketTo.startsWith('/simulator?ticket=') &&
+          simIdSet.has(mapping.ticketTo.slice('/simulator?ticket='.length)),
+        `Broken ticketTo "${mapping.ticketTo}" on issue ${issue.id}`
+      );
+      const autoLinks = extractAutoInternalLinks(issue, 4);
+      assert.ok(autoLinks.length >= 1, `Expected >= 1 contextual auto-link on ${issue.id}`);
+    }
+
+    const allAutoLinks = ALL_ISSUES.flatMap((i) => extractAutoInternalLinks(i, 6));
+    assert.ok(
+      allAutoLinks.some((e) => e.to.startsWith('/simulator?mode=labs&lab=')),
+      'Auto internal linking must surface Phase 7 Interactive Labs'
+    );
+    assert.ok(
+      allAutoLinks.some((e) => e.to.startsWith('/job-preparation')),
+      'Auto internal linking must surface Phase 6 Job Preparation Center'
+    );
+  });
+
+  it('enforces zero deprecated wmic commands, zero meta length warnings, explicit safety warnings on risky fixes, and command classification', async () => {
+    const { classifyIssueCommand } = await import('./runbookSEO');
+    const { runCanonicalContentAudit } = await import('./seoAuditEngine');
+
+    // 1. No deprecated wmic commands remain anywhere in ALL_ISSUES
+    for (const issue of ALL_ISSUES) {
+      for (const cmd of issue.commands) {
+        assert.equal(
+          /\bwmic\b/i.test(cmd.command),
+          false,
+          `Deprecated wmic command found on ${issue.id}: ${cmd.command}`
+        );
+      }
+    }
+
+    // 2. Canonical audit passes with zero meta warnings and zero missing safety warnings on risky runbooks
+    const audit = runCanonicalContentAudit();
+    assert.equal(audit.auditedCanonicalUrls, 360);
+    assert.equal(audit.metaWarningCount, 0, 'All canonical URLs must pass SEO title/description bounds');
+    assert.equal(audit.missingSafetyWarningCount, 0, 'Risky runbooks must include explicit safety warnings');
+    assert.ok(audit.singleCommandCount < audit.runbookCount);
+
+    for (const upgradedId of ['AD-004', 'AD-010', 'AD-011', 'M365-001', 'LNX-003', 'STO-004', 'STO-012']) {
+      const found = ALL_ISSUES.find((i) => i.id === upgradedId);
+      assert.ok(found && found.commands.length >= 2, `Expected >=2 paired commands on ${upgradedId}`);
+    }
+
+    // 3. Command safety classification separates Read-Only Diagnostic, Verification, and Repair
+    const readOnly = classifyIssueCommand({ command: 'ipconfig /all', shell: 'CMD' });
+    assert.equal(readOnly.mode, 'Read-Only Diagnostic');
+    assert.equal(readOnly.privilege, 'Standard User');
+    assert.equal(readOnly.isSafeReadOnly, true);
+
+    const cimDiag = classifyIssueCommand({
+      command: 'Get-CimInstance -Namespace "root\\microsoftdfs" -ClassName DfsrReplicatedFolderInfo',
+      shell: 'PowerShell (Admin)',
+      note: 'Read-only check: inspect DFSR folder status',
+    });
+    assert.equal(cimDiag.mode, 'Read-Only Diagnostic');
+    assert.equal(cimDiag.privilege, 'Elevated (Admin / sudo)');
+    assert.equal(cimDiag.isSafeReadOnly, true);
+
+    const verify = classifyIssueCommand({
+      command: 'Test-NetConnection -ComputerName dc01 -Port 445',
+      shell: 'PowerShell',
+    });
+    assert.equal(verify.mode, 'Verification / Test');
+    assert.equal(verify.isSafeReadOnly, true);
+
+    const repair = classifyIssueCommand({
+      command: 'Stop-Service -Name Spooler -Force',
+      shell: 'PowerShell (Admin)',
+    });
+    assert.equal(repair.mode, 'Configuration / Repair');
+    assert.equal(repair.privilege, 'Elevated (Admin / sudo)');
+    assert.equal(repair.isSafeReadOnly, false);
+
+    const linuxRepair = classifyIssueCommand({
+      command: 'sudo chmod +x /srv/webapp/healthcheck.sh',
+      shell: 'Bash (sudo)',
+    });
+    assert.equal(linuxRepair.mode, 'Configuration / Repair');
+    assert.equal(linuxRepair.privilege, 'Elevated (Admin / sudo)');
+    assert.equal(linuxRepair.isSafeReadOnly, false);
+  });
+
+  it('improves search ranking for error codes, CLI commands, and natural-language troubleshooting queries', () => {
+    const hexHits = searchIssues(ALL_ISSUES, { query: '0x80070005' });
+    assert.ok(hexHits.length >= 1);
+    assert.equal(hexHits[0].id, 'WIN-001');
+
+    const cmdHits = searchIssues(ALL_ISSUES, { query: 'ipconfig /flushdns' });
+    assert.ok(cmdHits.length >= 1);
+    assert.equal(cmdHits[0].id, 'DNS-001');
+
+    const bsodNatural = searchIssues(ALL_ISSUES, {
+      query: 'my windows pc shows blue screen after update',
+    });
+    assert.ok(bsodNatural.length >= 1);
+    assert.equal(bsodNatural[0].id, 'WIN-003');
+
+    const apipaNatural = searchIssues(ALL_ISSUES, {
+      query: 'laptop gets 169.254 ip address',
+    });
+    assert.ok(apipaNatural.length >= 1);
+    assert.equal(apipaNatural[0].id, 'NET-001');
+
+    const lockoutNatural = searchIssues(ALL_ISSUES, {
+      query: 'user keeps getting locked out after password change',
+    });
+    assert.ok(lockoutNatural.length >= 1);
+    assert.equal(lockoutNatural[0].id, 'AD-002');
+
+    const spoolerNatural = searchIssues(ALL_ISSUES, {
+      query: 'printer stuck deleting job',
+    });
+    assert.ok(spoolerNatural.length >= 1);
+    assert.equal(spoolerNatural[0].id, 'PRT-002');
+
+    const systemdHits = searchIssues(ALL_ISSUES, { query: 'status=203/EXEC' });
+    assert.ok(systemdHits.length >= 1);
+    assert.equal(systemdHits[0].id, 'LNX-003');
+  });
+
+  it('validates the 90-Day Editorial Content Calendar (24 non-overlapping guides across Weeks 1-12 with real internal links)', async () => {
+    const { EDITORIAL_CALENDAR_90_DAY } = await import('../data/editorialCalendarData');
+    const issueSlugSet = new Set(ALL_ISSUES.map((i) => i.slug));
+    const existingTitleSet = new Set(ALL_ISSUES.map((i) => i.title.toLowerCase()));
+
+    assert.equal(EDITORIAL_CALENDAR_90_DAY.length, 24);
+    const weeks = new Set(EDITORIAL_CALENDAR_90_DAY.map((item) => item.week));
+    assert.equal(weeks.size, 12);
+
+    const plannedIds = new Set<string>();
+    const plannedTopics = new Set<string>();
+    for (const item of EDITORIAL_CALENDAR_90_DAY) {
+      assert.equal(plannedIds.has(item.id), false, `Duplicate calendar id ${item.id}`);
+      plannedIds.add(item.id);
+      assert.equal(
+        existingTitleSet.has(item.topic.toLowerCase()),
+        false,
+        `Planned guide "${item.topic}" duplicates existing issue title`
+      );
+      assert.equal(plannedTopics.has(item.topic.toLowerCase()), false, `Duplicate topic "${item.topic}"`);
+      plannedTopics.add(item.topic.toLowerCase());
+
+      assert.ok(item.proposedOutline.length >= 4);
+      assert.ok(item.existingRelatedSlugs.length >= 1);
+      for (const rel of item.existingRelatedSlugs) {
+        assert.ok(issueSlugSet.has(rel), `Editorial calendar references missing issue slug "${rel}"`);
+      }
+      assert.ok(item.existingHubRoutes.length >= 1);
+      assert.ok(item.technicalVerificationRequirements.length > 20);
+    }
+  });
+});
+
+
 
 
 

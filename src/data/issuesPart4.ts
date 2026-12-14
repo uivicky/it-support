@@ -391,7 +391,8 @@ const SEEDS_PART_4: CompactIssueSeed[] = [
     causes: ['Custom DNS (1.1.1.1 / DoH) or HSTS blocking HTTP captive redirect'],
     steps: ['Set Wi-Fi DNS temporarily to Automatic (DHCP).', 'Browse to plain HTTP http://neverssl.com or http://<Default-Gateway-IP>.', 'Reconnect VPN after portal authentication succeeds.'],
     cmds: [
-      ['CMD', 'ipconfig | findstr "Gateway"', 'Find captive gateway IP']
+      ['CMD', 'ipconfig | findstr "Gateway"', 'Read-only check: locate captive portal Default Gateway IP'],
+      ['PowerShell', 'Get-DnsClientServerAddress -AddressFamily IPv4', 'Read-only check: confirm DNS is set to Automatic (DHCP) instead of static public DNS']
     ],
     expected: 'Hotel splash page loads immediately.',
     prevent: ['Keep http://neverssl.com bookmarked for travel staff'],
@@ -876,13 +877,15 @@ const SEEDS_PART_4: CompactIssueSeed[] = [
     title: 'User Blocked From Sending Outbound Mail (550 5.1.8 Restricted Entity)',
     category: 'Email Troubleshooting',
     errorCode: '550 5.1.8',
-    desc: 'Exchange Online blocks user outbound mail due to spam/bulk threshold trigger.',
+    desc: 'Exchange Online blocks a user from sending outbound email with 550 5.1.8 after exceeding spam or bulk-sending thresholds.',
     symptoms: ['550 5.1.8 Access denied, bad outbound sender'],
     causes: ['Compromised account burst or bulk newsletter sent from Outlook'],
-    steps: ['Audit Entra Sign-in logs for compromise first!', 'Once secured or confirmed benign, unblock user under security.microsoft.com > Restricted entities.'],
+    steps: ['Audit Entra Sign-in logs for compromise and reset password/sessions first.', 'Verify blocked sender status in Exchange Online / Defender portal.', 'Once secured or confirmed benign, unblock the user under security.microsoft.com > Restricted entities.'],
     cmds: [
-      ['PowerShell', 'Get-BlockedSenderAddress', 'Check restricted outbound users']
+      ['PowerShell', 'Get-BlockedSenderAddress', 'Read-only check: list restricted outbound sender accounts'],
+      ['PowerShell', 'Remove-BlockedSenderAddress -SenderAddress "user@company.com"', 'Unblock sender only after confirming account security']
     ],
+    warn: 'Never remove a user from Restricted Entities until Entra Sign-in Logs, MFA methods, and malicious inbox forwarding rules are audited.',
     expected: 'Outbound sending restores within 30 minutes.',
     prevent: ['Never send bulk marketing blasts from standard Outlook mailboxes'],
     diff: 'Intermediate',
@@ -1128,8 +1131,10 @@ const SEEDS_PART_4: CompactIssueSeed[] = [
     causes: ['MBR vs GPT UEFI mismatch or disabled pvscsi/storahci boot driver'],
     steps: ['Match Gen1 BIOS (MBR) vs Gen2 UEFI (GPT) first.', 'Boot initially on LSI Logic SAS / standard AHCI controller, install guest tools, then switch to Paravirtual SCSI.'],
     cmds: [
-      ['CMD', 'bcdedit /enum', 'Verify boot loader path inside WinRE']
+      ['CMD', 'bcdedit /enum', 'Read-only check: verify boot loader path and OS device mapping inside WinRE'],
+      ['CMD', 'dism /Image:C:\\ /Get-Drivers /Format:Table', 'Read-only check: inspect injected storage drivers offline in WinRE']
     ],
+    warn: 'Take a hypervisor snapshot before modifying BCD boot stores or storage controller drivers during P2V recovery.',
     expected: 'Restored server boots cleanly on target hypervisor.',
     prevent: ['Run automated DR boot verification quarterly'],
     diff: 'Advanced',

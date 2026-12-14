@@ -268,8 +268,8 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/simulator') {
     const scenario = SIMULATOR_SCENARIOS[0];
     return finalizeSEO({
-      title: `Helpdesk Ticket Simulator & Interactive IT Lab (${SIMULATOR_SCENARIOS.length} Tickets · 10 Labs)`,
-      description: `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} helpdesk tickets and 10 interactive labs (Windows, DNS, DHCP, AD 4740, M365, Linux Shell, VPN, Printers, Permissions).`,
+      title: `Helpdesk Ticket Simulator & IT Labs (${SIMULATOR_SCENARIOS.length} Tickets)`,
+      description: `Practice incident triage across ${SIMULATOR_SCENARIOS.length} helpdesk tickets and 10 interactive IT labs covering Windows, DNS, DHCP, AD 4740, M365, and Linux.`,
       canonicalPath: '/simulator',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -382,9 +382,9 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
 
   if (pathname === '/tools') {
     return finalizeSEO({
-      title: 'Free IT Tools Hub — Network Checklist, Subnet, DNS & Password Lab',
+      title: 'Free IT Tools Hub — Network, Subnet, DNS & Labs',
       description:
-        'Use 7 free client-side IT tools: Interactive Network Troubleshooting Checklist, IPv4 Subnet Calculator, DNS Simulator, Windows Commands, and Password Strength Lab.',
+        'Use 7 free client-side IT tools: Network Troubleshooting Checklist, IPv4 Subnet Calculator, DNS Simulator, Windows Commands, and Password Lab.',
       canonicalPath: '/tools',
       breadcrumbs: [
         { name: 'Home', item: '/' },
@@ -432,9 +432,9 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
 
   if (pathname === '/job-preparation') {
     return finalizeSEO({
-      title: 'IT Support Job Preparation Center — Interview Practice & Guides',
+      title: 'IT Support Job Preparation & Interview Center',
       description:
-        'Practice Helpdesk, Desktop Support, Networking, Active Directory, Microsoft 365, and HR STAR interview answers step-by-step with ATS resume checklists and portfolio labs.',
+        'Practice Helpdesk, Desktop Support, Networking, Active Directory, M365, and HR STAR interview answers with ATS resume checklists and portfolio labs.',
       canonicalPath: '/job-preparation',
       breadcrumbs: [
         { name: 'Home', item: '/' },

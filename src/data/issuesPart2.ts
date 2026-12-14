@@ -12,9 +12,11 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     causes: ['Corrupted MSTeams local AppData cache', 'Disconnected Work or School account token in Windows WAM'],
     steps: ['Quit Microsoft Teams completely from the system tray.', 'Clear the New Teams local package cache folder.', 'Check Settings > Accounts > Access work or school and re-authenticate if a warning banner is shown.', 'Relaunch Teams.'],
     cmds: [
-      ['PowerShell', 'Stop-Process -Name "ms-teams" -Force -ErrorAction SilentlyContinue', 'Terminate New Teams process'],
-      ['PowerShell', 'Remove-Item -Path "$env:LOCALAPPDATA\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\*" -Recurse -Force', 'Clear New Teams cache']
+      ['CMD', 'dsregcmd /status | findstr /C:"AzureAdJoined" /C:"WamDefaultSet" /C:"AzureAdPrt"', 'Read-only check: inspect Windows WAM & Entra PRT token state'],
+      ['PowerShell', 'Stop-Process -Name "ms-teams" -Force -ErrorAction SilentlyContinue', 'Terminate hung New Teams client before clearing local cache'],
+      ['PowerShell', 'Remove-Item -Path "$env:LOCALAPPDATA\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\*" -Recurse -Force', 'Clear corrupted New Teams local cache safely']
     ],
+    warn: 'Save any unsent Teams chat drafts and fully exit Teams before clearing LocalCache; this removes local cache only, not cloud messages.',
     expected: 'Teams acquires a fresh Entra ID token via WAM and opens workspaces cleanly.',
     prevent: ['Keep Microsoft Edge WebView2 Runtime updated across endpoints'],
     diff: 'Beginner',
@@ -28,10 +30,11 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     desc: 'OneDrive sync client spins indefinitely on Processing X changes and stops uploading edited Office files.',
     symptoms: ['Blue sync arrows spin continuously on taskbar', 'New local files do not appear in OneDrive web'],
     causes: ['Single huge archive (.pst, .iso, node_modules) blocking queue', 'Path length >400 characters or invalid characters', 'Wedged sync engine'],
-    steps: ['Click the OneDrive tray icon to check for specific file name/path errors.', 'Move any .pst archives or build folders out of synced directories.', 'Run the built-in OneDrive /reset switch to rebuild local sync state without deleting cloud data.'],
+    steps: ['Click the OneDrive tray icon to inspect any specific blocked filename or path-length errors.', 'Move large .pst archives, ISOs, or node_modules folders out of synced directories.', 'Inspect large synced files (>1 GB) with PowerShell before resetting the engine.', 'Run OneDrive.exe /reset to rebuild the local sync index without deleting cloud data.'],
     cmds: [
-      ['CMD', '"%LOCALAPPDATA%\\Microsoft\\OneDrive\\OneDrive.exe" /reset', 'Reset OneDrive sync engine'],
-      ['CMD', '"%LOCALAPPDATA%\\Microsoft\\OneDrive\\OneDrive.exe"', 'Restart OneDrive if not auto-launched after 60s']
+      ['PowerShell', 'Get-ChildItem "$env:USERPROFILE\\OneDrive*" -Recurse -ErrorAction SilentlyContinue | Where Length -gt 500MB | Select FullName, Length', 'Read-only check: locate large files stalling OneDrive sync'],
+      ['CMD', '"%LOCALAPPDATA%\\Microsoft\\OneDrive\\OneDrive.exe" /reset', 'Reset OneDrive sync database cleanly'],
+      ['CMD', '"%LOCALAPPDATA%\\Microsoft\\OneDrive\\OneDrive.exe"', 'Relaunch OneDrive if it does not auto-start after 60 seconds']
     ],
     expected: 'OneDrive re-indexes files and displays Up to date status.',
     prevent: ['Block .pst and temporary build extensions via SharePoint/OneDrive sync admin center'],
@@ -48,9 +51,10 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     causes: ['Microsoft 365 Apps sub-service checkbox unchecked inside license', 'Device exceeded 5-device activation limit', 'Stale vNext / OLicenseHeartbeat token'],
     steps: ['Confirm Microsoft 365 Apps for enterprise/business app checkbox is enabled under user Licenses and apps.', 'Sign out of Office apps and clear cached Office identity credentials.', 'Re-open Word and sign in with corporate UPN.'],
     cmds: [
-      ['PowerShell', 'Remove-Item -Path "$env:LOCALAPPDATA\\Microsoft\\IdentityCache\\*" -Recurse -Force -ErrorAction SilentlyContinue', 'Clear vNext Office identity cache'],
-      ['CMD', 'cscript "C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs" /dstatus', 'Check legacy MAK/KMS conflict keys']
+      ['CMD', 'cscript "C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs" /dstatus', 'Read-only check: inspect installed Office license channel and KMS/MAK conflicts'],
+      ['PowerShell', 'Remove-Item -Path "$env:LOCALAPPDATA\\Microsoft\\IdentityCache\\*" -Recurse -Force -ErrorAction SilentlyContinue', 'Clear stale Office vNext identity cache after closing Office apps']
     ],
+    warn: 'Save and close all open Word, Excel, and Outlook windows before clearing IdentityCache so open documents are not disconnected.',
     expected: 'Subscription license activates immediately and full editing unlocks.',
     prevent: ['Remove leftover Office 2016/2019 KMS/MAK keys when migrating fleets to M365 Apps'],
     diff: 'Intermediate',
@@ -84,7 +88,8 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     causes: ['Authenticator push credentials are hardware-bound and do not transfer fully without re-registration'],
     steps: ['Verify the employee identity out-of-band per company helpdesk security policy (video call / manager verification).', 'In Microsoft Entra Admin Center > Users > Authentication methods, click Require re-register multifactor authentication.', 'Optionally issue a single-use Temporary Access Pass (TAP) so the user can securely register their new Authenticator and passkey.'],
     cmds: [
-      ['PowerShell', '# In Microsoft Graph PowerShell:\nConnect-MgGraph -Scopes "UserAuthenticationMethod.ReadWrite.All"\nGet-MgUserAuthenticationMethod -UserId "jsmith@company.com"', 'Inspect registered MFA methods']
+      ['PowerShell', 'Connect-MgGraph -Scopes "UserAuthenticationMethod.ReadWrite.All"; Get-MgUserAuthenticationMethod -UserId "jsmith@company.com"', 'Read-only check: audit currently enrolled MFA methods in Microsoft Graph'],
+      ['PowerShell', 'New-MgUserAuthenticationTemporaryAccessPassMethod -UserId "jsmith@company.com" -LifetimeInMinutes 60 -IsUsableOnce $true', 'Issue single-use 60-minute Temporary Access Pass after identity verification']
     ],
     warn: 'Always perform strict identity verification before resetting MFA—social engineering Helpdesk for MFA resets is a top ransomware vector.',
     expected: 'User scans fresh QR code at aka.ms/mfasetup and enrolls new phone.',
@@ -120,7 +125,8 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     causes: ['Conditional Access policy requires Compliant Device, Hybrid Entra Join, or Approved Country Named Location'],
     steps: ['Open Entra Admin Center > Sign-in logs for the user and click the Conditional Access tab on the failed event.', 'Identify the exact policy showing Failure (e.g., Require Intune Compliant Device or Block Non-US Locations).', 'Sync device compliance in Company Portal or follow travel exception workflow—do NOT disable the CA policy globally.'],
     cmds: [
-      ['CMD', 'dsregcmd /status', 'Check AzureAdJoined, DomainJoined, and WamDefaultSet status on Windows PC']
+      ['CMD', 'dsregcmd /status', 'Read-only check: verify AzureAdJoined, DomainJoined, and PRT state on Windows PC'],
+      ['PowerShell', 'Get-WinEvent -LogName "Microsoft-Windows-User Device Registration/Admin" -MaxEvents 15 | Select TimeCreated, Id, Message', 'Read-only check: inspect device registration and compliance sync logs']
     ],
     expected: 'Root compliance gap (e.g., pending BitLocker/OS compliance sync) resolves and sign-in succeeds.',
     prevent: ['Use Conditional Access What-If tool before switching policies from Report-Only to On'],
@@ -154,7 +160,8 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     causes: ['Windows Privacy settings block desktop app access to Microphone/Camera', 'Hardware privacy shutter or headset inline mute active', 'Wrong audio endpoint selected in Teams Device Settings'],
     steps: ['Check physical webcam privacy slider and headset inline mute button.', 'Open Windows Settings > Privacy & security > Microphone (and Camera) and enable Let desktop apps access your microphone.', 'Make a Test Call in Teams Settings > Devices to verify input levels.'],
     cmds: [
-      ['CMD', 'start ms-settings:privacy-microphone', 'Open Windows Microphone Privacy Settings directly']
+      ['PowerShell', 'Get-PnpDevice -Class AudioEndpoint,Camera | Select FriendlyName, Status', 'Read-only check: confirm OS sees microphone and webcam hardware cleanly'],
+      ['CMD', 'start ms-settings:privacy-microphone', 'Open Windows Microphone Privacy Settings to allow desktop app access']
     ],
     expected: 'Teams Test Call echoes voice and video clearly.',
     prevent: ['Standardize certified Teams USB/DECT headsets across support teams'],
@@ -171,7 +178,8 @@ const SEEDS_PART_2: CompactIssueSeed[] = [
     causes: ['Legacy .xls format (does not support co-authoring)', 'Workbook has legacy Shared Workbook feature enabled', 'Stale lock lease (~10 min) after laptop crash'],
     steps: ['Open the file in Excel for the Web first—this often clears stale desktop co-authoring locks immediately.', 'Convert legacy .xls files to modern .xlsx format.', 'Ensure legacy Review > Share Workbook (Legacy) is unchecked.'],
     cmds: [
-      ['PowerShell', 'Stop-Process -Name "EXCEL" -Force -ErrorAction SilentlyContinue', 'Close hung local Excel background processes']
+      ['PowerShell', 'Get-Process -Name "EXCEL" -ErrorAction SilentlyContinue | Select Id, StartTime, MainWindowTitle', 'Read-only check: confirm hung invisible EXCEL.exe PIDs before terminating'],
+      ['PowerShell', 'Stop-Process -Name "EXCEL" -Force -ErrorAction SilentlyContinue', 'Terminate stuck local Excel background processes after saving work']
     ],
     expected: 'Multi-user real-time co-authoring works seamlessly across desktop and web.',
     prevent: ['Store modern .xlsx/.docx formats in SharePoint/Teams and keep AutoSave enabled'],

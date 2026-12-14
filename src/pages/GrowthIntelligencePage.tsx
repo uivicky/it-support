@@ -25,6 +25,7 @@ import {
   formatSeoAuditMarkdown,
   runCanonicalContentAudit,
 } from '../utils/seoAuditEngine';
+import { EDITORIAL_CALENDAR_90_DAY } from '../data/editorialCalendarData';
 import {
   ETHICAL_REVENUE_OPPORTUNITIES,
   evaluateAdSenseReadiness,
@@ -84,6 +85,7 @@ export const GrowthIntelligencePage: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState<'All' | AuditPriority>('All');
   const [searchFilter, setSearchFilter] = useState('');
   const [auditRowLimit, setAuditRowLimit] = useState(30);
+  const [editorialCategoryFilter, setEditorialCategoryFilter] = useState<string>('All');
 
   const [vitals, setVitals] = useState<WebVitalSample[]>(() => getRecordedWebVitals());
   const [checkedDeployItems, setCheckedDeployItems] = useState<Record<string, boolean>>(() => {
@@ -493,6 +495,92 @@ export const GrowthIntelligencePage: React.FC = () => {
               </div>
             )
           )}
+          {/* 90-Day Editorial Plan (Planning Roadmap Only — No Automated Publishing) */}
+          <div className="min-w-0 rounded-xl border border-slate-200 bg-white dark:border-[#1e2642] dark:bg-[#0d101b] overflow-hidden">
+            <div className="border-b border-slate-200 dark:border-[#1a223b] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                  Phase 8 Authority Roadmap · 12 Weeks (2 Guides / Week)
+                </p>
+                <h2 className="mt-0.5 font-['Sora',sans-serif] text-base font-bold text-slate-900 dark:text-white">
+                  90-Day Editorial Content Calendar ({EDITORIAL_CALENDAR_90_DAY.length} Verified Knowledge Gaps)
+                </h2>
+              </div>
+              <select
+                aria-label="Filter 90-day editorial plan by category"
+                value={editorialCategoryFilter}
+                onChange={(e) => setEditorialCategoryFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 dark:border-[#242c46] dark:bg-[#080a12] dark:text-white"
+              >
+                <option value="All">All Categories (24 Articles)</option>
+                {Array.from(new Set(EDITORIAL_CALENDAR_90_DAY.map((i) => i.category))).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 dark:border-[#1a223b] text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2.5">Week</th>
+                    <th className="px-4 py-2.5">Pri</th>
+                    <th className="px-4 py-2.5">Topic &amp; Search Intent</th>
+                    <th className="px-4 py-2.5">Identified Gap &amp; Verification</th>
+                    <th className="px-4 py-2.5">Related Runbook</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-[#161c30]">
+                  {EDITORIAL_CALENDAR_90_DAY.filter(
+                    (row) => editorialCategoryFilter === 'All' || row.category === editorialCategoryFilter
+                  ).map((row) => (
+                    <tr key={row.id} className="align-top">
+                      <td className="px-4 py-3 font-mono whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        <span className="font-semibold text-slate-900 dark:text-white">W{row.week}</span>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{row.targetWindow}</p>
+                      </td>
+                      <td className="px-4 py-3 font-mono font-bold whitespace-nowrap">
+                        <span
+                          className={
+                            row.priority === 'P1'
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : row.priority === 'P2'
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-sky-700 dark:text-[#27d3f0]'
+                          }
+                        >
+                          {row.priority}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 max-w-[300px]">
+                        <p className="font-semibold text-slate-900 dark:text-white">{row.topic}</p>
+                        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          {row.category} · {row.targetAudience}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 max-w-[340px] text-slate-600 dark:text-slate-300">
+                        <p>{row.contentGap}</p>
+                        <p className="mt-1 text-[11px] text-sky-700 dark:text-[#27d3f0]">
+                          Verify: {row.technicalVerificationRequirements}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 max-w-[200px]">
+                        {row.existingRelatedSlugs[0] && (
+                          <Link
+                            to={`/issues/${row.existingRelatedSlugs[0]}`}
+                            className="font-mono text-[11px] text-indigo-700 dark:text-[#8b6cff] hover:underline break-all"
+                          >
+                            /issues/{row.existingRelatedSlugs[0]}
+                          </Link>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
       )}
 
@@ -567,8 +655,10 @@ export const GrowthIntelligencePage: React.FC = () => {
                 <option value="Action Needed">All Flagged URLs</option>
                 <option value="All">All {contentAudit.auditedCanonicalUrls} Canonical URLs</option>
                 <option value="Outdated Instruction Signal">Outdated Technical Signal</option>
+                <option value="Needs Safety Warning">Missing Safety Warning</option>
+                <option value="Needs Command Pairing">Single-Command Runbook (Needs Pairing)</option>
                 <option value="Overlapping Search Intent">Overlapping Search Intent</option>
-                <option value="Thin Content">Thin / Missing Safety Note</option>
+                <option value="Thin Content">Thin Content (&lt;130 words)</option>
                 <option value="Needs Screenshot / Example">Needs Example / Visual</option>
                 <option value="FAQ Opportunity">FAQ / Extra Diagnostic Opportunity</option>
                 <option value="Meta Length Warning">Meta Description Length</option>

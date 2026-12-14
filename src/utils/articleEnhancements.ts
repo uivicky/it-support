@@ -190,6 +190,38 @@ const INTERNAL_LINK_DICTIONARY: InternalLinkDictionaryEntry[] = [
     type: 'Beginner Lesson',
     reason: 'Learn how routers and DHCP servers assign device addresses',
   },
+  {
+    id: 'link-adv-lab-dns',
+    keywords: ['dns', 'nxdomain', 'nslookup', 'split-horizon'],
+    label: 'Interactive Lab: DNS Resolution Diagnostics',
+    to: '/simulator?mode=labs&lab=dns-resolution',
+    type: 'Interactive Tool',
+    reason: 'Diagnose DNS cache, split-DNS & forwarder outages step-by-step',
+  },
+  {
+    id: 'link-adv-lab-ad',
+    keywords: ['active directory', '4740', 'lockout', 'trust', 'kerberos', 'domain'],
+    label: 'Interactive Lab: AD Lockout & Domain Trust',
+    to: '/simulator?mode=labs&lab=active-directory-account',
+    type: 'Interactive Tool',
+    reason: 'Trace Event ID 4740 callers and secure channels in a browser lab',
+  },
+  {
+    id: 'link-adv-lab-linux',
+    keywords: ['linux', 'systemd', 'journalctl', 'chmod', 'ssh', 'fstab'],
+    label: 'Interactive Lab: Linux CLI & Systemd Rescue',
+    to: '/simulator?mode=labs&lab=linux-command-line',
+    type: 'Interactive Tool',
+    reason: 'Troubleshoot daemon failures, disk full & SSH keys hands-on',
+  },
+  {
+    id: 'link-job-prep-helpdesk',
+    keywords: ['helpdesk', 'printer', 'windows', 'outlook', 'vpn', 'active directory'],
+    label: 'Job Preparation Center: IT Interview Practice',
+    to: '/job-preparation',
+    type: 'Platform Guide',
+    reason: 'Convert this troubleshooting workflow into strong interview answers',
+  },
 ];
 
 /**

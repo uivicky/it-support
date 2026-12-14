@@ -10,10 +10,14 @@ import { calculateIssueReadingTime, extractAutoInternalLinks } from './articleEn
 import { CANONICAL_STATIC_ROUTES, resolveStaticRouteSEO } from './routeSEO';
 import { enrichRunbookSEO } from './runbookSEO';
 
+import { EDITORIAL_CALENDAR_90_DAY } from '../data/editorialCalendarData';
+
 export type AuditPriority = 'High' | 'Medium' | 'Low';
 
 export type AuditFlagType =
   | 'Thin Content'
+  | 'Needs Safety Warning'
+  | 'Needs Command Pairing'
   | 'Outdated Instruction Signal'
   | 'Overlapping Search Intent'
   | 'Needs Screenshot / Example'
@@ -96,6 +100,8 @@ export interface CanonicalContentAuditSummary {
   mediumPriorityCount: number;
   lowPriorityCount: number;
   thinContentCount: number;
+  missingSafetyWarningCount: number;
+  singleCommandCount: number;
   outdatedSignalCount: number;
   overlappingIntentCount: number;
   missingExampleOrVisualCount: number;
@@ -132,19 +138,10 @@ function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
   return union > 0 ? intersection / union : 0;
 }
 
-function hasHighRiskTopic(issue: ITIssue): boolean {
-  const hay = `${issue.category} ${issue.title} ${issue.commands.map((c) => c.command).join(' ')}`.toLowerCase();
-  return (
-    hay.includes('registry') ||
-    hay.includes('active directory') ||
-    hay.includes('group policy') ||
-    hay.includes('bitlocker') ||
-    hay.includes('linux') ||
-    hay.includes('server') ||
-    hay.includes('disk') ||
-    hay.includes('fstab') ||
-    hay.includes('rm ') ||
-    hay.includes('reg ')
+function requiresExplicitSafetyWarning(issue: ITIssue): boolean {
+  const cmdAndSteps = `${issue.commands.map((c) => c.command).join(' ')} ${issue.solutionSteps.join(' ')}`;
+  return /\b(reg\s+(add|delete)|bcdedit|diskpart|chkdsk\s+\/f|rm\s+-rf|systemctl\s+(disable|mask|stop)|Set-AD|Remove-|Format-Volume|netdom|Set-Disk|Repair-VirtualDisk)\b/i.test(
+    cmdAndSteps
   );
 }
 
@@ -259,21 +256,28 @@ export function runCanonicalContentAudit(
     }
 
     const isThin =
-      reading.wordCount < 145 ||
-      issue.solutionSteps.length < 4 ||
+      reading.wordCount < 130 ||
+      issue.solutionSteps.length < 3 ||
       issue.commands.length < 1 ||
-      issue.shortDescription.length < 60;
+      issue.shortDescription.length < 65;
     if (isThin) {
       flags.push('Thin Content');
       recommendations.push(
-        `Expand practical troubleshooting depth (current base runbook length: ${reading.wordCount} words, ${issue.solutionSteps.length} steps).`
+        `Expand practical troubleshooting depth (current base runbook length: ${reading.wordCount} words, ${issue.solutionSteps.length} steps, ${issue.shortDescription.length}c summary).`
       );
     }
 
-    if (hasHighRiskTopic(issue) && !issue.safetyWarning) {
-      flags.push('Thin Content');
+    if (requiresExplicitSafetyWarning(issue) && !issue.safetyWarning) {
+      flags.push('Needs Safety Warning');
       recommendations.push(
         'Add an explicit per-runbook safetyWarning note (registry backup, snapshot, or privilege impact).'
+      );
+    }
+
+    if (issue.commands.length < 2) {
+      flags.push('Needs Command Pairing');
+      recommendations.push(
+        'Pair a read-only diagnostic command with a verification or safe remediation command.'
       );
     }
 
@@ -288,7 +292,7 @@ export function runCanonicalContentAudit(
     if (!hasScreenshotOrExampleAnchor(issue)) {
       flags.push('Needs Screenshot / Example');
       recommendations.push(
-        'Add concrete sample CLI output, screenshot walkthrough, or explicit error code context.'
+        'Add concrete sample CLI output, schematic context, or explicit error code framing.'
       );
     }
 
@@ -317,6 +321,7 @@ export function runCanonicalContentAudit(
     const priority: AuditPriority =
       uniqueFlags.includes('Outdated Instruction Signal') ||
       uniqueFlags.includes('Thin Content') ||
+      uniqueFlags.includes('Needs Safety Warning') ||
       overlapMatches.some((o) => o.similarityPercent >= 62)
         ? 'High'
         : uniqueFlags.length >= 2
@@ -392,6 +397,8 @@ export function runCanonicalContentAudit(
     mediumPriorityCount: findings.filter((f) => f.priority === 'Medium' && f.flags.length > 0).length,
     lowPriorityCount: findings.filter((f) => f.priority === 'Low' && f.flags.length > 0).length,
     thinContentCount: findings.filter((f) => f.flags.includes('Thin Content')).length,
+    missingSafetyWarningCount: findings.filter((f) => f.flags.includes('Needs Safety Warning')).length,
+    singleCommandCount: findings.filter((f) => f.flags.includes('Needs Command Pairing')).length,
     outdatedSignalCount: findings.filter((f) => f.flags.includes('Outdated Instruction Signal')).length,
     overlappingIntentCount: findings.filter((f) => f.flags.includes('Overlapping Search Intent')).length,
     missingExampleOrVisualCount: findings.filter((f) => f.flags.includes('Needs Screenshot / Example')).length,
@@ -410,7 +417,9 @@ export function formatSeoAuditMarkdown(summary: CanonicalContentAuditSummary): s
     `- **Audited Canonical URLs**: ${summary.auditedCanonicalUrls} (${summary.runbookCount} runbooks + ${summary.staticRouteCount} static pages)`,
     `- **Clean / Passing Checks**: ${summary.healthyUrlsCount}`,
     `- **High Priority Reviews**: ${summary.highPriorityCount}`,
-    `- **Medium Priority Improvements**: ${summary.mediumPriorityCount}`,
+    `- **Thin Content Candidates**: ${summary.thinContentCount}`,
+    `- **Missing Explicit Safety Warnings**: ${summary.missingSafetyWarningCount}`,
+    `- **Single-Command Runbooks (Need Diagnostic + Fix Pairing)**: ${summary.singleCommandCount}`,
     `- **Outdated Technical Signals**: ${summary.outdatedSignalCount}`,
     `- **Overlapping Search Intent Candidates**: ${summary.overlappingIntentCount} URLs (${summary.overlapPairs.length} pairs)`,
     `- **Average Base Runbook Word Count**: ${summary.averageRunbookWordCount} words`,
@@ -425,6 +434,18 @@ export function formatSeoAuditMarkdown(summary: CanonicalContentAuditSummary): s
     const rec = item.recommendations.join(' ').replace(/\|/g, '/').slice(0, 140);
     lines.push(`| ${item.priority} | ${item.url} | ${item.flags.join(', ')} | ${rec} |`);
   }
+
+  lines.push(
+    '',
+    `## 90-Day Editorial Plan (${EDITORIAL_CALENDAR_90_DAY.length} Planned Non-Overlapping Guides)`,
+    '',
+    '| Week | Priority | Category | Planned Topic | Related Runbook |',
+    '| --- | --- | --- | --- | --- |',
+    ...EDITORIAL_CALENDAR_90_DAY.map(
+      (item) =>
+        `| Week ${item.week} (${item.targetWindow}) | ${item.priority} | ${item.category} | ${item.topic.replace(/\|/g, '/')} | ${item.existingRelatedSlugs[0] || '—'} |`
+    )
+  );
 
   return lines.join('\n');
 }

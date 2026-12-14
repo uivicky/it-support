@@ -104,13 +104,13 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     desc: 'Task Manager shows 100% Active Time on C: drive even with minimal user applications open.',
     symptoms: ['Severe UI lag and slow application launches', 'Disk column pinned at 100% in Task Manager'],
     causes: ['SysMain (Superfetch) thrashing older SATA SSDs/HDDs', 'Stuck Windows Search indexing loop', 'Message-Signaled Interrupt (MSI) bug on AHCI controller'],
-    steps: ['Open Task Manager > Processes and sort by Disk to confirm top consumers.', 'Stop and disable SysMain if excessive background prefetching occurs.', 'Rebuild or pause Windows Search indexing temporarily.', 'Check drive health for pending bad sectors.'],
+    steps: ['Open Task Manager > Processes and sort by Disk to confirm top consumers before modifying services.', 'Inspect physical disk health and queue length first via PowerShell.', 'Stop SysMain only if excessive Superfetch thrashing is confirmed on an older drive.', 'Rebuild or pause Windows Search indexing temporarily if SearchIndexer.exe holds 100% I/O.'],
     cmds: [
-      ['PowerShell', 'Stop-Service -Name "SysMain" -Force; Set-Service -Name "SysMain" -StartupType Disabled', 'Disable SysMain thrashing'],
-      ['CMD', 'sc query wsearch', 'Verify Windows Search service state'],
-      ['PowerShell', 'Get-PhysicalDisk | Select FriendlyName, MediaType, HealthStatus, OperationalStatus', 'Check physical disk health']
+      ['PowerShell', 'Get-PhysicalDisk | Select FriendlyName, MediaType, HealthStatus, OperationalStatus', 'Read-only check: verify physical disk health and media type first'],
+      ['CMD', 'sc query wsearch', 'Read-only check: inspect Windows Search indexing service state'],
+      ['PowerShell', 'Stop-Service -Name "SysMain" -Force; Set-Service -Name "SysMain" -StartupType Disabled', 'Disable SysMain thrashing only after confirming bottleneck']
     ],
-    warn: 'Disabling SysMain is safe but only recommended if confirmed as the disk bottleneck.',
+    warn: 'Check Get-PhysicalDisk HealthStatus first; if HealthStatus is Unhealthy, back up data immediately before running repairs or disabling SysMain.',
     expected: 'Idle disk utilization drops below 5% and applications open rapidly.',
     prevent: ['Replace legacy mechanical HDDs with NVMe SSDs', 'Keep storage controller firmware updated'],
     diff: 'Beginner',
@@ -216,13 +216,14 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     id: 'WIN-008',
     title: 'Audio Output Missing: No Audio Output Device Is Installed',
     category: 'Windows 10 & Windows 11',
-    desc: 'Speaker tray icon shows red X and sound settings list zero playback endpoints.',
+    desc: 'Windows taskbar speaker tray icon shows a red X and System Sound settings list zero audio output or playback endpoints.',
     symptoms: ['Red X on taskbar speaker icon', 'No playback devices listed under System > Sound'],
     causes: ['Intel Smart Sound Technology (SST) or Realtek driver crash', 'Windows Audio service stopped', 'Disabled HD Audio controller in Device Manager'],
-    steps: ['Verify Windows Audio and Windows Audio Endpoint Builder services are running.', 'Scan for hardware changes via pnputil.', 'Roll back or reinstall the OEM audio and Intel SST drivers.', 'Reboot to re-enumerate audio endpoints.'],
+    steps: ['Inspect audio endpoint PnP status with Get-PnpDevice before restarting services.', 'Verify Windows Audio and Windows Audio Endpoint Builder services are running.', 'Scan for hardware changes via pnputil and roll back or reinstall OEM Intel SST / Realtek drivers if missing.', 'Reboot to re-enumerate audio endpoints cleanly.'],
     cmds: [
-      ['PowerShell', 'Restart-Service -Name Audiosrv, AudioEndpointBuilder -Force', 'Restart Windows audio stack'],
-      ['CMD', 'pnputil /scan-devices', 'Re-detect audio hardware']
+      ['PowerShell', 'Get-PnpDevice -Class AudioEndpoint,MEDIA | Select FriendlyName, Status', 'Read-only check: inspect active audio devices and driver errors'],
+      ['PowerShell', 'Restart-Service -Name Audiosrv, AudioEndpointBuilder -Force', 'Restart Windows audio service stack cleanly'],
+      ['CMD', 'pnputil /scan-devices', 'Re-detect Plug and Play audio hardware']
     ],
     expected: 'Internal speakers and headset jacks reappear and play test chimes.',
     prevent: ['Pin OEM-validated audio drivers via Windows Update for Business policies'],
@@ -985,7 +986,7 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     title: 'Active Directory Replication Failing Between Domain Controllers',
     category: 'Active Directory',
     errorCode: '8453 / 1722',
-    desc: 'New users, password resets, or GPO edits created on DC01 do not appear on DC02.',
+    desc: 'New users, password resets, or GPO edits created on DC01 fail to replicate to DC02 with RPC 1722 or Access Denied 8453.',
     symptoms: ['repadmin /replsummary shows errors >0 (RPC 1722 or Access Denied 8453)', 'Users in branch site cannot log in with newly reset password'],
     causes: ['Firewall blocking RPC Dynamic Ports (49152-65535), TCP 135, Kerberos 88, or LDAP 389', 'Broken DNS _msdcs CNAME record', 'Tombstone lifetime exceeded (>180 days offline)'],
     steps: ['Check overall forest replication health with repadmin /replsummary.', 'Run dcdiag /test:dns and verify _msdcs.<forest> GUID CNAME resolves.', 'Test RPC TCP 135 and Kerberos 88 between DCs, then force replication sync.'],
@@ -1008,11 +1009,11 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     desc: 'Domain controller stops advertising logon scripts and Group Policies because DFSR entered AutoRecovery or stalled.',
     symptoms: ['\\\\DC02\\SYSVOL and \\\\DC02\\NETLOGON shares missing in net share', 'Event ID 2213 or 4012 in DFS Replication log'],
     causes: ['Unclean power loss corrupted DFSR Jet database (Event 2213)', 'MaxOfflineTimeInDays exceeded (Event 4012)'],
-    steps: ['Check net share on the affected DC to confirm SYSVOL absence.', 'Inspect DFS Replication event log for Event ID 2213 (exact WMI ResumeReplication command is printed inside the event!).', 'Execute the WMI ResumeReplication method for the reported volume GUID and verify State=4 (Normal).'],
+    steps: ['Check net share on the affected DC to confirm SYSVOL absence.', 'Inspect DFS Replication event log for Event ID 2213 (exact recovery GUID is printed inside the event).', 'Execute the CIM ResumeReplication method for the reported volume GUID and verify DFSR State=4 (Normal).'],
     cmds: [
-      ['CMD', 'net share', 'Check whether SYSVOL and NETLOGON are shared'],
-      ['PowerShell', 'Get-WinEvent -LogName "DFS Replication" -MaxEvents 15 | Where Id -in 2213,4012,4604 | Format-List Id, Message', 'Retrieve exact DFSR recovery GUID'],
-      ['CMD', 'wmic /namespace:\\\\root\\microsoftdfs path dfsrreplicatedfolderinfo get replicationgroupname,replicatedfoldername,state', 'Confirm DFSR state reaches 4 (Normal)']
+      ['CMD', 'net share', 'Read-only check: confirm whether SYSVOL and NETLOGON are shared'],
+      ['PowerShell', 'Get-WinEvent -LogName "DFS Replication" -MaxEvents 15 | Where Id -in 2213,4012,4604 | Format-List Id, Message', 'Read-only check: retrieve exact DFSR recovery GUID'],
+      ['PowerShell', 'Get-CimInstance -Namespace "root\\microsoftdfs" -ClassName DfsrReplicatedFolderInfo | Select ReplicationGroupName, ReplicatedFolderName, State', 'Verify DFSR state reaches 4 (Normal) using modern CIM instead of deprecated WMIC']
     ],
     warn: 'Use non-authoritative D2 sync before ever attempting authoritative D4 SYSVOL rebuilds.',
     expected: 'DFSR reaches State 4 and NETLOGON/SYSVOL shares mount automatically.',
@@ -1124,7 +1125,8 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     causes: ['Copiers, NAS devices, or Linux scripts using plain port 389 without StartTLS or LDAPS 636'],
     steps: ['Enable temporary Field Engineering diagnostic logging or query Event ID 2889 for client IP and bind account.', 'Reconfigure identified scanners/apps to use LDAPS (TCP 636) with valid Enterprise CA cert on DCs.', 'Once Event 2889 drops to zero, enforce Require signing via Domain Controller GPO.'],
     cmds: [
-      ['PowerShell', 'Get-WinEvent -FilterHashtable @{LogName="Directory Service"; ID=2889} -MaxEvents 20 | Select TimeCreated, Message', 'Identify cleartext LDAP clients']
+      ['PowerShell', 'Get-WinEvent -FilterHashtable @{LogName="Directory Service"; ID=2889} -MaxEvents 20 | Select TimeCreated, Message', 'Read-only check: identify cleartext unsigned LDAP clients'],
+      ['PowerShell', 'Test-NetConnection -ComputerName dc01.corp.local -Port 636', 'Verify LDAPS TCP 636 listener readiness before enforcing signing']
     ],
     expected: 'All third-party LDAP integrations migrate to LDAPS 636 or SASL-signed binds.',
     prevent: ['Deploy auto-enrolled Domain Controller Kerberos Authentication certificates for LDAPS'],
@@ -1141,9 +1143,10 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     causes: ['User was previously added to a Protected Group (Domain Admins, Account Operators, Backup Operators) and later removed, leaving adminCount=1'],
     steps: ['Verify the user is no longer a member of any privileged AD group.', 'Clear the adminCount attribute (<not set>) on the user object.', 'Re-enable ACL inheritance in Attribute Editor / Security Advanced tab.'],
     cmds: [
-      ['PowerShell', 'Get-ADUser -Filter {adminCount -eq 1} | Select Name, SamAccountName', 'Audit all accounts flagged with adminCount=1'],
-      ['PowerShell', 'Set-ADUser jsmith -Clear adminCount', 'Clear orphaned adminCount flag']
+      ['PowerShell', 'Get-ADUser -Filter {adminCount -eq 1} | Select Name, SamAccountName', 'Read-only audit: list all accounts flagged with adminCount=1'],
+      ['PowerShell', 'Set-ADUser jsmith -Clear adminCount', 'Clear orphaned adminCount flag after confirming group removal']
     ],
+    warn: 'Confirm the account is completely removed from all Tier-0 Protected Groups before clearing adminCount, or SDProp will re-flag it within 60 minutes.',
     expected: 'SDProp stops overwriting ACLs on the user and Helpdesk password delegation persists.',
     prevent: ['Never add standard user accounts to Domain Admins; use dedicated separate Tier-0 admin accounts'],
     diff: 'Advanced',
@@ -1179,9 +1182,10 @@ const SEEDS_PART_1: CompactIssueSeed[] = [
     causes: ['Public verified domain not added to Active Directory Domains and Trusts UPN Suffixes', 'User created in wrong OU or without -UserPrincipalName'],
     steps: ['Add company.com to alternative UPN suffixes in Active Directory Domains and Trusts.', 'Update the affected user UserPrincipalName to match their primary SMTP address.', 'Trigger delta sync on Entra Connect server.'],
     cmds: [
-      ['PowerShell', 'Get-ADForest | Select UPNSuffixes', 'Check registered forest UPN suffixes'],
-      ['PowerShell', 'Set-ADUser jsmith -UserPrincipalName "jsmith@company.com"', 'Fix user UPN suffix']
+      ['PowerShell', 'Get-ADForest | Select UPNSuffixes', 'Read-only check: inspect registered forest UPN suffixes'],
+      ['PowerShell', 'Set-ADUser jsmith -UserPrincipalName "jsmith@company.com"', 'Update user UPN suffix to routable verified domain']
     ],
+    warn: 'Test UPN suffix changes on a pilot user before bulk updates; altering UPNs on existing Entra-synced users can affect sign-in prompts until delta sync finishes.',
     expected: 'User signs into both Windows and Microsoft 365 seamlessly with jsmith@company.com.',
     prevent: ['Standardize user provisioning scripts to always set routable @company.com UPNs'],
     diff: 'Beginner',

@@ -52,10 +52,11 @@ const SEEDS_PART_3: CompactIssueSeed[] = [
     causes: ['Binary lacks chmod +x executable bit', 'Missing #!/usr/bin/env bash shebang or CRLF Windows line endings', 'SELinux blocking execution from /home or /tmp'],
     steps: ['Read full unit error output with journalctl -xeu <service>.', 'Verify ExecStart uses an absolute path, has chmod +x, and has Unix LF line endings (not DOS CRLF).', 'Move binary to /usr/local/bin or /opt/<app> and run systemctl daemon-reload.'],
     cmds: [
-      ['Bash', 'sudo journalctl -xeu myapp.service --no-pager -n 40', 'Inspect exact systemd startup error'],
-      ['Bash', 'sudo chmod +x /usr/local/bin/myapp && sed -i "s/\\r$//" /usr/local/bin/myapp', 'Ensure executable bit and strip CRLF'],
-      ['Bash', 'sudo systemctl daemon-reload && sudo systemctl restart myapp', 'Reload unit and start']
+      ['Bash', 'sudo journalctl -xeu myapp.service --no-pager -n 40', 'Read-only check: inspect exact systemd startup failure reason'],
+      ['Bash', 'sudo chmod +x /usr/local/bin/myapp && sed -i "s/\\r$//" /usr/local/bin/myapp', 'Ensure executable bit and strip CRLF line endings cleanly'],
+      ['Bash', 'sudo systemctl daemon-reload && sudo systemctl restart myapp', 'Reload unit configuration and restart service']
     ],
+    warn: 'Inspect journalctl logs and confirm script path ownership before running sed -i or chmod +x on production binaries.',
     expected: 'Service transitions to active (running) cleanly.',
     prevent: ['Validate unit files with systemd-analyze verify /etc/systemd/system/myapp.service'],
     diff: 'Intermediate',

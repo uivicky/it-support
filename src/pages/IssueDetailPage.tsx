@@ -54,8 +54,12 @@ import {
   extractAutoInternalLinks,
   getRelatedTroubleshootingVideos,
 } from '../utils/articleEnhancements';
-import { buildSmartDiscoveryPathway } from '../utils/contentDiscovery';
-import { enrichRunbookSEO, explainIssueCommand } from '../utils/runbookSEO';
+import { buildSmartDiscoveryPathway, resolveTopicMapping } from '../utils/contentDiscovery';
+import {
+  classifyIssueCommand,
+  enrichRunbookSEO,
+  explainIssueCommand,
+} from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { openFeedbackModal } from '../components/DeveloperBranding';
 import {
@@ -240,6 +244,11 @@ export const IssueDetailPage: React.FC = () => {
   );
 
   const savedAssessment = useSavedSkillAssessment();
+
+  const topicMapping = useMemo(
+    () => (issue ? resolveTopicMapping(issue) : null),
+    [issue]
+  );
 
   const discoveryPathway = useMemo(
     () =>
@@ -742,10 +751,15 @@ export const IssueDetailPage: React.FC = () => {
         {/* CMD / PowerShell / Linux Commands */}
         <section className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Terminal className="h-5 w-5 text-indigo-600 dark:text-[#8b6cff]" />
-              <span>Copyable Diagnostic &amp; Fix Commands</span>
-            </h2>
+            <div>
+              <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Terminal className="h-5 w-5 text-indigo-600 dark:text-[#8b6cff]" />
+                <span>Verified Diagnostic &amp; Remediation Commands</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Always run <span className="font-semibold text-emerald-700 dark:text-emerald-400">Read-Only Diagnostic</span> commands first to gather evidence before executing configuration changes.
+              </p>
+            </div>
             <Link
               to="/commands"
               className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline"
@@ -761,34 +775,51 @@ export const IssueDetailPage: React.FC = () => {
           )}
 
           <div className="mt-5 space-y-4">
-            {issue.commands.map((cmd, idx) => (
-              <div
-                key={idx}
-                className="rounded-lg border border-slate-200 bg-slate-900 dark:border-[#1e2640] dark:bg-[#070911] overflow-hidden"
-              >
-                <div className="flex items-center justify-between gap-3 border-b border-slate-800 dark:border-[#181f35] bg-slate-800 dark:bg-[#0b0e1a] px-4 py-2">
-                  <div className="flex items-center gap-2 text-xs text-slate-300">
-                    <span className="font-mono font-semibold text-[#27d3f0]">
-                      {cmd.shell}
-                    </span>
-                    {cmd.note && (
-                      <>
-                        <span>·</span>
-                        <span>{cmd.note}</span>
-                      </>
-                    )}
+            {issue.commands.map((cmd, idx) => {
+              const classification = classifyIssueCommand(cmd);
+              return (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-slate-200 bg-slate-900 dark:border-[#1e2640] dark:bg-[#070911] overflow-hidden"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 dark:border-[#181f35] bg-slate-800 dark:bg-[#0b0e1a] px-4 py-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                      <span className="font-mono font-semibold text-[#27d3f0]">
+                        {cmd.shell}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          classification.mode === 'Read-Only Diagnostic'
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : classification.mode === 'Verification / Test'
+                            ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                            : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        }`}
+                      >
+                        {classification.mode}
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {classification.privilege}
+                      </span>
+                      {cmd.note && (
+                        <>
+                          <span>·</span>
+                          <span>{cmd.note}</span>
+                        </>
+                      )}
+                    </div>
+                    <CopyButton text={cmd.command} label="Copy Command" />
                   </div>
-                  <CopyButton text={cmd.command} label="Copy Command" />
+                  <pre className="overflow-x-auto p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-100">
+                    <code>{cmd.command}</code>
+                  </pre>
+                  <div className="border-t border-slate-800 dark:border-[#181f35] bg-slate-950/60 dark:bg-[#090c17] px-4 py-2 text-xs text-slate-300 leading-relaxed">
+                    <span className="font-semibold text-[#27d3f0]">Plain-English Explanation: </span>
+                    {explainIssueCommand(cmd, issue.category)}
+                  </div>
                 </div>
-                <pre className="overflow-x-auto p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-100">
-                  <code>{cmd.command}</code>
-                </pre>
-                <div className="border-t border-slate-800 dark:border-[#181f35] bg-slate-950/60 dark:bg-[#090c17] px-4 py-2 text-xs text-slate-300 leading-relaxed">
-                  <span className="font-semibold text-[#27d3f0]">What it does: </span>
-                  {explainIssueCommand(cmd, issue.category)}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -1069,11 +1100,11 @@ export const IssueDetailPage: React.FC = () => {
                 </p>
               </div>
               <Link
-                to="/profile"
+                to="/my-learning"
                 rel="nofollow"
                 className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline whitespace-nowrap shrink-0"
               >
-                Open Bookmarks &amp; Profile →
+                Open My Learning Dashboard →
               </Link>
             </div>
 
@@ -1335,18 +1366,33 @@ export const IssueDetailPage: React.FC = () => {
               </Link>
 
               <Link
-                to="/simulator"
+                to={topicMapping ? topicMapping.advancedLabTo : '/simulator?mode=labs'}
                 className="group rounded-lg border border-slate-200 bg-slate-50 hover:border-sky-600 dark:border-[#242e4e] dark:bg-[#080a12] p-3.5 flex items-center justify-between gap-3 dark:hover:border-[#27d3f0] transition-colors"
               >
                 <div>
                   <span className="text-xs font-semibold text-sky-700 dark:text-[#27d3f0]">
-                    Hands-On Helpdesk Ticket
+                    Interactive Technical Sandbox
                   </span>
                   <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
-                    Can You Fix This IT Problem? (10 Scenarios)
+                    {topicMapping ? topicMapping.advancedLabLabel : '10 Real-World IT Support Labs'}
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-sky-700 dark:text-[#27d3f0]" />
+              </Link>
+
+              <Link
+                to={topicMapping ? topicMapping.jobPrepTo : '/job-preparation'}
+                className="group rounded-lg border border-slate-200 bg-slate-50 hover:border-emerald-600 dark:border-[#242e4e] dark:bg-[#080a12] p-3.5 flex items-center justify-between gap-3 dark:hover:border-emerald-400 transition-colors"
+              >
+                <div>
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    Career &amp; Interview Readiness
+                  </span>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                    {topicMapping ? topicMapping.jobPrepLabel : 'Job Preparation Center'}
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
               </Link>
             </div>
           </div>

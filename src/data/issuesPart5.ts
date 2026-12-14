@@ -150,9 +150,10 @@ const SEEDS_PART_5: CompactIssueSeed[] = [
     desc: 'Audit shows 25 laptops assigned to former staff or wrong Primary User in Intune.',
     symptoms: ['License/asset reconciliation mismatches physical stockroom shelf'],
     causes: ['Returned hardware shelved without updating CMDB state and Intune Primary User'],
-    steps: ['Scan serial tag on intake (`wmic bios get serialnumber` / `Get-CimInstance Win32_BIOS`).', 'Run **Autopilot Fresh Start / Wipe** before putting any returned laptop in loaner stock, update CMDB state to `In Stock - Ready`, and update Intune Primary User upon redeployment.'],
+    steps: ['Scan the hardware serial tag on intake using Get-CimInstance Win32_BIOS in PowerShell.', 'Run **Autopilot Fresh Start / Wipe** before putting any returned laptop in loaner stock, update CMDB state to `In Stock - Ready`, and update Intune Primary User upon redeployment.'],
     cmds: [
-      ['PowerShell', 'Get-CimInstance Win32_BIOS | Select SerialNumber, SMBIOSBIOSVersion', 'Read exact hardware asset serial number']
+      ['PowerShell', 'Get-CimInstance Win32_BIOS | Select SerialNumber, SMBIOSBIOSVersion', 'Read-only check: read hardware asset serial number via modern CIM'],
+      ['CMD', 'dsregcmd /status | findstr /C:"DeviceId" /C:"TenantName"', 'Read-only check: verify Entra / Intune DeviceId before unassigning']
     ],
     expected: 'CMDB and Intune Primary User stay 100% audit-ready.',
     prevent: ['Require Asset Tag scan field before closing Offboarding Hardware Return subtasks'],
@@ -527,9 +528,10 @@ const SEEDS_PART_5: CompactIssueSeed[] = [
     causes: ['Disk was initialized with legacy **MBR (Master Boot Record)** 32-bit LBA addressing (hard ceiling 2 TiB) instead of **GPT (GUID Partition Table)**!'],
     steps: ['Check PartitionStyle (`MBR` vs `GPT`) with `Get-Disk`.', 'If this is a brand-new empty data disk: delete empty volume and convert to `GPT` (`Set-Disk -PartitionStyle GPT` or right-click Disk > Convert to GPT Disk).', 'If OS disk with data: use Microsoft’s built-in non-destructive `mbr2gpt /validate /allowFullOS` (after verified backup!).'],
     cmds: [
-      ['PowerShell', 'Get-Disk | Select Number, FriendlyName, PartitionStyle, @{N="SizeGB";E={[math]::Round($_.Size/1GB)}}', 'Check MBR vs GPT partition style'],
-      ['CMD', 'mbr2gpt /validate /allowFullOS', 'Validate non-destructive MBR-to-GPT conversion']
+      ['PowerShell', 'Get-Disk | Select Number, FriendlyName, PartitionStyle, @{N="SizeGB";E={[math]::Round($_.Size/1GB)}}', 'Read-only check: inspect MBR vs GPT partition style'],
+      ['CMD', 'mbr2gpt /validate /allowFullOS', 'Validate non-destructive MBR-to-GPT conversion before changing any partition table']
     ],
+    warn: 'Verify full backup and exact Disk Number before running mbr2gpt or converting partition styles; Disk Management Convert to GPT requires deleting existing partitions on data disks.',
     expected: 'GPT partition table addresses the entire 6 TB+ volume cleanly (up to 9.4 ZB theoretical).',
     prevent: ['Always initialize all modern disks >0 bytes as GPT unless supporting a 2008 legacy BIOS appliance'],
     diff: 'Beginner',
@@ -545,9 +547,10 @@ const SEEDS_PART_5: CompactIssueSeed[] = [
     causes: ['Windows Server Enterprise/Datacenter defaults `SAN Policy = OfflineShared` to prevent accidental multi-host NTFS corruption on shared LUNs'],
     steps: ['Confirm this LUN is dedicated exclusively to THIS server (not an unclustered shared LUN mounted raw to two hosts!).', 'Bring the disk Online and clear the `IsReadOnly` attribute cleanly via PowerShell or `diskpart`.'],
     cmds: [
-      ['PowerShell', 'Get-Disk | Where IsOffline -eq $true | Set-Disk -IsOffline $false', 'Bring offline data disk online'],
-      ['PowerShell', 'Set-Disk -Number 1 -IsReadOnly $false', 'Clear SAN Read-Only attribute']
+      ['PowerShell', 'Get-Disk | Select Number, FriendlyName, IsOffline, IsReadOnly, OperationalStatus', 'Read-only check: inspect disk state and LUN numbering before changes'],
+      ['PowerShell', 'Get-Disk | Where IsOffline -eq $true | Set-Disk -IsOffline $false; Set-Disk -Number 1 -IsReadOnly $false', 'Bring confirmed dedicated data LUN online and writable']
     ],
+    warn: 'NEVER bring a shared SAN LUN online on two non-clustered hosts simultaneously—concurrent NTFS writes without Failover Clustering cause immediate filesystem corruption.',
     expected: 'Secondary data volume mounts Read-Write with assigned drive letter.',
     prevent: ['Include `Set-Disk -IsOffline $false -IsReadOnly $false` in server data-disk provisioning scripts'],
     diff: 'Beginner',
@@ -639,9 +642,10 @@ const SEEDS_PART_5: CompactIssueSeed[] = [
     causes: ['New physical disk not added to Pool as `AutoSelect`, or dead disk not set to `Retired` -> `Repair-VirtualDisk` -> `Remove-PhysicalDisk`'],
     steps: ['1. Add the new replacement disk into the Storage Pool.', '2. Mark the dead `Lost Communication` disk Usage as **`Retired`**.', '3. Run **`Repair-VirtualDisk`** and wait for `Get-StorageJob` to reach 100%, then `Remove-PhysicalDisk` on the retired entry!'],
     cmds: [
-      ['PowerShell', 'Get-PhysicalDisk | Select FriendlyName, SerialNumber, OperationalStatus, Usage', 'Identify Lost Communication vs Healthy disks'],
-      ['PowerShell', 'Get-PhysicalDisk | Where OperationalStatus -eq "Lost Communication" | Set-PhysicalDisk -Usage Retired\nRepair-VirtualDisk -FriendlyName "DataMirror"', 'Retire failed disk and rebuild mirror/parity']
+      ['PowerShell', 'Get-PhysicalDisk | Select FriendlyName, SerialNumber, OperationalStatus, Usage', 'Read-only check: confirm Lost Communication serial number vs healthy disks'],
+      ['PowerShell', 'Get-PhysicalDisk | Where OperationalStatus -eq "Lost Communication" | Set-PhysicalDisk -Usage Retired; Repair-VirtualDisk -FriendlyName "DataMirror"', 'Retire confirmed failed disk and trigger virtual disk rebuild']
     ],
+    warn: 'Verify the exact SerialNumber and Lost Communication status before retiring a physical disk—retiring a healthy mirror member in a two-way mirror risks pool data loss.',
     expected: '`Get-StorageJob` completes at 100% and `Get-VirtualDisk` returns `Healthy`.',
     prevent: ['Label physical caddy bays with exact disk Serial Numbers for zero-guesswork Storage Spaces swaps'],
     diff: 'Advanced',
@@ -674,8 +678,10 @@ const SEEDS_PART_5: CompactIssueSeed[] = [
     causes: ['Windows Search indexer, Defender scan, PowerShell `cd E:\\` working directory, or Quick Access preview holding an open handle'],
     steps: ['Check if any terminal window has `E:\\` as its current directory (`cd C:\\`).', 'Find the exact process holding a handle on `E:\\` using Resource Monitor (`resmon.exe` > CPU > Associated Handles > search `E:\\`) or Sysinternals `handle.exe`, OR offline the disk cleanly via `Set-Disk -IsOffline $true` (flushes NTFS write cache safely before unplugging!).'],
     cmds: [
+      ['PowerShell', 'Get-Disk | Where-Object BusType -eq "USB" | Select Number, FriendlyName, IsOffline, Size', 'Read-only check: identify external USB disk number safely'],
       ['CMD', 'resmon.exe', 'Search E:\\ under CPU > Associated Handles to see exact locking PID']
     ],
+    warn: 'Never unplug a Better Performance external NTFS volume without flushing handles or taking the disk Offline cleanly—unflushed writes can corrupt the MFT.',
     expected: 'Open handle closes cleanly and NTFS write cache flushes safely prior to removal.',
     prevent: ['Verify Better Performance vs Quick Removal policy in Device Manager Disk Policies'],
     diff: 'Beginner',
@@ -1111,8 +1117,10 @@ const SEEDS_PART_5: CompactIssueSeed[] = [
     causes: ['Admin overwrote primary SMTP instead of keeping old email as a secondary `smtp:` proxyAddress alias!'],
     steps: ['1. Update DisplayName, Surname, `sAMAccountName`, and `UserPrincipalName` (`jane.smith@company.com`).', '2. In `proxyAddresses`: set **`SMTP:jane.smith@company.com`** (uppercase `SMTP:` = Primary Reply-From) AND keep **`smtp:jane.doe@company.com`** (lowercase `smtp:` = Secondary Alias so all historical contacts still deliver forever!).', '3. Have user sign out/in of Office & OneDrive once Entra Connect syncs!'],
     cmds: [
+      ['PowerShell', 'Get-ADUser jdoe -Properties UserPrincipalName, proxyAddresses | Select SamAccountName, UserPrincipalName, proxyAddresses', 'Read-only check: inspect current UPN and SMTP aliases before renaming'],
       ['PowerShell', 'Set-ADUser jdoe -SamAccountName "jsmith" -UserPrincipalName "jane.smith@company.com" -Add @{proxyAddresses="SMTP:jane.smith@company.com","smtp:jane.doe@company.com"}', 'Update UPN while preserving previous email alias']
     ],
+    warn: 'Preserve the previous address as lowercase smtp: and verify case-sensitive SMTP: primary address ownership; warn users that OneDrive/SharePoint link URLs update after Entra sync.',
     expected: 'User logs in with new name while 100% of emails to both new and previous addresses arrive seamlessly.',
     prevent: ['Follow a standardized Name-Change Checklist covering AD, proxyAddresses, HRIS, and SSO apps using immutable `ObjectGUID`'],
     diff: 'Intermediate',

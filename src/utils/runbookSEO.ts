@@ -669,6 +669,78 @@ export function explainIssueCommand(
   return `Diagnostic command for ${category}: verifies runtime configuration before making changes. ${elevationNote}`;
 }
 
+export interface CommandClassification {
+  mode: 'Read-Only Diagnostic' | 'Verification / Test' | 'Configuration / Repair';
+  privilege: 'Standard User' | 'Elevated (Admin / sudo)' | 'Portal / Config UI';
+  isSafeReadOnly: boolean;
+}
+
+export function classifyIssueCommand(cmd: {
+  command: string;
+  shell: string;
+  note?: string;
+}): CommandClassification {
+  const raw = cmd.command.trim();
+  const lower = raw.toLowerCase();
+  const noteLower = (cmd.note || '').toLowerCase();
+  const shellLower = cmd.shell.toLowerCase();
+
+  if (
+    shellLower.includes('config') ||
+    lower.startsWith('http') ||
+    lower.includes('admin center') ||
+    lower.includes('sharepoint gear') ||
+    lower.includes('meeting triage rule')
+  ) {
+    return {
+      mode: lower.includes('show ') ? 'Read-Only Diagnostic' : 'Configuration / Repair',
+      privilege: 'Portal / Config UI',
+      isSafeReadOnly: lower.includes('show '),
+    };
+  }
+
+  const isModification =
+    /\b(set-|new-|add-|remove-|stop-service|restart-service|stop-process|enable-|disable-|unlock-|restore-|repair-|move-ad|clear-|register-iscsi|ipconfig\s+\/(flushdns|release|renew)|netsh\s+.*(set|add|delete|reset)|reg\s+(add|delete)|bcdedit\s+\/(set|deletevalue)|chkdsk\s+.*\/[frx]|dism\s+.*\/restorehealth|sfc\s+\/scannow|chmod|chown|sed\s+-i|systemctl\s+(restart|start|stop|enable|disable|daemon-reload)|mount\s+-o\s+remount|dpkg\s+--configure|apt-get\s+install|format\s+|diskpart|vssadmin\s+resize|setspn\s+-[sd]|ntdsutil|slmgr(\.vbs)?\s+\/(ato|skms)|gpupdate|pnputil\s+\/(scan-devices|delete-driver)|net\s+localgroup|OneDrive\.exe["']?\s+\/reset|start\s+ms-settings)\b/i.test(
+      raw
+    );
+
+  const isVerification =
+    !isModification &&
+    (/\b(test-netconnection|test-computersecurechannel|ping|tracert|traceroute|nslookup|dig|resolve-dnsname|curl|verify|confirm)\b/i.test(
+      lower
+    ) ||
+      noteLower.includes('verify') ||
+      noteLower.includes('confirm'));
+
+  const isReadOnlyNote =
+    noteLower.startsWith('read-only') ||
+    /\b(get-|show\s|ipconfig\s*($|\/all|\/displaydns)|sc\s+query|net\s+share|dsregcmd\s+\/status|repadmin\s+\/(replsummary|showrepl)|dcdiag|gpresult|nltest|klist|netstat|whoami|blkid|df\s|free\s|vmstat|ps\s+aux|journalctl|dmesg|lsattr|mount\s+-a|bcdedit\s+\/enum|vssadmin\s+list|fsutil\s+(dirty\s+query|fsinfo)|setspn\s+-[xq]|netdom\s+query|slmgr(\.vbs)?\s+\/(dlv|xpr)|ospp\.vbs\s+\/dstatus|echo\s+%logonserver%)\b/i.test(
+      lower
+    );
+
+  const mode: CommandClassification['mode'] = isModification
+    ? 'Configuration / Repair'
+    : isVerification && !noteLower.startsWith('read-only')
+    ? 'Verification / Test'
+    : isReadOnlyNote
+    ? 'Read-Only Diagnostic'
+    : 'Read-Only Diagnostic';
+
+  const needsElevation =
+    shellLower.includes('admin') ||
+    shellLower.includes('root') ||
+    shellLower.includes('sudo') ||
+    /\b(sudo|mountvol|bcdedit|chkdsk|dism|sfc|vssadmin|ntdsutil|Stop-Service|Restart-Service|Set-Service|Set-AD|Move-AD|Restore-AD|Add-Computer|Set-Disk|Set-PhysicalDisk|Repair-VirtualDisk|Set-DhcpServer|Add-MailboxPermission|Set-Mailbox|systemctl|dpkg|apt-get|journalctl|dmesg|format\s+|net\s+localgroup|pnputil)\b/i.test(
+      raw
+    );
+
+  return {
+    mode,
+    privilege: needsElevation ? 'Elevated (Admin / sudo)' : 'Standard User',
+    isSafeReadOnly: mode !== 'Configuration / Repair',
+  };
+}
+
 export function enrichRunbookSEO(issue: ITIssue): EnrichedSEOData {
   const searchIntentTitle = formatSearchIntentTitle(issue);
   const primaryH1 = formatPrimaryH1(issue);

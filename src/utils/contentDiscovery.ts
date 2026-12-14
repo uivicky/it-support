@@ -35,6 +35,12 @@ export interface TopicRouteMapping {
   labLabel: string;
   labSubtitle: string;
   labTo: string;
+  advancedLabLabel: string;
+  advancedLabId: string;
+  advancedLabTo: string;
+  jobPrepLabel: string;
+  jobPrepModuleId: string;
+  jobPrepTo: string;
   roadmapLabel: string;
   roadmapId: string;
   roadmapTo: string;
@@ -48,13 +54,49 @@ export interface TopicRouteMapping {
 
 export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
   const hay = `${issue.category} ${issue.title} ${issue.keywords.join(' ')}`.toLowerCase();
+  const topicText = `${issue.title} ${issue.keywords.join(' ')}`.toLowerCase();
 
-  if (hay.includes('dns') || hay.includes('dhcp')) {
+  if (
+    topicText.includes('dhcp') ||
+    topicText.includes('apipa') ||
+    topicText.includes('169.254') ||
+    topicText.includes('ip helper')
+  ) {
     return {
-      topicLabel: 'DNS, DHCP & Name Resolution',
-      labLabel: 'DNS Lookup & IPv4 Subnet Lab',
-      labSubtitle: 'Simulate A/MX/TXT queries and CIDR host math interactively',
+      topicLabel: 'DHCP, IP Leases & Subnetting',
+      labLabel: 'DHCP DORA Flow & IPv4 Subnet Lab',
+      labSubtitle: 'Inspect DORA packets and test CIDR host ranges interactively',
+      labTo: '/learning-lab?lab=how-dhcp-works',
+      advancedLabLabel: 'Interactive Lab: DHCP & APIPA 169.254 Isolation',
+      advancedLabId: 'dhcp-ip-addressing',
+      advancedLabTo: '/simulator?mode=labs&lab=dhcp-ip-addressing',
+      jobPrepLabel: 'Networking Interview Prep',
+      jobPrepModuleId: 'networking',
+      jobPrepTo: '/job-preparation?module=networking',
+      roadmapLabel: 'Network Support Engineer Roadmap',
+      roadmapId: 'networking',
+      roadmapTo: '/roadmap/networking',
+      ticketLabel: 'Ticket INC-2026-01: No Internet / APIPA Isolation',
+      ticketId: 'no-internet',
+      ticketTo: '/simulator?ticket=no-internet',
+      beginnerLessonTitle: 'Lesson: What is DHCP?',
+      beginnerLessonId: 'what-is-dhcp',
+      beginnerLessonTo: '/beginners?lesson=what-is-dhcp',
+    };
+  }
+
+  if (hay.includes('dns')) {
+    return {
+      topicLabel: 'DNS & Name Resolution',
+      labLabel: 'Interactive DNS & Subnet Diagnostics',
+      labSubtitle: 'Trace DNS lookup pipelines, A/MX/TXT records & latency live',
       labTo: '/networking-tools',
+      advancedLabLabel: 'Interactive Lab: DNS Resolution Troubleshooting',
+      advancedLabId: 'dns-resolution',
+      advancedLabTo: '/simulator?mode=labs&lab=dns-resolution',
+      jobPrepLabel: 'Networking Interview Prep',
+      jobPrepModuleId: 'networking',
+      jobPrepTo: '/job-preparation?module=networking',
       roadmapLabel: 'Network Support Engineer Roadmap',
       roadmapId: 'networking',
       roadmapTo: '/roadmap/networking',
@@ -67,18 +109,48 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
     };
   }
 
-  if (hay.includes('vpn') || hay.includes('wifi') || hay.includes('network') || hay.includes('router') || hay.includes('firewall')) {
+  if (hay.includes('vpn')) {
     return {
-      topicLabel: 'Enterprise Networking & Remote Access',
-      labLabel: 'Visual Packet & VPN Flow Lab',
-      labSubtitle: 'Inspect hops, NAT, DHCP DORA & inject simulated faults',
-      labTo: '/learning-lab?lab=vpn-tunnel',
+      topicLabel: 'Enterprise VPN & Remote Access',
+      labLabel: 'Visual Encrypted VPN Tunnel Lab',
+      labSubtitle: 'Inspect encrypted encapsulation, split-tunnel DNS & MTU drops',
+      labTo: '/learning-lab?lab=how-vpn-works',
+      advancedLabLabel: 'Interactive Lab: VPN Tunnel & Split-DNS Triage',
+      advancedLabId: 'vpn-connectivity',
+      advancedLabTo: '/simulator?mode=labs&lab=vpn-connectivity',
+      jobPrepLabel: 'Networking Interview Prep',
+      jobPrepModuleId: 'networking',
+      jobPrepTo: '/job-preparation?module=networking',
       roadmapLabel: 'Network Support Engineer Roadmap',
       roadmapId: 'networking',
       roadmapTo: '/roadmap/networking',
       ticketLabel: 'Ticket INC-2026-08: Corporate VPN Tunnel Failure',
       ticketId: 'vpn-not-connecting',
       ticketTo: '/simulator?ticket=vpn-not-connecting',
+      beginnerLessonTitle: 'Lesson: What is a VPN?',
+      beginnerLessonId: 'what-is-a-vpn',
+      beginnerLessonTo: '/beginners?lesson=what-is-a-vpn',
+    };
+  }
+
+  if (hay.includes('wifi') || hay.includes('network') || hay.includes('router') || hay.includes('firewall')) {
+    return {
+      topicLabel: 'Enterprise Networking & Connectivity',
+      labLabel: 'Visual Packet & Router Flow Lab',
+      labSubtitle: 'Inspect hops, NAT, DHCP leases & inject simulated faults',
+      labTo: '/learning-lab?lab=how-internet-works',
+      advancedLabLabel: 'Interactive Lab: End-to-End Network Isolation',
+      advancedLabId: 'network-connectivity',
+      advancedLabTo: '/simulator?mode=labs&lab=network-connectivity',
+      jobPrepLabel: 'Networking Interview Prep',
+      jobPrepModuleId: 'networking',
+      jobPrepTo: '/job-preparation?module=networking',
+      roadmapLabel: 'Network Support Engineer Roadmap',
+      roadmapId: 'networking',
+      roadmapTo: '/roadmap/networking',
+      ticketLabel: 'Ticket INC-2026-01: Workstation No Internet Triage',
+      ticketId: 'no-internet',
+      ticketTo: '/simulator?ticket=no-internet',
       beginnerLessonTitle: 'Lesson: Routers, Modems & WiFi Flows',
       beginnerLessonId: 'what-is-a-router',
       beginnerLessonTo: '/beginners?lesson=what-is-a-router',
@@ -90,7 +162,13 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
       topicLabel: 'Active Directory & Identity Access',
       labLabel: 'Kerberos & Domain Trust Packet Lab',
       labSubtitle: 'Trace TGT/TGS tickets, PDC Lockouts & GPO precedence',
-      labTo: '/learning-lab?lab=active-directory-auth',
+      labTo: '/learning-lab?lab=how-active-directory-works',
+      advancedLabLabel: 'Interactive Lab: AD Event 4740 Lockout & Trust Lab',
+      advancedLabId: 'active-directory-account',
+      advancedLabTo: '/simulator?mode=labs&lab=active-directory-account',
+      jobPrepLabel: 'Active Directory Interview Prep',
+      jobPrepModuleId: 'active-directory',
+      jobPrepTo: '/job-preparation?module=active-directory',
       roadmapLabel: 'Active Directory Administrator Roadmap',
       roadmapId: 'active-directory',
       roadmapTo: '/roadmap/active-directory',
@@ -108,7 +186,13 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
       topicLabel: 'Microsoft 365 & Exchange Messaging',
       labLabel: 'Email Flow & Authentication Lab',
       labSubtitle: 'Follow MX/SPF/DKIM delivery & Outlook OST profile health',
-      labTo: '/learning-lab?lab=email-delivery',
+      labTo: '/learning-lab?lab=how-email-works',
+      advancedLabLabel: 'Interactive Lab: M365 Identity & Outlook Sync',
+      advancedLabId: 'microsoft-365-support',
+      advancedLabTo: '/simulator?mode=labs&lab=microsoft-365-support',
+      jobPrepLabel: 'Microsoft 365 Interview Prep',
+      jobPrepModuleId: 'microsoft-365',
+      jobPrepTo: '/job-preparation?module=microsoft-365',
       roadmapLabel: 'Microsoft 365 Administrator Roadmap',
       roadmapId: 'microsoft-365-administrator',
       roadmapTo: '/roadmap/microsoft-365-administrator',
@@ -127,15 +211,45 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
       labLabel: 'Interactive Linux CLI Terminal',
       labSubtitle: 'Practice journalctl, df -h, chmod & systemctl safely',
       labTo: '/commands',
+      advancedLabLabel: 'Interactive Lab: Linux Service & Disk Troubleshooting',
+      advancedLabId: 'linux-command-line',
+      advancedLabTo: '/simulator?mode=labs&lab=linux-command-line',
+      jobPrepLabel: 'Scenario-Based Interview Prep',
+      jobPrepModuleId: 'scenario-based',
+      jobPrepTo: '/job-preparation?module=scenario-based',
       roadmapLabel: 'Linux Administrator Roadmap',
       roadmapId: 'linux',
       roadmapTo: '/roadmap/linux',
-      ticketLabel: 'Ticket INC-2026-09: Shared Permissions Triage',
+      ticketLabel: 'Ticket INC-2026-12: Shared Permissions Triage',
       ticketId: 'shared-folder-permissions',
       ticketTo: '/simulator?ticket=shared-folder-permissions',
       beginnerLessonTitle: 'Lesson: What is an Operating System?',
       beginnerLessonId: 'what-is-an-operating-system',
       beginnerLessonTo: '/beginners?lesson=what-is-an-operating-system',
+    };
+  }
+
+  if (hay.includes('permission') || hay.includes('file sharing') || hay.includes('smb')) {
+    return {
+      topicLabel: 'NTFS Permissions & File Sharing',
+      labLabel: 'Visual Active Directory & Access Lab',
+      labSubtitle: 'Trace security groups, ACL inheritance & share permissions',
+      labTo: '/learning-lab?lab=how-active-directory-works',
+      advancedLabLabel: 'Interactive Lab: Share vs NTFS ACL Isolation',
+      advancedLabId: 'file-permissions',
+      advancedLabTo: '/simulator?mode=labs&lab=file-permissions',
+      jobPrepLabel: 'Desktop Support Interview Prep',
+      jobPrepModuleId: 'desktop-support',
+      jobPrepTo: '/job-preparation?module=desktop-support',
+      roadmapLabel: 'System Administrator Roadmap',
+      roadmapId: 'system-administrator',
+      roadmapTo: '/roadmap/system-administrator',
+      ticketLabel: 'Ticket INC-2026-12: Shared Folder Access Denied',
+      ticketId: 'shared-folder-permissions',
+      ticketTo: '/simulator?ticket=shared-folder-permissions',
+      beginnerLessonTitle: 'Lesson: What is a Server & File Share?',
+      beginnerLessonId: 'what-is-a-server',
+      beginnerLessonTo: '/beginners?lesson=what-is-a-server',
     };
   }
 
@@ -145,10 +259,16 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
       labLabel: 'CLI Diagnostic & Server Commands Trainer',
       labSubtitle: 'Practice VSS, PowerShell & storage verification workflows',
       labTo: '/commands',
+      advancedLabLabel: 'Interactive Lab: Windows Server & Disk Health',
+      advancedLabId: 'windows-troubleshooting',
+      advancedLabTo: '/simulator?mode=labs&lab=windows-troubleshooting',
+      jobPrepLabel: 'Scenario-Based Interview Prep',
+      jobPrepModuleId: 'scenario-based',
+      jobPrepTo: '/job-preparation?module=scenario-based',
       roadmapLabel: 'System Administrator Roadmap',
       roadmapId: 'system-administrator',
       roadmapTo: '/roadmap/system-administrator',
-      ticketLabel: 'Ticket INC-2026-10: Windows Patching & Storage Triage',
+      ticketLabel: 'Ticket INC-2026-13: Windows Patching & Storage Triage',
       ticketId: 'windows-update-failure',
       ticketTo: '/simulator?ticket=windows-update-failure',
       beginnerLessonTitle: 'Lesson: What is a Server & Cloud Hosting?',
@@ -157,21 +277,51 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
     };
   }
 
-  if (hay.includes('printer') || hay.includes('hardware') || hay.includes('spooler')) {
+  if (hay.includes('printer') || hay.includes('spooler')) {
     return {
-      topicLabel: 'Desktop Hardware & Print Infrastructure',
-      labLabel: 'Visual UEFI Boot & Hardware Flow Lab',
-      labSubtitle: 'Inspect POST, SSD/RAM diagnostics & print queue isolation',
-      labTo: '/learning-lab?lab=computer-boot-process',
+      topicLabel: 'Print Infrastructure & Spooler Support',
+      labLabel: 'Visual Print Queue & Spooler Flow Lab',
+      labSubtitle: 'Inspect print drivers, TCP 9100 ports & stuck queues',
+      labTo: '/learning-lab?lab=how-printer-works',
+      advancedLabLabel: 'Interactive Lab: Printer Spooler & Offline Fix',
+      advancedLabId: 'printer-troubleshooting',
+      advancedLabTo: '/simulator?mode=labs&lab=printer-troubleshooting',
+      jobPrepLabel: 'Helpdesk Interview Prep',
+      jobPrepModuleId: 'helpdesk',
+      jobPrepTo: '/job-preparation?module=helpdesk',
       roadmapLabel: 'Desktop Support Engineer Roadmap',
       roadmapId: 'desktop-support-engineer',
       roadmapTo: '/roadmap/desktop-support-engineer',
       ticketLabel: 'Ticket INC-2026-04: Print Spooler & Offline Queue Fix',
       ticketId: 'printer-offline',
       ticketTo: '/simulator?ticket=printer-offline',
-      beginnerLessonTitle: 'Lesson: Hardware, Printers & Peripherals',
-      beginnerLessonId: 'what-is-cpu-ram-storage',
-      beginnerLessonTo: '/beginners?lesson=what-is-cpu-ram-storage',
+      beginnerLessonTitle: 'Lesson: What is Computer Hardware?',
+      beginnerLessonId: 'what-is-hardware',
+      beginnerLessonTo: '/beginners?lesson=what-is-hardware',
+    };
+  }
+
+  if (hay.includes('hardware') || hay.includes('storage') || hay.includes('disk') || hay.includes('boot')) {
+    return {
+      topicLabel: 'Desktop Hardware, Boot & Storage',
+      labLabel: 'Visual UEFI Boot & Hardware Flow Lab',
+      labSubtitle: 'Inspect POST, SSD/RAM diagnostics & bootloader recovery',
+      labTo: '/learning-lab?lab=how-computer-boots',
+      advancedLabLabel: 'Interactive Lab: Windows Boot & DISM/SFC Recovery',
+      advancedLabId: 'windows-troubleshooting',
+      advancedLabTo: '/simulator?mode=labs&lab=windows-troubleshooting',
+      jobPrepLabel: 'Desktop Support Interview Prep',
+      jobPrepModuleId: 'desktop-support',
+      jobPrepTo: '/job-preparation?module=desktop-support',
+      roadmapLabel: 'Desktop Support Engineer Roadmap',
+      roadmapId: 'desktop-support-engineer',
+      roadmapTo: '/roadmap/desktop-support-engineer',
+      ticketLabel: 'Ticket INC-2026-09: Windows Boot Failure Triage',
+      ticketId: 'windows-boot-failure',
+      ticketTo: '/simulator?ticket=windows-boot-failure',
+      beginnerLessonTitle: 'Lesson: Inside a PC (CPU, RAM & SSD)',
+      beginnerLessonId: 'what-is-a-cpu',
+      beginnerLessonTo: '/beginners?lesson=what-is-a-cpu',
     };
   }
 
@@ -180,10 +330,16 @@ export function resolveTopicMapping(issue: ITIssue): TopicRouteMapping {
     labLabel: 'Free IT Tools & Checklist Hub',
     labSubtitle: 'Run interactive diagnostics, password labs & checklists',
     labTo: '/tools',
+    advancedLabLabel: 'Interactive Lab: Windows DISM & Update Repair',
+    advancedLabId: 'windows-troubleshooting',
+    advancedLabTo: '/simulator?mode=labs&lab=windows-troubleshooting',
+    jobPrepLabel: 'Windows Support Interview Prep',
+    jobPrepModuleId: 'windows-troubleshooting',
+    jobPrepTo: '/job-preparation?module=windows-troubleshooting',
     roadmapLabel: 'Help Desk Engineer Roadmap',
     roadmapId: 'help-desk-engineer',
     roadmapTo: '/roadmap/help-desk-engineer',
-    ticketLabel: 'Ticket INC-2026-07: Slow Workstation Triage',
+    ticketLabel: 'Ticket INC-2026-06: Slow Workstation Triage',
     ticketId: 'slow-computer',
     ticketTo: '/simulator?ticket=slow-computer',
     beginnerLessonTitle: 'Lesson: Windows Basics & Troubleshooting',
@@ -279,11 +435,11 @@ export function buildSmartDiscoveryPathway(params: {
         {
           id: 'step-lab',
           stepNumber: 2,
-          stageLabel: 'Interactive Tool / Lab',
-          title: mapping.labLabel,
-          subtitle: mapping.labSubtitle,
-          to: mapping.labTo,
-          completed: progress.exploredLabIds.length > 0 || progress.practicedCommands.length >= 3,
+          stageLabel: 'Advanced Interactive Lab',
+          title: mapping.advancedLabLabel,
+          subtitle: 'Execute step-by-step simulated log, CLI & packet diagnostics',
+          to: mapping.advancedLabTo,
+          completed: (progress.completedAdvancedLabIds || []).includes(mapping.advancedLabId),
         },
         {
           id: 'step-roadmap',
@@ -306,13 +462,13 @@ export function buildSmartDiscoveryPathway(params: {
         {
           id: 'step-assessment',
           stepNumber: 5,
-          stageLabel: hasAssessment ? 'Skill Re-Evaluation' : '6-Domain Skill Check',
+          stageLabel: hasAssessment ? 'Skill Benchmark' : 'Verify Readiness',
           title: hasAssessment
-            ? `Verify Mastery (${savedAssessment?.overallPercent}% Baseline)`
-            : 'Run 6-Domain IT Skill Assessment',
+            ? `IT Skill Assessment (${savedAssessment?.overallPercent}% Saved)`
+            : '6-Domain IT Skill Assessment',
           subtitle: weakestDomain
-            ? `Prioritize your weakest area: ${weakestDomain.domain} (${weakestDomain.percent}%)`
-            : 'Measure readiness across Windows, Networking, AD, M365 & Hardware',
+            ? `Recommended next focus: ${weakestDomain.domain} (${weakestDomain.percent}%)`
+            : 'Benchmark your command, DNS, AD & troubleshooting readiness across 18 scenarios',
           to: '/skill-assessment',
           completed: hasAssessment,
         },
