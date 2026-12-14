@@ -22,6 +22,7 @@ export interface LearningProgressState {
   solvedScenarioIds: string[];
   practicedCommands: string[];
   completedRoadmapStageIds: string[];
+  completedAdvancedLabIds?: string[];
   readIssueIds?: string[];
   recentIssueIds?: string[];
   bookmarkedIssueIds?: string[];
@@ -119,6 +120,7 @@ export function createInitialProgressState(): LearningProgressState {
     solvedScenarioIds: [],
     practicedCommands: [],
     completedRoadmapStageIds: [],
+    completedAdvancedLabIds: [],
     readIssueIds: [],
     recentIssueIds: [],
     bookmarkedIssueIds: [],
@@ -210,6 +212,7 @@ export function evaluateEarnedBadges(state: LearningProgressState): string[] {
     state.solvedScenarioIds.length +
     state.practicedCommands.length +
     (state.completedRoadmapStageIds?.length || 0) +
+    (state.completedAdvancedLabIds?.length || 0) +
     (state.readIssueIds?.length || 0);
 
   if (totalActivities >= 1) {
@@ -238,7 +241,7 @@ export function evaluateEarnedBadges(state: LearningProgressState): string[] {
     earned.add('command-master');
   }
 
-  if (state.solvedScenarioIds.length >= 3) {
+  if (state.solvedScenarioIds.length + (state.completedAdvancedLabIds?.length || 0) >= 3) {
     earned.add('it-problem-solver');
   }
 
@@ -407,6 +410,35 @@ export function recordScenarioSolved(
     solvedScenarioIds: alreadySolved
       ? state.solvedScenarioIds
       : [...state.solvedScenarioIds, scenarioId],
+    weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
+  };
+
+  const nextBadges = evaluateEarnedBadges(draft);
+  const newlyUnlockedBadges = nextBadges.filter((b) => !state.earnedBadgeIds.includes(b));
+
+  return {
+    nextState: { ...draft, earnedBadgeIds: nextBadges },
+    xpGained,
+    newlyUnlockedBadges,
+  };
+}
+
+export function recordAdvancedLabCompleted(
+  state: LearningProgressState,
+  labId: string,
+  firstTryBonus: boolean,
+  todayIso = todayLocalIso()
+): { nextState: LearningProgressState; xpGained: number; newlyUnlockedBadges: string[] } {
+  const existing = state.completedAdvancedLabIds || [];
+  const alreadyDone = existing.includes(labId);
+  const xpGained = alreadyDone ? 15 : firstTryBonus ? 60 : 40;
+  const streak = updateStreakForDate(state, todayIso);
+
+  const draft: LearningProgressState = {
+    ...state,
+    ...streak,
+    xp: state.xp + xpGained,
+    completedAdvancedLabIds: alreadyDone ? existing : [...existing, labId],
     weeklyActivityDates: incrementWeeklyActivity(state.weeklyActivityDates, todayIso),
   };
 
@@ -609,16 +641,104 @@ export function recordProfileUpdated(
   };
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function toStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item === 'string' && item.trim() && !seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+function toSafeNumber(value: unknown, fallback = 0, min = 0, max = Number.MAX_SAFE_INTEGER): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+export function sanitizeLearningProgressState(raw: unknown): LearningProgressState {
+  const base = createInitialProgressState();
+  if (!isPlainObject(raw)) return base;
+
+  const rawQuizzes = isPlainObject(raw.completedQuizModes) ? raw.completedQuizModes : {};
+  const completedQuizModes: Record<string, QuizAttemptSummary> = {};
+  for (const [modeId, val] of Object.entries(rawQuizzes)) {
+    if (!isPlainObject(val)) continue;
+    const total = toSafeNumber(val.total, 0, 0, 500);
+    const bestScore = toSafeNumber(val.bestScore, 0, 0, total > 0 ? total : 500);
+    const attempts = toSafeNumber(val.attempts, 1, 1, 10000);
+    completedQuizModes[modeId] = { bestScore, total, attempts };
+  }
+
+  const rawWeekly = isPlainObject(raw.weeklyActivityDates) ? raw.weeklyActivityDates : {};
+  const weeklyActivityDates: Record<string, number> = {};
+  for (const [iso, count] of Object.entries(rawWeekly)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+      const safeCount = toSafeNumber(count, 0, 0, 500);
+      if (safeCount > 0) {
+        weeklyActivityDates[iso] = safeCount;
+      }
+    }
+  }
+
+  const rawFeedback = isPlainObject(raw.articleFeedback) ? raw.articleFeedback : {};
+  const articleFeedback: Record<string, 'helpful' | 'not_helpful'> = {};
+  for (const [issueId, vote] of Object.entries(rawFeedback)) {
+    if (vote === 'helpful' || vote === 'not_helpful') {
+      articleFeedback[issueId] = vote;
+    }
+  }
+
+  return {
+    xp: toSafeNumber(raw.xp, base.xp, 0, 1_000_000),
+    streakDays: toSafeNumber(raw.streakDays, base.streakDays, 0, 3650),
+    lastActiveDate:
+      typeof raw.lastActiveDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastActiveDate)
+        ? raw.lastActiveDate
+        : null,
+    completedLessonIds: toStringArray(raw.completedLessonIds),
+    exploredLabIds: toStringArray(raw.exploredLabIds),
+    completedQuizModes,
+    solvedScenarioIds: toStringArray(raw.solvedScenarioIds),
+    practicedCommands: toStringArray(raw.practicedCommands),
+    completedRoadmapStageIds: toStringArray(raw.completedRoadmapStageIds),
+    completedAdvancedLabIds: toStringArray(raw.completedAdvancedLabIds),
+    readIssueIds: toStringArray(raw.readIssueIds),
+    recentIssueIds: toStringArray(raw.recentIssueIds).slice(0, 12),
+    bookmarkedIssueIds: toStringArray(raw.bookmarkedIssueIds),
+    weeklyGoalTarget: toSafeNumber(raw.weeklyGoalTarget, 5, 1, 25),
+    weeklyActivityDates,
+    articleFeedback,
+    profileName:
+      typeof raw.profileName === 'string' && raw.profileName.trim()
+        ? raw.profileName.trim().slice(0, 40)
+        : base.profileName,
+    targetRoadmapId:
+      typeof raw.targetRoadmapId === 'string' && raw.targetRoadmapId.trim()
+        ? raw.targetRoadmapId.trim()
+        : base.targetRoadmapId,
+    earnedBadgeIds: toStringArray(raw.earnedBadgeIds),
+    lastVisitedLessonId:
+      typeof raw.lastVisitedLessonId === 'string' && raw.lastVisitedLessonId.trim()
+        ? raw.lastVisitedLessonId
+        : null,
+  };
+}
+
 export function loadProgressFromStorage(): LearningProgressState {
   if (typeof window === 'undefined') return createInitialProgressState();
   try {
     const raw = window.localStorage.getItem(GAMIFICATION_STORAGE_KEY);
     if (!raw) return createInitialProgressState();
-    const parsed = JSON.parse(raw);
-    return {
-      ...createInitialProgressState(),
-      ...parsed,
-    };
+    const parsed: unknown = JSON.parse(raw);
+    return sanitizeLearningProgressState(parsed);
   } catch {
     return createInitialProgressState();
   }
@@ -631,5 +751,19 @@ export function saveProgressToStorage(state: LearningProgressState): void {
     window.dispatchEvent(new CustomEvent('itsupport-progress-updated'));
   } catch {
     // Ignore storage errors in restricted environments
+  }
+}
+
+export function clearProgressFromStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(GAMIFICATION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  try {
+    window.dispatchEvent(new CustomEvent('itsupport-progress-updated'));
+  } catch {
+    // Ignore dispatch errors in restricted environments
   }
 }

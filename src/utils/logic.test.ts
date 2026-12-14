@@ -423,13 +423,14 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     }
   });
 
-  it('generates canonical sitemap covering 354 canonical indexable URLs and excludes noindex/alias pages', async () => {
+  it('generates canonical sitemap covering 360 canonical indexable URLs and excludes noindex/alias pages', async () => {
     const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
     const xml = buildSitemapXml('https://it-support-engg.vercel.app');
 
     assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/tools</loc>'));
+    assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/job-preparation</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/windows-troubleshooting</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/issues/windows-update-failed-with-error-0x80070005-access-denied</loc>'));
     assert.ok(xml.includes('<loc>https://it-support-engg.vercel.app/roadmap/help-desk-engineer</loc>'));
@@ -438,9 +439,9 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
     assert.ok(!xml.includes('<loc>https://it-support-engg.vercel.app/profile</loc>'));
     assert.ok(!xml.includes('<loc>https://it-support-engg.vercel.app/quick-desk</loc>'));
 
-    // Count URLs in sitemap (34 canonical static routes + 325 issues = 359)
+    // Count URLs in sitemap (35 canonical static routes + 325 issues = 360)
     const urlMatches = xml.match(/<loc>/g);
-    assert.equal(urlMatches?.length, 359, `Expected 359 URLs in sitemap, found ${urlMatches?.length}`);
+    assert.equal(urlMatches?.length, 360, `Expected 360 URLs in sitemap, found ${urlMatches?.length}`);
   });
 
   it('validates user bookmarks, 9 dedicated career roadmaps, reading time, auto-internal linking, and video guides', async () => {
@@ -661,8 +662,8 @@ describe('Global SEO & Runbook Enrichment Integrity', () => {
       }
     }
 
-    // 3. Static route SEO resolver covers all 362 concrete paths (359 canonical + 3 utility/alias)
-    assert.equal(getAllPrerenderPaths().length, 362);
+    // 3. Static route SEO resolver covers all 365 concrete paths (360 canonical + 5 utility/alias)
+    assert.equal(getAllPrerenderPaths().length, 365);
 
     const homeSeo = resolveStaticRouteSEO('/');
     assert.equal(homeSeo.canonicalUrl, 'https://it-support-engg.vercel.app/');
@@ -1993,6 +1994,896 @@ describe('Phase 3: Career Roadmaps, Workplace Simulator, Skill Assessment & ATS 
     assert.equal(apiBody, buildSitemapXml('https://it-support-engg.vercel.app'));
   });
 });
+
+describe('Phase 4: Growth, Retention, Smart Discovery, CWV & Monetization Intelligence', () => {
+  it('enforces honest unconfigured fallback and strict secret auth on /api/search-console', async () => {
+    const {
+      handleSearchConsoleRequest,
+      resetGscRateLimitForTesting,
+    } = await import('../../api/search-console');
+
+    const keys = [
+      'GSC_SITE_URL',
+      'GSC_SERVICE_ACCOUNT_EMAIL',
+      'GOOGLE_SERVICE_ACCOUNT_EMAIL',
+      'GSC_PRIVATE_KEY',
+      'GOOGLE_PRIVATE_KEY',
+      'SEO_DASHBOARD_SECRET',
+    ] as const;
+    const backup = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+
+    try {
+      resetGscRateLimitForTesting();
+      for (const k of keys) delete process.env[k];
+
+      // Unconfigured returns honest setup guidance with zero fabricated telemetry
+      const unconf = await handleSearchConsoleRequest({ method: 'GET' });
+      assert.equal(unconf.status, 200);
+      assert.equal(unconf.payload.configured, false);
+      assert.ok(Array.isArray(unconf.payload.setupSteps));
+      assert.equal(unconf.payload.summary, undefined);
+
+      // Configured GSC without SEO_DASHBOARD_SECRET fails closed with 503
+      process.env.GSC_SITE_URL = 'https://it-support-engg.vercel.app/';
+      process.env.GSC_SERVICE_ACCOUNT_EMAIL = 'seo-reader@project.iam.gserviceaccount.com';
+      process.env.GSC_PRIVATE_KEY = '-----BEGIN PRIVATE KEY-----\\nTEST\\n-----END PRIVATE KEY-----';
+
+      const noSecret = await handleSearchConsoleRequest({ method: 'GET' });
+      assert.equal(noSecret.status, 503);
+      assert.equal(noSecret.payload.secretConfigured, false);
+
+      // Missing or wrong Bearer token returns 401 when SEO_DASHBOARD_SECRET is active
+      process.env.SEO_DASHBOARD_SECRET = 'phase4-seo-secret-token';
+      const missingAuth = await handleSearchConsoleRequest({
+        method: 'GET',
+        clientIp: '198.51.100.55',
+      });
+      assert.equal(missingAuth.status, 401);
+
+      const wrongAuth = await handleSearchConsoleRequest({
+        method: 'GET',
+        clientIp: '198.51.100.55',
+        headers: { authorization: 'Bearer wrong-token' },
+      });
+      assert.equal(wrongAuth.status, 401);
+    } finally {
+      resetGscRateLimitForTesting();
+      for (const k of keys) {
+        if (backup[k] === undefined) delete process.env[k];
+        else process.env[k] = backup[k];
+      }
+    }
+  });
+
+  it('serves dynamic policy-compliant /api/ads-txt only for valid approved publisher IDs', async () => {
+    const { resolveAdsTxtResponse } = await import('../../api/ads-txt');
+
+    const inactive = resolveAdsTxtResponse('');
+    assert.equal(inactive.status, 404);
+    assert.match(inactive.body, /inactive until AdSense is approved/i);
+
+    const invalid = resolveAdsTxtResponse('pub-invalid-123');
+    assert.equal(invalid.status, 404);
+
+    const valid = resolveAdsTxtResponse('ca-pub-1234567890123456');
+    assert.equal(valid.status, 200);
+    assert.equal(
+      valid.body.trim(),
+      'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0'
+    );
+  });
+
+  it('audits all 360 canonical URLs deterministically and exports prioritized Markdown action queue', async () => {
+    const { formatSeoAuditMarkdown, runCanonicalContentAudit } = await import('./seoAuditEngine');
+
+    const audit = runCanonicalContentAudit();
+    assert.equal(audit.auditedCanonicalUrls, 360);
+    assert.equal(audit.runbookCount, 325);
+    assert.equal(audit.staticRouteCount, 35);
+    assert.ok(audit.averageRunbookWordCount >= 120);
+    assert.equal(audit.findings.length, 360);
+
+    const md = formatSeoAuditMarkdown(audit);
+    assert.match(md, /Canonical 360-URL Content Quality & SEO Audit Report/);
+    assert.match(md, /\*\*Audited Canonical URLs\*\*: 360/);
+  });
+
+  it('adapts 5-step smart discovery pathway by topic, learner level, and saved assessment', async () => {
+    const { buildSmartDiscoveryPathway } = await import('./contentDiscovery');
+
+    const dnsIssue =
+      ALL_ISSUES.find((i) => i.slug === 'fix-dns-server-not-responding') ||
+      ALL_ISSUES.find((i) => i.category === 'DNS & DHCP') ||
+      ALL_ISSUES[0];
+
+    const emptyProgress = createInitialProgressState();
+    const beginnerPath = buildSmartDiscoveryPathway({
+      issue: dnsIssue,
+      progress: emptyProgress,
+      explanationMode: 'beginner',
+    });
+    assert.equal(beginnerPath.learnerLevel, 'Beginner');
+    assert.equal(beginnerPath.steps.length, 5);
+    assert.equal(beginnerPath.steps[1].to, '/beginners?lesson=what-is-dns');
+    assert.equal(beginnerPath.steps[2].to, '/networking-tools');
+    assert.equal(beginnerPath.steps[3].to, '/simulator?ticket=dns-failure');
+    assert.equal(beginnerPath.steps[4].to, '/roadmap/networking');
+
+    let advancedProgress = recordLessonCompleted(emptyProgress, 'what-is-dns', '2026-12-14').nextState;
+    advancedProgress = recordScenarioSolved(advancedProgress, 'dns-failure', true, '2026-12-14').nextState;
+
+    const engineerPath = buildSmartDiscoveryPathway({
+      issue: dnsIssue,
+      progress: advancedProgress,
+      explanationMode: 'engineer',
+      savedAssessment: {
+        overallPercent: 78,
+        weakestDomains: [{ domain: 'Networking', percent: 33 }],
+      },
+    });
+    assert.equal(engineerPath.learnerLevel, 'Engineer');
+    assert.equal(engineerPath.steps.length, 5);
+    assert.equal(engineerPath.steps[3].completed, true);
+    assert.equal(engineerPath.steps[4].to, '/skill-assessment');
+    assert.equal(engineerPath.steps[4].completed, true);
+    assert.match(engineerPath.steps[4].subtitle, /Networking \(33%\)/);
+  });
+
+  it('verifies AdSense pre-approval safety, CWV threshold rating, and /growth-intelligence noindex isolation', async () => {
+    const {
+      ETHICAL_REVENUE_OPPORTUNITIES,
+      PRODUCTION_DEPLOYMENT_CHECKLIST,
+      evaluateAdSenseReadiness,
+    } = await import('./growthReadinessAudit');
+    const { rateWebVital } = await import('./webVitalsMonitor');
+    const { resolveStaticRouteSEO } = await import('./routeSEO');
+    const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
+
+    const readiness = evaluateAdSenseReadiness();
+    assert.equal(readiness.overallStatus, 'Pre-Approval Compliant (Ads Inactive)');
+    assert.equal(readiness.checks.length, 7);
+    assert.ok(ETHICAL_REVENUE_OPPORTUNITIES.every((r) => r.keepsCoreFree));
+    assert.equal(PRODUCTION_DEPLOYMENT_CHECKLIST.length, 3);
+
+    assert.equal(rateWebVital('LCP', 2400), 'good');
+    assert.equal(rateWebVital('LCP', 3200), 'needs-improvement');
+    assert.equal(rateWebVital('LCP', 4500), 'poor');
+    assert.equal(rateWebVital('INP', 180), 'good');
+    assert.equal(rateWebVital('CLS', 0.08), 'good');
+    assert.equal(rateWebVital('CLS', 0.3), 'poor');
+
+    const growthSeo = resolveStaticRouteSEO('/growth-intelligence');
+    assert.equal(growthSeo.robots, 'noindex, nofollow');
+    assert.equal(growthSeo.isNotFound, false);
+
+    const xml = buildSitemapXml('https://it-support-engg.vercel.app');
+    assert.ok(!xml.includes('/growth-intelligence'));
+  });
+});
+
+describe('Phase 5: Audit Fixes & Personal Learning Dashboard (/my-learning)', () => {
+  function installMockStorageWindow(initial: Record<string, string> = {}) {
+    const store = new Map<string, string>(Object.entries(initial));
+    const events: string[] = [];
+    const mockWin = {
+      localStorage: {
+        getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+        setItem: (key: string, val: string) => {
+          store.set(key, String(val));
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+      },
+      dispatchEvent: (evt: { type?: string }) => {
+        if (evt?.type) events.push(evt.type);
+        return true;
+      },
+    };
+    (globalThis as unknown as { window: typeof mockWin; CustomEvent: unknown }).window = mockWin;
+    (globalThis as unknown as { CustomEvent: unknown }).CustomEvent = class MockCustomEvent {
+      type: string;
+      constructor(type: string) {
+        this.type = type;
+      }
+    };
+    return { store, events };
+  }
+
+  it('recovers safely from corrupted or unavailable localStorage in progress & skill assessment loaders', async () => {
+    const {
+      GAMIFICATION_STORAGE_KEY,
+      loadProgressFromStorage,
+      sanitizeLearningProgressState,
+    } = await import('./gamification');
+    const {
+      loadSavedSkillAssessment,
+      SKILL_ASSESSMENT_STORAGE_KEY,
+    } = await import('./skillAssessmentEngine');
+
+    const origWindow = (globalThis as { window?: unknown }).window;
+    try {
+      // 1. Corrupt JSON syntax
+      installMockStorageWindow({
+        [GAMIFICATION_STORAGE_KEY]: '{broken-json',
+        [SKILL_ASSESSMENT_STORAGE_KEY]: '[bad-json',
+      });
+      const fromBroken = loadProgressFromStorage();
+      assert.equal(fromBroken.xp, 0);
+      assert.deepEqual(fromBroken.completedLessonIds, []);
+      assert.equal(loadSavedSkillAssessment(), null);
+
+      // 2. Valid JSON with invalid shapes / types (array, null, mismatched field types)
+      installMockStorageWindow({
+        [GAMIFICATION_STORAGE_KEY]: JSON.stringify({
+          xp: 'NaN',
+          streakDays: -9,
+          completedLessonIds: 'not-an-array',
+          bookmarkedIssueIds: [123, null, 'valid-id', 'valid-id'],
+          completedQuizModes: ['wrong-array-shape'],
+          recentIssueIds: { invalid: true },
+          weeklyGoalTarget: 999,
+          profileName: '   ',
+        }),
+        [SKILL_ASSESSMENT_STORAGE_KEY]: JSON.stringify({
+          completedAt: '2026-12-14T00:00:00Z',
+          domainScores: [1, 2, 3, 4, 5, 6],
+        }),
+      });
+      const sanitized = loadProgressFromStorage();
+      assert.equal(sanitized.xp, 0);
+      assert.equal(sanitized.streakDays, 0);
+      assert.deepEqual(sanitized.completedLessonIds, []);
+      assert.deepEqual(sanitized.bookmarkedIssueIds, ['valid-id']);
+      assert.deepEqual(sanitized.completedQuizModes, {});
+      assert.deepEqual(sanitized.recentIssueIds, []);
+      assert.equal(sanitized.weeklyGoalTarget, 25);
+      assert.equal(sanitized.profileName, 'IT Learner');
+      assert.equal(loadSavedSkillAssessment(), null);
+
+      // Direct primitive sanitize check
+      const fromPrimitive = sanitizeLearningProgressState('broken');
+      assert.deepEqual(fromPrimitive.solvedScenarioIds, []);
+
+      // 3. Throwing localStorage (e.g., private mode restriction)
+      (globalThis as unknown as { window: unknown }).window = {
+        get localStorage() {
+          throw new Error('SecurityError');
+        },
+      };
+      const fromBlocked = loadProgressFromStorage();
+      assert.equal(fromBlocked.weeklyGoalTarget, 5);
+      assert.equal(loadSavedSkillAssessment(), null);
+    } finally {
+      (globalThis as { window?: unknown }).window = origWindow;
+    }
+  });
+
+  it('persists dashboard data across simulated refreshes and clears completely on reset', async () => {
+    const {
+      clearProgressFromStorage,
+      GAMIFICATION_STORAGE_KEY,
+      loadProgressFromStorage,
+      recordBookmarkToggled,
+      recordIssueViewed,
+      recordLessonCompleted,
+      recordQuizCompleted,
+      recordRoadmapStageToggled,
+      recordScenarioSolved,
+      recordWeeklyGoalTarget,
+      saveProgressToStorage,
+    } = await import('./gamification');
+    const {
+      clearSavedSkillAssessment,
+      evaluateSkillAssessment,
+      loadSavedSkillAssessment,
+      saveSkillAssessment,
+      SKILL_ASSESSMENT_STORAGE_KEY,
+      SKILL_ASSESSMENT_QUESTIONS,
+    } = await import('./skillAssessmentEngine');
+
+    const origWindow = (globalThis as { window?: unknown }).window;
+    try {
+      const { store, events } = installMockStorageWindow();
+
+      let state = loadProgressFromStorage();
+      state = recordLessonCompleted(state, 'what-is-dns', '2026-12-14').nextState;
+      state = recordIssueViewed(state, ALL_ISSUES[0].id);
+      state = recordBookmarkToggled(state, ALL_ISSUES[1].id, '2026-12-14').nextState;
+      state = recordQuizCompleted(state, 'networking', 4, 5, '2026-12-14').nextState;
+      state = recordScenarioSolved(state, 'dns-failure', true, '2026-12-14').nextState;
+      state = recordRoadmapStageToggled(state, 'hd-phase-1', '2026-12-14').nextState;
+      state = recordWeeklyGoalTarget(state, 10);
+      saveProgressToStorage(state);
+
+      const answers: Record<string, number> = {};
+      for (const q of SKILL_ASSESSMENT_QUESTIONS) {
+        answers[q.id] = q.correctIndex;
+      }
+      const report = evaluateSkillAssessment(answers, '2026-12-14T10:00:00Z');
+      saveSkillAssessment(report);
+
+      // Simulate browser reload -> fresh reads from mock store
+      const reloadedProgress = loadProgressFromStorage();
+      assert.deepEqual(reloadedProgress.completedLessonIds, ['what-is-dns']);
+      assert.deepEqual(reloadedProgress.recentIssueIds, [ALL_ISSUES[0].id]);
+      assert.deepEqual(reloadedProgress.bookmarkedIssueIds, [ALL_ISSUES[1].id]);
+      assert.equal(reloadedProgress.completedQuizModes['networking'].bestScore, 4);
+      assert.deepEqual(reloadedProgress.solvedScenarioIds, ['dns-failure']);
+      assert.deepEqual(reloadedProgress.completedRoadmapStageIds, ['hd-phase-1']);
+      assert.equal(reloadedProgress.weeklyGoalTarget, 10);
+
+      const reloadedAssessment = loadSavedSkillAssessment();
+      assert.equal(reloadedAssessment?.overallPercent, 100);
+
+      // Reset removes both progress and assessment keys cleanly
+      clearProgressFromStorage();
+      clearSavedSkillAssessment();
+      assert.equal(store.has(GAMIFICATION_STORAGE_KEY), false);
+      assert.equal(store.has(SKILL_ASSESSMENT_STORAGE_KEY), false);
+      assert.ok(events.includes('itsupport-progress-updated'));
+      assert.ok(events.includes('itsupport-assessment-updated'));
+
+      const postReset = loadProgressFromStorage();
+      assert.equal(postReset.completedLessonIds.length, 0);
+      assert.equal(postReset.bookmarkedIssueIds?.length || 0, 0);
+      assert.equal(Object.keys(postReset.completedQuizModes).length, 0);
+      assert.equal(loadSavedSkillAssessment(), null);
+    } finally {
+      (globalThis as { window?: unknown }).window = origWindow;
+    }
+  });
+
+  it('builds practical personalized recommendations backed by real runbooks, lessons, simulator tickets, and roadmaps', async () => {
+    const {
+      buildPersonalLearningRecommendations,
+      computePersonalLearningSummary,
+    } = await import('./personalLearningEngine');
+    const { recordIssueViewed } = await import('./gamification');
+    const { evaluateSkillAssessment, SKILL_ASSESSMENT_QUESTIONS } = await import(
+      './skillAssessmentEngine'
+    );
+
+    // Empty state produces clean zero counts + helpful starter routes
+    const empty = createInitialProgressState();
+    const emptySummary = computePersonalLearningSummary(empty, null);
+    assert.equal(emptySummary.hasAnyLearningHistory, false);
+    assert.equal(emptySummary.completedLessons.length, 0);
+    assert.equal(emptySummary.quizResults.length, 0);
+    const starterRecs = buildPersonalLearningRecommendations({
+      progress: empty,
+      savedAssessment: null,
+    });
+    assert.ok(starterRecs.some((r) => r.to.startsWith('/beginners')));
+    assert.ok(starterRecs.some((r) => r.to === '/skill-assessment'));
+
+    // DNS runbook viewed + networking lessons completed + Networking weak on assessment + 1 ticket solved
+    const dnsIssue =
+      ALL_ISSUES.find((i) => i.slug === 'fix-dns-server-not-responding') ||
+      ALL_ISSUES.find((i) => i.category === 'DNS & DHCP')!;
+
+    let active = recordIssueViewed(empty, dnsIssue.id);
+    active = recordLessonCompleted(active, 'what-is-an-ip-address', '2026-12-14').nextState;
+    active = recordScenarioSolved(active, 'no-internet', true, '2026-12-14').nextState;
+
+    const netWeakAnswers: Record<string, number> = {};
+    for (const q of SKILL_ASSESSMENT_QUESTIONS) {
+      netWeakAnswers[q.id] = q.domain === 'Networking' ? (q.correctIndex + 1) % 4 : q.correctIndex;
+    }
+    const netWeakReport = evaluateSkillAssessment(netWeakAnswers, '2026-12-14T10:00:00Z');
+
+    const activeRecs = buildPersonalLearningRecommendations({
+      progress: active,
+      savedAssessment: netWeakReport,
+    });
+    assert.ok(
+      activeRecs.some((r) => r.to === '/simulator?ticket=dns-failure'),
+      'Recently viewed DNS runbook must recommend the dns-failure simulator ticket'
+    );
+    assert.ok(
+      activeRecs.some((r) => r.to === '/roadmap/networking'),
+      'Completed networking lesson must recommend the Network Support Engineer Roadmap'
+    );
+    assert.ok(
+      activeRecs.some((r) => r.to === '/beginners?lesson=what-is-dns'),
+      'Weakest Networking assessment domain must recommend the DNS concept lesson'
+    );
+  });
+
+  it('caches Google service account OAuth tokens per scope so Sheets and Search Console do not evict each other', async () => {
+    const crypto = await import('node:crypto');
+    const {
+      getGoogleServiceAccountToken,
+      resetGoogleTokenCacheForTesting,
+    } = await import('../../api/_lib/integrations');
+
+    const { privateKey } = crypto.generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+
+    const origFetch = globalThis.fetch;
+    let callCount = 0;
+    try {
+      resetGoogleTokenCacheForTesting();
+      globalThis.fetch = (async () => {
+        callCount += 1;
+        return new Response(
+          JSON.stringify({ access_token: `token-${callCount}`, expires_in: 3600 }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch;
+
+      const tSheets1 = await getGoogleServiceAccountToken({
+        serviceAccountEmail: 'svc@project.iam.gserviceaccount.com',
+        privateKey,
+        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        cacheSuffix: 'sheet-1',
+      });
+      const tGsc1 = await getGoogleServiceAccountToken({
+        serviceAccountEmail: 'svc@project.iam.gserviceaccount.com',
+        privateKey,
+        scope: 'https://www.googleapis.com/auth/webmasters.readonly',
+        cacheSuffix: 'https://it-support-engg.vercel.app/',
+      });
+      const tSheets2 = await getGoogleServiceAccountToken({
+        serviceAccountEmail: 'svc@project.iam.gserviceaccount.com',
+        privateKey,
+        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        cacheSuffix: 'sheet-1',
+      });
+      const tGsc2 = await getGoogleServiceAccountToken({
+        serviceAccountEmail: 'svc@project.iam.gserviceaccount.com',
+        privateKey,
+        scope: 'https://www.googleapis.com/auth/webmasters.readonly',
+        cacheSuffix: 'https://it-support-engg.vercel.app/',
+      });
+
+      assert.equal(tSheets1, 'token-1');
+      assert.equal(tGsc1, 'token-2');
+      assert.equal(tSheets2, 'token-1');
+      assert.equal(tGsc2, 'token-2');
+      assert.equal(callCount, 2, 'Distinct scopes must remain independently cached');
+    } finally {
+      globalThis.fetch = origFetch;
+      resetGoogleTokenCacheForTesting();
+    }
+  });
+
+  it('isolates /my-learning as noindex utility route excluded from 359-URL sitemap and guards responsive table wrappers', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { resolveStaticRouteSEO } = await import('./routeSEO');
+    const { inferContentCategory } = await import('./analytics');
+    const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
+
+    const myLearningSeo = resolveStaticRouteSEO('/my-learning');
+    assert.equal(myLearningSeo.canonicalPath, '/my-learning');
+    assert.equal(myLearningSeo.robots, 'noindex, nofollow');
+    assert.equal(myLearningSeo.isNotFound, false);
+    assert.equal(inferContentCategory('/my-learning'), 'personal_dashboard');
+
+    const xml = buildSitemapXml('https://it-support-engg.vercel.app');
+    assert.ok(!xml.includes('/my-learning'));
+
+    const growthSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/pages/GrowthIntelligencePage.tsx'),
+      'utf8'
+    );
+    assert.match(growthSrc, /min-w-0 rounded-xl border/);
+  });
+});
+
+describe('Phase 6: Professional IT Support Job Preparation Center', () => {
+  it('covers all 10 required learning modules, rich structured answers, and 100% verified internal cross-links', async () => {
+    const {
+      ATS_RESUME_CHECKLIST,
+      JOB_PREP_MODULES,
+      JOB_PREP_QUESTIONS,
+      PORTFOLIO_PROJECT_GUIDE,
+      RESUME_BULLET_COMPARISONS,
+      SAMPLE_TICKET_DOCUMENTS,
+      STAR_INTERVIEW_TEMPLATES,
+    } = await import('../data/jobPrepData');
+    const { SIMULATOR_SCENARIOS } = await import('../data/simulatorData');
+    const { BEGINNER_LESSONS } = await import('../data/beginnerLessonsData');
+    const { CAREER_ROADMAPS } = await import('../data/careerRoadmapsData');
+
+    assert.equal(JOB_PREP_MODULES.length, 10);
+    assert.ok(JOB_PREP_QUESTIONS.length >= 30);
+    assert.ok(ATS_RESUME_CHECKLIST.length >= 8);
+    assert.ok(RESUME_BULLET_COMPARISONS.length >= 4);
+    assert.ok(PORTFOLIO_PROJECT_GUIDE.length >= 3);
+    assert.ok(SAMPLE_TICKET_DOCUMENTS.length >= 2);
+    assert.ok(STAR_INTERVIEW_TEMPLATES.length >= 2);
+
+    const issueSlugSet = new Set(ALL_ISSUES.map((i) => i.slug));
+    const simIdSet = new Set(SIMULATOR_SCENARIOS.map((s) => s.id));
+    const lessonIdSet = new Set(BEGINNER_LESSONS.map((l) => l.id));
+    const roadmapSlugSet = new Set(CAREER_ROADMAPS.map((r) => r.slug));
+
+    for (const q of JOB_PREP_QUESTIONS) {
+      assert.ok(q.question.length > 15);
+      assert.ok(q.beginnerExplanation.length > 30, `Missing beginnerExplanation on ${q.id}`);
+      assert.ok(q.technicalAnswer.length > 40, `Missing technicalAnswer on ${q.id}`);
+      assert.ok(q.practicalExample.length > 30, `Missing practicalExample on ${q.id}`);
+      assert.ok(q.troubleshootingProcedure.length >= 3, `Missing procedure steps on ${q.id}`);
+      assert.ok(q.commonMistakes.length >= 2, `Missing commonMistakes on ${q.id}`);
+      assert.ok(q.followUpQuestions.length >= 2, `Missing followUpQuestions on ${q.id}`);
+
+      for (const link of q.relatedLinks) {
+        if (link.to.startsWith('/issues/')) {
+          const slug = link.to.slice('/issues/'.length);
+          assert.ok(issueSlugSet.has(slug), `Broken issue cross-link "${link.to}" in ${q.id}`);
+        } else if (link.to.startsWith('/simulator?ticket=')) {
+          const ticketId = link.to.slice('/simulator?ticket='.length);
+          assert.ok(simIdSet.has(ticketId), `Broken simulator ticket "${link.to}" in ${q.id}`);
+        } else if (link.to.startsWith('/beginners?lesson=')) {
+          const lessonId = link.to.slice('/beginners?lesson='.length);
+          assert.ok(lessonIdSet.has(lessonId), `Broken lesson link "${link.to}" in ${q.id}`);
+        } else if (link.to.startsWith('/roadmap/')) {
+          const rmSlug = link.to.slice('/roadmap/'.length);
+          assert.ok(roadmapSlugSet.has(rmSlug), `Broken roadmap link "${link.to}" in ${q.id}`);
+        }
+      }
+    }
+  });
+
+  it('persists practiced questions, bookmarks, and ATS checklist in localStorage with corruption recovery and reset cleanup', async () => {
+    const {
+      clearJobPrepStorage,
+      JOB_PREP_STORAGE_KEY,
+      loadJobPrepProgress,
+      sanitizeJobPrepState,
+      toggleAtsChecklistItem,
+      toggleJobPrepBookmark,
+      toggleJobPrepReviewed,
+    } = await import('./jobPrepEngine');
+
+    const storageMap = new Map<string, string>();
+    const origWindow = (globalThis as Record<string, unknown>).window;
+    (globalThis as Record<string, unknown>).window = {
+      localStorage: {
+        getItem: (k: string) => storageMap.get(k) ?? null,
+        setItem: (k: string, v: string) => storageMap.set(k, v),
+        removeItem: (k: string) => storageMap.delete(k),
+      },
+      dispatchEvent: () => true,
+    };
+    (globalThis as Record<string, unknown>).CustomEvent = class {
+      type: string;
+      constructor(type: string) {
+        this.type = type;
+      }
+    };
+
+    try {
+      // Corruption resilience
+      storageMap.set(JOB_PREP_STORAGE_KEY, '{corrupt-json');
+      const recovered = loadJobPrepProgress();
+      assert.deepEqual(recovered.reviewedQuestionIds, []);
+
+      // Sanitizes invalid IDs
+      const sanitized = sanitizeJobPrepState({
+        reviewedQuestionIds: ['jp-win-boot', 'not-a-real-id', 'jp-win-boot'],
+        checkedAtsIds: ['ats-single-column', 'bad-ats'],
+        lastModuleId: 'nonexistent-module',
+      });
+      assert.deepEqual(sanitized.reviewedQuestionIds, ['jp-win-boot']);
+      assert.deepEqual(sanitized.checkedAtsIds, ['ats-single-column']);
+      assert.equal(sanitized.lastModuleId, 'all');
+
+      // Stateful toggles persist to localStorage
+      let state = loadJobPrepProgress();
+      state = toggleJobPrepReviewed(state, 'jp-net-dns');
+      state = toggleJobPrepBookmark(state, 'jp-ad-lockout');
+      state = toggleAtsChecklistItem(state, 'ats-core-keywords');
+
+      const reloaded = loadJobPrepProgress();
+      assert.deepEqual(reloaded.reviewedQuestionIds, ['jp-net-dns']);
+      assert.deepEqual(reloaded.bookmarkedQuestionIds, ['jp-ad-lockout']);
+      assert.deepEqual(reloaded.checkedAtsIds, ['ats-core-keywords']);
+
+      clearJobPrepStorage();
+      assert.deepEqual(loadJobPrepProgress().reviewedQuestionIds, []);
+    } finally {
+      (globalThis as Record<string, unknown>).window = origWindow;
+    }
+  });
+
+  it('builds personalized job prep recommendations from saved Skill Assessment, Roadmap, Runbooks, and Simulator history', async () => {
+    const { buildJobPrepRecommendations, createInitialJobPrepState } = await import('./jobPrepEngine');
+    const { evaluateSkillAssessment, SKILL_ASSESSMENT_QUESTIONS } = await import('./skillAssessmentEngine');
+
+    // Construct low score specifically in Networking & Active Directory
+    const answers: Record<string, number> = {};
+    for (const q of SKILL_ASSESSMENT_QUESTIONS) {
+      if (q.domain === 'Networking' || q.domain === 'Active Directory') {
+        answers[q.id] = (q.correctIndex + 1) % 4;
+      } else {
+        answers[q.id] = q.correctIndex;
+      }
+    }
+    const assessment = evaluateSkillAssessment(answers);
+    const progress = createInitialProgressState();
+    progress.targetRoadmapId = 'microsoft-365-administrator';
+    progress.recentIssueIds = [ALL_ISSUES[0].id];
+
+    const recs = buildJobPrepRecommendations({
+      progress,
+      savedAssessment: assessment,
+      jobPrepState: createInitialJobPrepState(),
+    });
+
+    assert.ok(recs.length >= 3);
+    assert.ok(recs.some((r) => r.source === 'Skill Assessment' && r.moduleId === 'networking'));
+    assert.ok(recs.some((r) => r.source === 'Career Roadmap' && r.moduleId === 'microsoft-365'));
+    assert.ok(recs.some((r) => r.source === 'Workplace Simulator'));
+  });
+
+  it('registers /job-preparation cleanly across SEO, analytics, api/sitemap, and static sitemap parity', async () => {
+    const { CANONICAL_STATIC_ROUTES, resolveStaticRouteSEO } = await import('./routeSEO');
+    const { inferContentCategory } = await import('./analytics');
+    const { buildSitemapXml } = await import('../../scripts/generate-sitemap');
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    assert.ok(CANONICAL_STATIC_ROUTES.includes('/job-preparation'));
+    const seo = resolveStaticRouteSEO('/job-preparation');
+    assert.equal(seo.canonicalUrl, 'https://it-support-engg.vercel.app/job-preparation');
+    assert.match(seo.robots, /index, follow/);
+    assert.equal(seo.isNotFound, false);
+    assert.equal(inferContentCategory('/job-preparation'), 'job_preparation');
+
+    const staticXml = buildSitemapXml('https://it-support-engg.vercel.app');
+    assert.ok(staticXml.includes('<loc>https://it-support-engg.vercel.app/job-preparation</loc>'));
+
+    const apiSitemapSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'api/sitemap.ts'),
+      'utf8'
+    );
+    assert.ok(apiSitemapSrc.includes("'/job-preparation'"));
+  });
+});
+
+describe('Phase 7: Advanced Real-World IT Support Lab', () => {
+  it('provides all 10 required interactive simulation modules with complete workflows, safety notices, and verified cross-links', async () => {
+    const { ADVANCED_LAB_MODULES } = await import('../data/advancedLabsData');
+    const { CAREER_ROADMAPS } = await import('../data/careerRoadmapsData');
+
+    assert.equal(ADVANCED_LAB_MODULES.length, 10);
+    const expectedIds = [
+      'windows-troubleshooting',
+      'dns-resolution',
+      'dhcp-ip-addressing',
+      'active-directory-account',
+      'microsoft-365-support',
+      'linux-command-line',
+      'network-connectivity',
+      'printer-troubleshooting',
+      'vpn-connectivity',
+      'file-permissions',
+    ];
+    assert.deepEqual(
+      ADVANCED_LAB_MODULES.map((m) => m.id),
+      expectedIds
+    );
+
+    const issueSlugSet = new Set(ALL_ISSUES.map((i) => i.slug));
+    const simIdSet = new Set(SIMULATOR_SCENARIOS.map((s) => s.id));
+    const lessonIdSet = new Set(BEGINNER_LESSONS.map((l) => l.id));
+    const roadmapSlugSet = new Set(CAREER_ROADMAPS.map((r) => r.slug));
+
+    for (const lab of ADVANCED_LAB_MODULES) {
+      assert.ok(lab.ticket.callerName.length > 2);
+      assert.ok(lab.ticket.problemReport.length > 20);
+      assert.match(lab.safetyNotice, /sandbox|fictional|browser/i);
+      assert.ok(lab.diagnosticSteps.length >= 2, `Expected >=2 steps on ${lab.id}`);
+      for (const st of lab.diagnosticSteps) {
+        assert.ok(st.options.some((o) => o.isCorrect), `Missing correct option on ${lab.id}`);
+        assert.ok(st.options.some((o) => !o.isCorrect), `Missing incorrect option feedback on ${lab.id}`);
+        for (const opt of st.options) {
+          assert.ok(opt.feedback.length > 20, `Feedback too short on ${lab.id}:${opt.id}`);
+        }
+      }
+      assert.ok(lab.finalResolution.rootCause.length > 20);
+      assert.ok(lab.verificationProcedure.command.length > 5);
+      assert.equal(lab.knowledgeCheck.length, 2, `Expected 2 knowledge questions on ${lab.id}`);
+      assert.ok(lab.relatedLinks.length >= 3, `Expected >=3 cross-links on ${lab.id}`);
+
+      for (const lnk of lab.relatedLinks) {
+        if (lnk.to.startsWith('/issues/')) {
+          const slug = lnk.to.slice('/issues/'.length);
+          assert.ok(issueSlugSet.has(slug), `Broken issue slug "${lnk.to}" in lab ${lab.id}`);
+        } else if (lnk.to.startsWith('/simulator?ticket=')) {
+          const tid = lnk.to.slice('/simulator?ticket='.length);
+          assert.ok(simIdSet.has(tid), `Broken ticket "${lnk.to}" in lab ${lab.id}`);
+        } else if (lnk.to.startsWith('/beginners?lesson=')) {
+          const lid = lnk.to.slice('/beginners?lesson='.length);
+          assert.ok(lessonIdSet.has(lid), `Broken lesson "${lnk.to}" in lab ${lab.id}`);
+        } else if (lnk.to.startsWith('/roadmap/')) {
+          const rslug = lnk.to.slice('/roadmap/'.length);
+          assert.ok(roadmapSlugSet.has(rslug), `Broken roadmap "${lnk.to}" in lab ${lab.id}`);
+        }
+      }
+    }
+  });
+
+  it('executes safe deterministic client-side sandboxes across Linux Shell, DNS, DHCP, AD 4740, Windows, Network, Printer, VPN, and NTFS/SMB', async () => {
+    const {
+      clearAdStaleCredSource,
+      clearPrinterSpoolerState,
+      createInitialAdSandbox,
+      createInitialDhcpSandbox,
+      createInitialDnsSandbox,
+      createInitialLinuxSandbox,
+      createInitialNetworkSandbox,
+      createInitialPrinterSandbox,
+      createInitialVpnSandbox,
+      createInitialWindowsSandbox,
+      evaluateEffectiveFilePermissions,
+      executeVirtualLinuxCommand,
+      migratePrinterPortState,
+      rebuildWindowsUpdateCache,
+      reclaimStaleDhcpLeases,
+      repairWindowsDockDriver,
+      runSimulatedNetworkProbe,
+      runSimulatedNslookup,
+      runVpnMtuTest,
+      simulateDhcpRenew,
+      unlockAdAccountSimulated,
+    } = await import('./advancedLabEngine');
+
+    // 1. Safe Linux Virtual Shell
+    let lin = createInitialLinuxSandbox();
+    const blocked = executeVirtualLinuxCommand(lin, 'rm -rf /');
+    assert.equal(blocked.isError, true);
+    assert.match(blocked.output, /Sandbox Security Policy/i);
+
+    const lsBefore = executeVirtualLinuxCommand(lin, 'ls -la /srv/webapp');
+    assert.match(lsBefore.output, /-rw-r--r--.*healthcheck\.sh/);
+
+    lin = executeVirtualLinuxCommand(lin, 'chmod +x /srv/webapp/healthcheck.sh').nextState;
+    assert.equal(lin.healthcheckExecutable, true);
+
+    const lsAfter = executeVirtualLinuxCommand(lin, 'ls -la /srv/webapp');
+    assert.match(lsAfter.output, /-rwxr-xr-x.*healthcheck\.sh/);
+
+    lin = executeVirtualLinuxCommand(lin, 'nginx -t').nextState;
+    lin = executeVirtualLinuxCommand(lin, 'systemctl restart nginx').nextState;
+    assert.equal(lin.nginxRunning, true);
+    assert.equal(lin.logsCleared, true);
+
+    // 2. DNS Sandbox
+    let dns = createInitialDnsSandbox();
+    dns = runSimulatedNslookup(dns, 'intranet.northstar-lab.internal', '8.8.8.8');
+    assert.match(dns.lastLookupOutput, /NXDOMAIN/);
+    dns = runSimulatedNslookup(dns, 'intranet.northstar-lab.internal', '10.20.1.10');
+    assert.match(dns.lastLookupOutput, /10\.20\.5\.40/);
+    assert.match(dns.lastLookupOutput, /hosts/i);
+
+    // 3. DHCP APIPA -> Reclaim -> Renew
+    let dhcp = createInitialDhcpSandbox();
+    assert.match(dhcp.clientIp, /^169\.254\./);
+    dhcp = simulateDhcpRenew(dhcp); // Still exhausted
+    assert.match(dhcp.clientIp, /^169\.254\./);
+    dhcp = reclaimStaleDhcpLeases(dhcp);
+    dhcp = simulateDhcpRenew(dhcp);
+    assert.equal(dhcp.clientIp, '10.20.40.42 (Preferred)');
+    assert.equal(dhcp.gateway, '10.20.40.1');
+
+    // 4. AD 4740 Lockout
+    let ad = createInitialAdSandbox();
+    const prematureUnlock = unlockAdAccountSimulated(ad);
+    assert.ok(prematureUnlock.badPwdCount > 0);
+    ad = clearAdStaleCredSource(ad);
+    ad = unlockAdAccountSimulated(ad);
+    assert.equal(ad.lockedOut, false);
+    assert.equal(ad.badPwdCount, 0);
+
+    // 5. Windows Update & Dock Driver
+    let win = createInitialWindowsSandbox();
+    win = rebuildWindowsUpdateCache(win);
+    win = repairWindowsDockDriver(win);
+    assert.equal(win.wuauservRunning, true);
+    assert.equal(win.dockDriverBroken, false);
+
+    // 6. Network ACL Probe
+    let net = createInitialNetworkSandbox();
+    net = runSimulatedNetworkProbe(net, 'erp-443');
+    assert.match(net.lastProbeOutput, /TcpTestSucceeded\s*:\s*False/);
+    net = { ...net, firewallAclFixed: true };
+    net = runSimulatedNetworkProbe(net, 'erp-443');
+    assert.match(net.lastProbeOutput, /TcpTestSucceeded:\s*True/);
+
+    // 7. Printer Spooler & Port
+    let prt = createInitialPrinterSandbox();
+    prt = clearPrinterSpoolerState(prt);
+    prt = migratePrinterPortState(prt);
+    assert.equal(prt.spoolerHungJobPresent, false);
+    assert.equal(prt.printerStatus, 'Ready');
+
+    // 8. VPN Overlap & Path MTU
+    let vpn = createInitialVpnSandbox();
+    vpn = runVpnMtuTest(vpn, 1400);
+    assert.match(vpn.lastMtuTestOutput, /Route Collision/i);
+    vpn = { ...vpn, subnetOverlapFixed: true };
+    vpn = runVpnMtuTest(vpn, 1400);
+    assert.match(vpn.lastMtuTestOutput, /MTU Blackhole/i);
+    vpn = { ...vpn, mtuClampedTo1360: true };
+    vpn = runVpnMtuTest(vpn, 1332);
+    assert.match(vpn.lastMtuTestOutput, /Clean path MTU/i);
+
+    // 9. NTFS vs SMB Effective Permissions
+    const deniedByExplicit = evaluateEffectiveFilePermissions({
+      sharePermission: 'Change',
+      ntfsPermission: 'Modify',
+      hasExplicitDenyWriteGroup: true,
+      kerberosRefreshedAfterGroupChange: true,
+    });
+    assert.equal(deniedByExplicit.canWriteOverNetwork, false);
+
+    const cappedByShare = evaluateEffectiveFilePermissions({
+      sharePermission: 'Read',
+      ntfsPermission: 'Full Control',
+      hasExplicitDenyWriteGroup: false,
+      kerberosRefreshedAfterGroupChange: true,
+    });
+    assert.equal(cappedByShare.canWriteOverNetwork, false);
+    assert.equal(cappedByShare.effectiveAccess, 'Read-Only');
+
+    const healthyPerm = evaluateEffectiveFilePermissions({
+      sharePermission: 'Change',
+      ntfsPermission: 'Modify',
+      hasExplicitDenyWriteGroup: false,
+      kerberosRefreshedAfterGroupChange: true,
+    });
+    assert.equal(healthyPerm.canWriteOverNetwork, true);
+  });
+
+  it('records advanced lab completion cleanly inside existing GAMIFICATION_STORAGE_KEY store and dashboard summary', async () => {
+    const {
+      recordAdvancedLabCompleted,
+      sanitizeLearningProgressState,
+    } = await import('./gamification');
+    const {
+      buildPersonalLearningRecommendations,
+      computePersonalLearningSummary,
+    } = await import('./personalLearningEngine');
+
+    let state = createInitialProgressState();
+    const first = recordAdvancedLabCompleted(state, 'linux-command-line', true, '2026-12-14');
+    state = first.nextState;
+    assert.equal(first.xpGained, 60);
+    assert.deepEqual(state.completedAdvancedLabIds, ['linux-command-line']);
+    assert.ok(state.earnedBadgeIds.includes('first-step'));
+
+    // Replaying earns replay XP without duplicating lab ID
+    const replay = recordAdvancedLabCompleted(state, 'linux-command-line', false, '2026-12-14');
+    assert.equal(replay.xpGained, 15);
+    assert.deepEqual(replay.nextState.completedAdvancedLabIds, ['linux-command-line']);
+
+    // Sanitizer handles invalid/duplicate entries cleanly
+    const sanitized = sanitizeLearningProgressState({
+      completedAdvancedLabIds: ['linux-command-line', 123, '', 'linux-command-line', 'dns-resolution'],
+    });
+    assert.deepEqual(sanitized.completedAdvancedLabIds, ['linux-command-line', 'dns-resolution']);
+
+    // Dashboard summary & recommendations surface remaining interactive labs cleanly
+    const summary = computePersonalLearningSummary(state, null);
+    assert.equal(summary.hasAnyLearningHistory, true);
+    assert.equal(summary.completedAdvancedLabs.length, 1);
+    assert.equal(summary.remainingAdvancedLabs.length, 9);
+
+    const recs = buildPersonalLearningRecommendations({ progress: state, savedAssessment: null });
+    assert.ok(recs.some((r) => r.to.startsWith('/simulator?mode=labs&lab=')));
+  });
+});
+
+
+
+
 
 
 

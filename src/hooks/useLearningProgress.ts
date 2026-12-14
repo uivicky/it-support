@@ -6,6 +6,7 @@ import {
   LearningProgressState,
   loadProgressFromStorage,
   recordArticleHelpfulVote,
+  recordAdvancedLabCompleted,
   recordBookmarkToggled,
   recordCommandPracticed,
   recordIssueRead,
@@ -18,8 +19,15 @@ import {
   recordScenarioSolved,
   recordWeeklyGoalTarget,
   createInitialProgressState,
+  clearProgressFromStorage,
   saveProgressToStorage,
 } from '../utils/gamification';
+import {
+  clearSavedSkillAssessment,
+  loadSavedSkillAssessment,
+  SkillAssessmentReport,
+} from '../utils/skillAssessmentEngine';
+import { clearJobPrepStorage } from '../utils/jobPrepEngine';
 
 export interface ProgressRewardToast {
   xpGained: number;
@@ -108,6 +116,19 @@ export function useLearningProgress() {
       xpGained: res.xpGained,
       newlyUnlockedBadges: res.newlyUnlockedBadges,
       message: `Ticket resolved! +${res.xpGained} XP earned.`,
+    });
+    return res;
+  }, []);
+
+  const completeAdvancedLab = useCallback((labId: string, firstTryBonus: boolean) => {
+    const current = loadProgressFromStorage();
+    const res = recordAdvancedLabCompleted(current, labId, firstTryBonus);
+    saveProgressToStorage(res.nextState);
+    setProgress(res.nextState);
+    setRecentReward({
+      xpGained: res.xpGained,
+      newlyUnlockedBadges: res.newlyUnlockedBadges,
+      message: `Interactive lab solved! +${res.xpGained} XP earned.`,
     });
     return res;
   }, []);
@@ -217,8 +238,17 @@ export function useLearningProgress() {
   );
 
   const resetProgress = useCallback(() => {
+    clearProgressFromStorage();
     const fresh = createInitialProgressState();
-    saveProgressToStorage(fresh);
+    setProgress(fresh);
+    setRecentReward(null);
+  }, []);
+
+  const resetAllLearningHistory = useCallback(() => {
+    clearProgressFromStorage();
+    clearSavedSkillAssessment();
+    clearJobPrepStorage();
+    const fresh = createInitialProgressState();
     setProgress(fresh);
     setRecentReward(null);
   }, []);
@@ -246,6 +276,7 @@ export function useLearningProgress() {
     exploreLab,
     completeQuiz,
     solveScenario,
+    completeAdvancedLab,
     practiceCommand,
     toggleRoadmapStage,
     markIssueRead,
@@ -255,5 +286,26 @@ export function useLearningProgress() {
     voteArticleHelpful,
     updateProfile,
     resetProgress,
+    resetAllLearningHistory,
   };
+}
+
+export function useSavedSkillAssessment(): SkillAssessmentReport | null {
+  const [savedAssessment, setSavedAssessment] = useState<SkillAssessmentReport | null>(() =>
+    loadSavedSkillAssessment()
+  );
+
+  useEffect(() => {
+    const sync = () => {
+      setSavedAssessment(loadSavedSkillAssessment());
+    };
+    window.addEventListener('itsupport-assessment-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('itsupport-assessment-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  return savedAssessment;
 }

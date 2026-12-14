@@ -2,14 +2,10 @@ import crypto from 'node:crypto';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
-let cachedToken: {
-  cacheKey: string;
-  accessToken: string;
-  expiresAtMs: number;
-} | null = null;
+const cachedTokens = new Map<string, { accessToken: string; expiresAtMs: number }>();
 
 export function resetGoogleTokenCacheForTesting(): void {
-  cachedToken = null;
+  cachedTokens.clear();
 }
 
 export function escapeHtml(value: string): string {
@@ -119,24 +115,50 @@ export function isGoogleSheetsConfigured(): boolean {
   return getGoogleSheetsCredentials() !== null;
 }
 
-export async function getGoogleAccessToken(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<string> {
-  const creds = getGoogleSheetsCredentials();
-  if (!creds) {
-    throw new Error('Google Sheets credentials are not configured.');
-  }
+export function getGoogleSearchConsoleCredentials(): {
+  siteUrl: string;
+  serviceAccountEmail: string;
+  privateKey: string;
+} | null {
+  const siteUrl = process.env.GSC_SITE_URL?.trim() || '';
+  const serviceAccountEmail =
+    process.env.GSC_SERVICE_ACCOUNT_EMAIL?.trim() ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim() ||
+    '';
+  const rawKey =
+    process.env.GSC_PRIVATE_KEY?.trim() || process.env.GOOGLE_PRIVATE_KEY?.trim() || '';
+  const privateKey = rawKey.replace(/\\n/g, '\n');
 
-  const cacheKey = `${creds.serviceAccountEmail}:${creds.spreadsheetId}`;
+  if (!siteUrl || !serviceAccountEmail || !privateKey) {
+    return null;
+  }
+  return { siteUrl, serviceAccountEmail, privateKey };
+}
+
+export function isGoogleSearchConsoleConfigured(): boolean {
+  return getGoogleSearchConsoleCredentials() !== null;
+}
+
+export async function getGoogleServiceAccountToken(params: {
+  serviceAccountEmail: string;
+  privateKey: string;
+  scope: string;
+  cacheSuffix?: string;
+  timeoutMs?: number;
+}): Promise<string> {
+  const cacheKey = `${params.serviceAccountEmail}:${params.scope}:${params.cacheSuffix || ''}`;
   const now = Date.now();
-  if (cachedToken && cachedToken.cacheKey === cacheKey && cachedToken.expiresAtMs - 60_000 > now) {
-    return cachedToken.accessToken;
+  const cached = cachedTokens.get(cacheKey);
+  if (cached && cached.expiresAtMs - 60_000 > now) {
+    return cached.accessToken;
   }
 
   const nowSec = Math.floor(now / 1000);
   const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
   const claims = Buffer.from(
     JSON.stringify({
-      iss: creds.serviceAccountEmail,
-      scope: 'https://www.googleapis.com/auth/spreadsheets',
+      iss: params.serviceAccountEmail,
+      scope: params.scope,
       aud: 'https://oauth2.googleapis.com/token',
       exp: nowSec + 3600,
       iat: nowSec,
@@ -147,11 +169,11 @@ export async function getGoogleAccessToken(timeoutMs = DEFAULT_TIMEOUT_MS): Prom
   const signer = crypto.createSign('RSA-SHA256');
   signer.update(signingInput);
   signer.end();
-  const signature = signer.sign(creds.privateKey, 'base64url');
+  const signature = signer.sign(params.privateKey, 'base64url');
   const assertion = `${signingInput}.${signature}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
   try {
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -178,15 +200,29 @@ export async function getGoogleAccessToken(timeoutMs = DEFAULT_TIMEOUT_MS): Prom
     }
 
     const expiresInSec = typeof data.expires_in === 'number' ? data.expires_in : 3600;
-    cachedToken = {
-      cacheKey,
+    cachedTokens.set(cacheKey, {
       accessToken: data.access_token,
       expiresAtMs: Date.now() + expiresInSec * 1000,
-    };
+    });
     return data.access_token;
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function getGoogleAccessToken(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<string> {
+  const creds = getGoogleSheetsCredentials();
+  if (!creds) {
+    throw new Error('Google Sheets credentials are not configured.');
+  }
+
+  return getGoogleServiceAccountToken({
+    serviceAccountEmail: creds.serviceAccountEmail,
+    privateKey: creds.privateKey,
+    scope: 'https://www.googleapis.com/auth/spreadsheets',
+    cacheSuffix: creds.spreadsheetId,
+    timeoutMs,
+  });
 }
 
 export async function appendGoogleSheetRow(params: {

@@ -57,7 +57,10 @@ import { DailyChallengeWidget } from '../components/DailyChallengeWidget';
 import { NewsletterForm } from '../components/NewsletterForm';
 import { RelatedVideosSection } from '../components/RelatedVideosSection';
 import { AdSlot } from '../components/AdSlot';
-import { useLearningProgress } from '../hooks/useLearningProgress';
+import {
+  useLearningProgress,
+  useSavedSkillAssessment,
+} from '../hooks/useLearningProgress';
 import {
   buildFaqSchema,
   buildOrganizationSchema,
@@ -286,6 +289,24 @@ export const HomePage: React.FC = () => {
     );
     return nextUnfinished || BEGINNER_LESSONS[0];
   }, [progress.lastVisitedLessonId, progress.completedLessonIds]);
+
+  const savedAssessment = useSavedSkillAssessment();
+
+  const targetCareerTrack = useMemo(
+    () =>
+      CAREER_ROADMAPS.find((r) => r.id === progress.targetRoadmapId) ||
+      CAREER_ROADMAPS[1] ||
+      CAREER_ROADMAPS[0],
+    [progress.targetRoadmapId]
+  );
+
+  const isReturningVisitor =
+    recentViewedIssues.length > 0 ||
+    bookmarkedIds.length > 0 ||
+    progress.completedLessonIds.length > 0 ||
+    progress.solvedScenarioIds.length > 0 ||
+    progress.exploredLabIds.length > 0 ||
+    Boolean(savedAssessment);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -563,6 +584,118 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
+      {/* 1B. PERSONALIZED RETURNING VISITOR CONTINUATION (Shown only when local learning history exists) */}
+      {isReturningVisitor && (
+        <section
+          aria-label="Welcome back continuation panel"
+          className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-2xl border border-sky-200 bg-white dark:border-[#243054] dark:bg-[#0d101b] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1a223b] pb-3.5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                  Welcome Back{progress.profileName && progress.profileName !== 'IT Learner' ? `, ${progress.profileName}` : ''} · Local Study History
+                </p>
+                <h2 className="mt-0.5 font-['Sora',sans-serif] text-lg font-bold text-slate-900 dark:text-white">
+                  Continue Where You Left Off
+                </h2>
+              </div>
+              <Link
+                to="/my-learning"
+                rel="nofollow"
+                className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline whitespace-nowrap"
+              >
+                Open My Learning Dashboard →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {recentViewedIssues[0] ? (
+                <Link
+                  to={`/issues/${recentViewedIssues[0].slug}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-sky-600 dark:border-[#1f2742] dark:bg-[#080a12] dark:hover:border-[#27d3f0] transition-colors"
+                >
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Last Opened Runbook
+                  </span>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                    {recentViewedIssues[0].title}
+                  </p>
+                  <span className="mt-1 inline-block text-[11px] font-semibold text-sky-700 dark:text-[#27d3f0]">
+                    Resume troubleshooting →
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  to={`/beginners?lesson=${resumeLesson.id}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-sky-600 dark:border-[#1f2742] dark:bg-[#080a12] dark:hover:border-[#27d3f0] transition-colors"
+                >
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Next Beginner Lesson
+                  </span>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                    Lesson {resumeLesson.number}: {resumeLesson.title}
+                  </p>
+                  <span className="mt-1 inline-block text-[11px] font-semibold text-sky-700 dark:text-[#27d3f0]">
+                    Open lesson →
+                  </span>
+                </Link>
+              )}
+
+              <Link
+                to="/my-learning"
+                rel="nofollow"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-sky-600 dark:border-[#1f2742] dark:bg-[#080a12] dark:hover:border-[#27d3f0] transition-colors"
+              >
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Saved Bookmarks
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white line-clamp-1 tabular-nums">
+                  {bookmarkedIssuesPreview[0]
+                    ? bookmarkedIssuesPreview[0].title
+                    : `${bookmarkedIds.length} Bookmarked Guides`}
+                </p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-sky-700 dark:text-[#27d3f0]">
+                  {bookmarkedIds.length} saved locally →
+                </span>
+              </Link>
+
+              <Link
+                to={savedAssessment ? savedAssessment.recommendedRoadmapRoute : targetCareerTrack.route}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-indigo-500 dark:border-[#1f2742] dark:bg-[#080a12] dark:hover:border-[#8b6cff] transition-colors"
+              >
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  {savedAssessment ? 'Assessment Recommended Path' : 'Target Career Roadmap'}
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                  {savedAssessment
+                    ? `${savedAssessment.weakestDomains[0]?.domain || 'Core'} Focus Track`
+                    : targetCareerTrack.title}
+                </p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                  Continue roadmap →
+                </span>
+              </Link>
+
+              <Link
+                to="/simulator"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 hover:border-emerald-600 dark:border-[#1f2742] dark:bg-[#080a12] dark:hover:border-emerald-400 transition-colors"
+              >
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Workplace Practice
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                  {progress.solvedScenarioIds.length}/{SIMULATOR_SCENARIOS.length} Tickets Resolved
+                </p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  Open ticket simulator →
+                </span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 2. TRENDING ISSUES SECTION */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -808,9 +941,9 @@ export const HomePage: React.FC = () => {
               </Link>
 
               <Link
-                to="/profile"
+                to="/my-learning"
                 rel="nofollow"
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4 hover:border-sky-600 dark:border-[#242e4e] dark:bg-[#0a0d18] dark:hover:border-[#27d3f0] transition-colors flex flex-col justify-between"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-5 hover:border-sky-600 dark:border-[#242e4e] dark:bg-[#0a0d18] dark:hover:border-[#27d3f0] transition-colors flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1">
@@ -999,10 +1132,16 @@ export const HomePage: React.FC = () => {
               13-Stage Roadmap
             </Link>
             <Link
-              to="/interview-questions"
+              to="/job-preparation"
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-sky-700 hover:border-sky-600 dark:border-[#263154] dark:bg-[#151827] dark:text-[#27d3f0] dark:hover:border-[#27d3f0] whitespace-nowrap"
             >
-              Interview Prep (11 Tracks)
+              Job Prep Center
+            </Link>
+            <Link
+              to="/interview-questions"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:border-indigo-500 dark:border-[#263154] dark:bg-[#151827] dark:text-white dark:hover:border-[#8b6cff] whitespace-nowrap"
+            >
+              Interview Q&amp;As
             </Link>
           </div>
         </div>
@@ -1095,6 +1234,12 @@ export const HomePage: React.FC = () => {
                 className="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:border-indigo-500 dark:border-[#8b6cff]/40 dark:bg-[#15122b] dark:text-[#e9ebf7] whitespace-nowrap"
               >
                 ATS Resume Builder
+              </Link>
+              <Link
+                to="/job-preparation"
+                className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:border-emerald-600 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300 whitespace-nowrap"
+              >
+                Job Prep &amp; Interview Practice
               </Link>
               <Link
                 to="/roadmap"
@@ -1221,6 +1366,13 @@ export const HomePage: React.FC = () => {
             >
               <Headphones className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
               <span>Try Ticket Simulator</span>
+            </Link>
+            <Link
+              to="/simulator?mode=labs"
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-5 py-3 text-sm font-semibold text-indigo-900 hover:border-indigo-500 dark:border-[#8b6cff]/50 dark:bg-[#151230] dark:text-white dark:hover:border-[#27d3f0] whitespace-nowrap"
+            >
+              <Terminal className="h-4 w-4 text-indigo-600 dark:text-[#8b6cff]" />
+              <span>10 Interactive Labs</span>
             </Link>
           </div>
         </div>

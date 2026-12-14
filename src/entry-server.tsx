@@ -23,8 +23,14 @@ import {
   TermsPage,
 } from './pages/StaticPages';
 import { ProfileDashboardPage } from './pages/ProfileDashboardPage';
+import { MyLearningDashboardPage } from './pages/MyLearningDashboardPage';
 import { CareerRoadmapDetailPage } from './pages/CareerRoadmapDetailPage';
 import { GoogleFormsPage } from './pages/GoogleFormsPage';
+import { ToolsHubPage } from './pages/ToolsHubPage';
+import { SkillAssessmentPage } from './pages/SkillAssessmentPage';
+import { ResumeBuilderPage } from './pages/ResumeBuilderPage';
+import { GrowthIntelligencePage } from './pages/GrowthIntelligencePage';
+import { JobPreparationPage } from './pages/JobPreparationPage';
 import { usePageSEO } from './utils/seo';
 
 function NotFoundPageSSR() {
@@ -119,11 +125,17 @@ export function renderRoute(url: string): string {
           {/* Interactive Tools, CLI Library, Interview Prep & Career Roadmap */}
           <Route path="/commands" element={<CommandsPage />} />
           <Route path="/networking-tools" element={<NetworkingToolsPage />} />
+          <Route path="/tools" element={<ToolsHubPage />} />
           <Route path="/interview-questions" element={<InterviewPage />} />
+          <Route path="/job-preparation" element={<JobPreparationPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/roadmap/:slug" element={<CareerRoadmapDetailPage />} />
+          <Route path="/skill-assessment" element={<SkillAssessmentPage />} />
+          <Route path="/resume-builder" element={<ResumeBuilderPage />} />
           <Route path="/profile" element={<ProfileDashboardPage />} />
+          <Route path="/my-learning" element={<MyLearningDashboardPage />} />
           <Route path="/google-forms" element={<GoogleFormsPage />} />
+          <Route path="/growth-intelligence" element={<GrowthIntelligencePage />} />
 
           {/* Informational & Legal Pages */}
           <Route path="/about" element={<AboutPage />} />

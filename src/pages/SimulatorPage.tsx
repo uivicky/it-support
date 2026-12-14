@@ -12,6 +12,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { SIMULATOR_SCENARIOS, SimulatorScenario } from '../data/simulatorData';
+import { ADVANCED_LAB_MODULES } from '../data/advancedLabsData';
+import { AdvancedLabWorkbench } from '../components/AdvancedLabWorkbench';
 import { CopyButton } from '../components/CopyButton';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { useLearningProgress } from '../hooks/useLearningProgress';
@@ -26,7 +28,19 @@ type DiffFilter = 'All' | 'Beginner' | 'Intermediate' | 'Advanced';
 
 export const SimulatorPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { progress, solveScenario, badgeCatalog } = useLearningProgress();
+  const { progress, solveScenario, completeAdvancedLab, badgeCatalog } = useLearningProgress();
+
+  const urlMode = searchParams.get('mode');
+  const urlLab = searchParams.get('lab');
+  const initialMode: 'tickets' | 'labs' =
+    urlMode === 'labs' || Boolean(urlLab) ? 'labs' : 'tickets';
+  const [activeMode, setActiveMode] = useState<'tickets' | 'labs'>(initialMode);
+
+  const [selectedLabId, setSelectedLabId] = useState<string>(() =>
+    urlLab && ADVANCED_LAB_MODULES.some((m) => m.id === urlLab)
+      ? urlLab
+      : ADVANCED_LAB_MODULES[0].id
+  );
 
   const initialTicket = searchParams.get('ticket') || SIMULATOR_SCENARIOS[0].id;
   const [difficultyFilter, setDifficultyFilter] = useState<DiffFilter>('All');
@@ -43,6 +57,21 @@ export const SimulatorPage: React.FC = () => {
     newlyUnlockedBadges: string[];
   } | null>(null);
 
+  useEffect(() => {
+    const modeParam = searchParams.get('mode');
+    const labParam = searchParams.get('lab');
+    const ticketParam = searchParams.get('ticket');
+    if (labParam && ADVANCED_LAB_MODULES.some((m) => m.id === labParam)) {
+      setActiveMode('labs');
+      setSelectedLabId(labParam);
+    } else if (modeParam === 'labs') {
+      setActiveMode('labs');
+    } else if (ticketParam && SIMULATOR_SCENARIOS.some((s) => s.id === ticketParam)) {
+      setActiveMode('tickets');
+      setSelectedId(ticketParam);
+    }
+  }, [searchParams]);
+
   const visibleScenarios = useMemo(() => {
     if (difficultyFilter === 'All') return SIMULATOR_SCENARIOS;
     return SIMULATOR_SCENARIOS.filter((s) => s.difficulty === difficultyFilter);
@@ -54,30 +83,54 @@ export const SimulatorPage: React.FC = () => {
 
   const breadcrumbs = [
     { name: 'Home', item: '/' },
-    { name: 'Ticket Simulator', item: '/simulator' },
-    { name: scenario.ticketNumber, item: `/simulator?ticket=${scenario.id}` },
+    { name: 'Ticket Simulator & Lab', item: '/simulator' },
+    {
+      name: activeMode === 'labs' ? 'Interactive Lab' : scenario.ticketNumber,
+      item:
+        activeMode === 'labs'
+          ? `/simulator?mode=labs&lab=${selectedLabId}`
+          : `/simulator?ticket=${scenario.id}`,
+    },
   ];
 
   usePageSEO({
-    title: `Helpdesk & SysAdmin Ticket Simulator (${SIMULATOR_SCENARIOS.length} Cases)`,
+    title: `IT Troubleshooting Simulator & Interactive Lab (${SIMULATOR_SCENARIOS.length} Tickets · ${ADVANCED_LAB_MODULES.length} Labs)`,
     description:
-      `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.`,
+      `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} workplace tickets and ${ADVANCED_LAB_MODULES.length} interactive browser labs covering Windows, DNS, DHCP, AD 4740, M365, Linux CLI, VPN, Printers, and NTFS/SMB permissions.`,
     canonicalPath: '/simulator',
     breadcrumbs,
     jsonLd: buildWebApplicationSchema({
-      name: 'IT SUPPORT Real-World Helpdesk Ticket Simulator',
+      name: 'IT SUPPORT Real-World Ticket Simulator & Advanced Interactive Lab',
       description:
-        `Interactive ${SIMULATOR_SCENARIOS.length}-scenario IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.`,
+        `Interactive ${SIMULATOR_SCENARIOS.length}-ticket triage simulator and ${ADVANCED_LAB_MODULES.length}-module simulated IT workbench with Event Viewer, nslookup, DHCP, ADUC, and virtual Linux shell.`,
       url: `${CANONICAL_SITE_ORIGIN}/simulator`,
       applicationCategory: 'EducationalApplication',
     }),
   });
 
   useEffect(() => {
-    trackSimulationStarted(scenario.id, scenario.relatedCategory);
-  }, [scenario.id, scenario.relatedCategory]);
+    if (activeMode === 'tickets') {
+      trackSimulationStarted(scenario.id, scenario.relatedCategory);
+    }
+  }, [activeMode, scenario.id, scenario.relatedCategory]);
+
+  const switchMode = (nextMode: 'tickets' | 'labs') => {
+    setActiveMode(nextMode);
+    if (nextMode === 'labs') {
+      setSearchParams({ mode: 'labs', lab: selectedLabId }, { replace: true });
+    } else {
+      setSearchParams({ ticket: selectedId }, { replace: true });
+    }
+  };
+
+  const selectLab = (labId: string) => {
+    setActiveMode('labs');
+    setSelectedLabId(labId);
+    setSearchParams({ mode: 'labs', lab: labId }, { replace: true });
+  };
 
   const selectScenario = (id: string) => {
+    setActiveMode('tickets');
     setSelectedId(id);
     setSearchParams({ ticket: id }, { replace: true });
     setStepIdx(0);
@@ -136,43 +189,89 @@ export const SimulatorPage: React.FC = () => {
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 dark:border-[#181e31] pb-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
-            CAN YOU FIX THIS IT PROBLEM? · REAL-WORLD HELPDESK &amp; SYSADMIN SIMULATOR
+            WORKPLACE TICKET SIMULATOR + ADVANCED INTERACTIVE IT SUPPORT LAB
           </p>
           <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-            Real-World IT Troubleshooting Simulator
+            Real-World IT Troubleshooting Simulator &amp; Lab
           </h1>
           <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Practice real decision-making across {SIMULATOR_SCENARIOS.length} live workplace support tickets—covering password resets, account lockouts, Outlook, printers, DNS, DHCP, VPNs, shared folders, slow PCs, and Windows updates. Every option explains why an engineering action works—or why a risky shortcut makes things worse.
+            Train across {SIMULATOR_SCENARIOS.length} rapid workplace triage tickets and {ADVANCED_LAB_MODULES.length} interactive simulated labs featuring Event Viewer, DNS nslookup, DHCP lease pools, AD Event ID 4740, Microsoft 365 traces, a safe Linux shell, print spoolers, VPN MTU, and NTFS/SMB access control.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs sm:text-sm">
+        <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm shrink-0">
           <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {progress.solvedScenarioIds.length} / {SIMULATOR_SCENARIOS.length} Tickets Resolved
+            {progress.solvedScenarioIds.length}/{SIMULATOR_SCENARIOS.length} Tickets ·{' '}
+            {(progress.completedAdvancedLabIds || []).length}/{ADVANCED_LAB_MODULES.length} Labs
           </span>
         </div>
       </header>
 
-      {/* Difficulty Filter */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        {(['All', 'Beginner', 'Intermediate', 'Advanced'] as DiffFilter[]).map((diff) => (
-          <button
-            key={diff}
-            type="button"
-            onClick={() => setDifficultyFilter(diff)}
-            className={`rounded-lg border px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-              difficultyFilter === diff
-                ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:border-[#8b6cff] dark:bg-[#8b6cff]/20 dark:text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-400 dark:hover:text-white'
-            }`}
-          >
-            {diff}
-          </button>
-        ))}
+      {/* Primary Mode Tabs */}
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4" role="tablist" aria-label="Simulator Modes">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === 'tickets'}
+          onClick={() => switchMode('tickets')}
+          className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeMode === 'tickets'
+              ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-[#27d3f0] dark:bg-[#11192e] dark:text-[#27d3f0]'
+              : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-300'
+          }`}
+        >
+          <Headphones className="h-4 w-4" />
+          <span>Quick Triage Tickets ({SIMULATOR_SCENARIOS.length})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === 'labs'}
+          onClick={() => switchMode('labs')}
+          className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeMode === 'labs'
+              ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-[#8b6cff] dark:bg-[#171333] dark:text-white'
+              : 'border-slate-200 bg-white text-slate-700 hover:border-sky-500 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-300'
+          }`}
+        >
+          <Terminal className="h-4 w-4" />
+          <span>Interactive Troubleshooting Labs ({ADVANCED_LAB_MODULES.length})</span>
+        </button>
       </div>
 
-      {/* Main Split Workspace */}
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+      {activeMode === 'labs' ? (
+        <div className="mt-6">
+          <AdvancedLabWorkbench
+            selectedLabId={selectedLabId}
+            onSelectLab={selectLab}
+            completedLabIds={progress.completedAdvancedLabIds || []}
+            badgeCatalog={badgeCatalog}
+            onCompleteLab={completeAdvancedLab}
+          />
+        </div>
+      ) : (
+        <>
+          {/* Difficulty Filter */}
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            {(['All', 'Beginner', 'Intermediate', 'Advanced'] as DiffFilter[]).map((diff) => (
+              <button
+                key={diff}
+                type="button"
+                onClick={() => setDifficultyFilter(diff)}
+                className={`rounded-lg border px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  difficultyFilter === diff
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:border-[#8b6cff] dark:bg-[#8b6cff]/20 dark:text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#1d2338] dark:bg-[#0d101b] dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {diff}
+              </button>
+            ))}
+          </div>
+
+          {/* Main Split Workspace */}
+          <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Ticket Queue Sidebar */}
         <aside className="lg:col-span-4 space-y-2.5">
           {visibleScenarios.map((item) => {
@@ -432,8 +531,61 @@ export const SimulatorPage: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
 
-      {/* All 10 Ticket Scenarios Index (SSR-accessible summary + internal links) */}
+      {/* 10 Interactive Lab Environments Summary Directory (Always visible & SSR-accessible) */}
+      <section className="mt-10 rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-5 shadow-xs dark:shadow-none">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
+          <div>
+            <h2 className="font-['Sora',sans-serif] text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              All {ADVANCED_LAB_MODULES.length} Interactive Real-World IT Support Lab Environments
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Hands-on browser sandboxes for Windows Event Viewer, DNS nslookup, DHCP APIPA, AD Lockout Event 4740, Microsoft 365, Linux Shell, Connectivity Probes, Print Spooler, VPN MTU, and File Permissions.
+            </p>
+          </div>
+          <Link
+            to="/my-learning"
+            className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline shrink-0"
+          >
+            View My Progress →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {ADVANCED_LAB_MODULES.map((labItem) => (
+            <div
+              key={labItem.id}
+              className="rounded-xl border border-slate-200 dark:border-[#1d2338] bg-slate-50 dark:bg-[#090c16] p-4 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-mono font-semibold text-indigo-700 dark:text-[#8b6cff]">
+                  {labItem.ticketNumber} · {labItem.difficulty} · {labItem.domain}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectLab(labItem.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline cursor-pointer"
+                >
+                  Launch Interactive Lab
+                </button>
+              </div>
+              <h3 className="font-['Sora',sans-serif] text-sm font-bold text-slate-900 dark:text-white">
+                {labItem.shortTitle}: {labItem.title}
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                {labItem.ticket.problemReport}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* All 13 Ticket Scenarios Index (SSR-accessible summary + internal links) */}
       <section className="mt-10 rounded-2xl border border-slate-200 dark:border-[#1d2338] bg-white dark:bg-[#0d101b] p-6 sm:p-7 space-y-5 shadow-xs dark:shadow-none">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-[#181e31] pb-4">
           <div>

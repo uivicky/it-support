@@ -46,6 +46,7 @@ export const CANONICAL_STATIC_ROUTES: string[] = [
   '/networking-tools',
   '/tools',
   '/interview-questions',
+  '/job-preparation',
   '/roadmap',
   '/roadmap/it-support-beginner',
   '/roadmap/help-desk-engineer',
@@ -64,7 +65,13 @@ export const CANONICAL_STATIC_ROUTES: string[] = [
   '/terms',
 ];
 
-export const UTILITY_ALIAS_ROUTES: string[] = ['/profile', '/quick-desk', '/google-forms'];
+export const UTILITY_ALIAS_ROUTES: string[] = [
+  '/profile',
+  '/my-learning',
+  '/quick-desk',
+  '/google-forms',
+  '/growth-intelligence',
+];
 
 export interface ResolvedRouteSEO {
   title: string;
@@ -261,17 +268,17 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
   if (pathname === '/simulator') {
     const scenario = SIMULATOR_SCENARIOS[0];
     return finalizeSEO({
-      title: `Helpdesk & SysAdmin Ticket Simulator (${SIMULATOR_SCENARIOS.length} Cases)`,
-      description: `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} workplace helpdesk and sysadmin tickets with branching diagnostic choices, safe commands, and instant feedback.`,
+      title: `Helpdesk Ticket Simulator & Interactive IT Lab (${SIMULATOR_SCENARIOS.length} Tickets · 10 Labs)`,
+      description: `Practice real IT incident triage across ${SIMULATOR_SCENARIOS.length} helpdesk tickets and 10 interactive labs (Windows, DNS, DHCP, AD 4740, M365, Linux Shell, VPN, Printers, Permissions).`,
       canonicalPath: '/simulator',
       breadcrumbs: [
         { name: 'Home', item: '/' },
-        { name: 'Ticket Simulator', item: '/simulator' },
+        { name: 'Ticket Simulator & Lab', item: '/simulator' },
         { name: scenario.ticketNumber, item: `/simulator?ticket=${scenario.id}` },
       ],
       jsonLd: buildWebApplicationSchema({
-        name: 'IT SUPPORT Real-World Helpdesk Ticket Simulator',
-        description: `Interactive ${SIMULATOR_SCENARIOS.length}-scenario workplace IT helpdesk and sysadmin troubleshooting simulator with branching diagnostics and XP tracking.`,
+        name: 'IT SUPPORT Real-World Ticket Simulator & Interactive IT Lab',
+        description: `Interactive ${SIMULATOR_SCENARIOS.length}-scenario IT helpdesk simulator and 10-module hands-on browser sandbox workbench.`,
         url: `${CANONICAL_SITE_ORIGIN}/simulator`,
         applicationCategory: 'EducationalApplication',
       }),
@@ -417,6 +424,37 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
           INTERVIEW_QUESTIONS.slice(0, 12).map((q) => ({
             question: q.question,
             answer: `${q.shortAnswer} Example: ${q.practicalExample}`,
+          }))
+        ),
+      ],
+    });
+  }
+
+  if (pathname === '/job-preparation') {
+    return finalizeSEO({
+      title: 'IT Support Job Preparation Center — Interview Practice & Guides',
+      description:
+        'Practice Helpdesk, Desktop Support, Networking, Active Directory, Microsoft 365, and HR STAR interview answers step-by-step with ATS resume checklists and portfolio labs.',
+      canonicalPath: '/job-preparation',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'Career Roadmaps', item: '/roadmap' },
+        { name: 'Job Preparation Center', item: '/job-preparation' },
+      ],
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'IT Support Job Preparation Center',
+          description:
+            'Structured interactive interview practice, ATS resume improvement guide, home lab portfolio templates, and sample ticket documentation for aspiring IT Support Engineers.',
+          url: `${CANONICAL_SITE_ORIGIN}/job-preparation`,
+          inLanguage: 'en',
+        },
+        buildFaqSchema(
+          INTERVIEW_QUESTIONS.slice(0, 6).map((q) => ({
+            question: q.question,
+            answer: q.shortAnswer,
           }))
         ),
       ],
@@ -610,6 +648,20 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
     });
   }
 
+  if (pathname === '/my-learning') {
+    return finalizeSEO({
+      title: 'My Learning Dashboard — Progress, Bookmarks & Recommendations',
+      description:
+        'Resume IT troubleshooting runbooks, track completed beginner lessons, review quiz and 6-domain skill assessment scores, manage bookmarks, and follow your next practical step locally.',
+      canonicalPath: '/my-learning',
+      robots: 'noindex, nofollow',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'My Learning Dashboard', item: '/my-learning' },
+      ],
+    });
+  }
+
   if (pathname === '/google-forms') {
     return finalizeSEO({
       title: 'Google Forms & Drive Workspace',
@@ -620,6 +672,19 @@ export function resolveStaticRouteSEO(rawPathname: string): ResolvedRouteSEO {
       breadcrumbs: [
         { name: 'Home', item: '/' },
         { name: 'Google Forms Studio', item: '/google-forms' },
+      ],
+    });
+  }
+
+  if (pathname === '/growth-intelligence') {
+    return finalizeSEO({
+      title: 'SEO, Content Quality & Monetization Intelligence',
+      description: `Internal SEO monitoring, ${CANONICAL_STATIC_ROUTES.length + ALL_ISSUES.length}-URL content quality audit, Google AdSense readiness, Core Web Vitals telemetry, and production deployment checklist.`,
+      canonicalPath: '/growth-intelligence',
+      robots: 'noindex, nofollow',
+      breadcrumbs: [
+        { name: 'Home', item: '/' },
+        { name: 'Growth & SEO Intelligence', item: '/growth-intelligence' },
       ],
     });
   }

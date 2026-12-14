@@ -518,6 +518,10 @@ export const LearningLabPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+          <Link to="/simulator?mode=labs" className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline">
+            Open 10 Interactive Hands-On Labs →
+          </Link>
+          <span className="text-slate-400">·</span>
           <Link to="/networking-tools" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">
             IPv4 Subnet Calculator &amp; OSI Explorer →
           </Link>

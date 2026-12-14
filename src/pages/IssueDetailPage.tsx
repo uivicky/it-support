@@ -37,7 +37,10 @@ import { NewsletterForm } from '../components/NewsletterForm';
 import { AdSlot } from '../components/AdSlot';
 import { AutoLinkedText } from '../components/AutoLinkedText';
 import { RelatedVideosSection } from '../components/RelatedVideosSection';
-import { useLearningProgress } from '../hooks/useLearningProgress';
+import {
+  useLearningProgress,
+  useSavedSkillAssessment,
+} from '../hooks/useLearningProgress';
 import {
   buildFaqSchema,
   buildHowToSchema,
@@ -51,6 +54,7 @@ import {
   extractAutoInternalLinks,
   getRelatedTroubleshootingVideos,
 } from '../utils/articleEnhancements';
+import { buildSmartDiscoveryPathway } from '../utils/contentDiscovery';
 import { enrichRunbookSEO, explainIssueCommand } from '../utils/runbookSEO';
 import { DEVELOPER_BRANDING } from '../utils/developerBranding';
 import { openFeedbackModal } from '../components/DeveloperBranding';
@@ -233,6 +237,21 @@ export const IssueDetailPage: React.FC = () => {
   const autoInternalLinks = useMemo(
     () => (issue ? extractAutoInternalLinks(issue) : []),
     [issue]
+  );
+
+  const savedAssessment = useSavedSkillAssessment();
+
+  const discoveryPathway = useMemo(
+    () =>
+      issue
+        ? buildSmartDiscoveryPathway({
+            issue,
+            progress,
+            explanationMode,
+            savedAssessment,
+          })
+        : null,
+    [issue, progress, explanationMode, savedAssessment]
   );
 
   const relatedVideos = useMemo(
@@ -1030,6 +1049,82 @@ export const IssueDetailPage: React.FC = () => {
           subheading="Inspect step-by-step diagnostic study outlines or launch external YouTube tutorial searches."
         />
 
+        {/* Smart Topic- & Level-Aware Next-Step Learning Pathway */}
+        {discoveryPathway && (
+          <section
+            aria-label="Smart Next-Step Learning Path"
+            className="rounded-xl border border-slate-200 bg-white dark:border-[#1d2338] dark:bg-[#0d101b] p-6 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+                  Guided Learning Progression · {discoveryPathway.learnerLevel} View
+                </p>
+                <h2 className="mt-0.5 font-['Sora',sans-serif] text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
+                  <span>Next Steps for {discoveryPathway.topicLabel}</span>
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                  {discoveryPathway.adaptationReason}
+                </p>
+              </div>
+              <Link
+                to="/profile"
+                rel="nofollow"
+                className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline whitespace-nowrap shrink-0"
+              >
+                Open Bookmarks &amp; Profile →
+              </Link>
+            </div>
+
+            <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {discoveryPathway.steps.map((step) => (
+                <li key={step.id} className="flex">
+                  <Link
+                    to={step.to}
+                    className={`w-full rounded-lg border p-3.5 flex flex-col justify-between transition-colors ${
+                      step.isCurrent
+                        ? 'border-sky-600 bg-sky-50/70 dark:border-[#27d3f0]/60 dark:bg-[#0e192c]'
+                        : step.completed
+                        ? 'border-emerald-500/50 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10'
+                        : 'border-slate-200 bg-slate-50 hover:border-sky-600 dark:border-[#1e2642] dark:bg-[#080a13] dark:hover:border-[#27d3f0]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+                        <span
+                          className={`font-semibold ${
+                            step.completed
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-indigo-700 dark:text-[#8b6cff]'
+                          }`}
+                        >
+                          0{step.stepNumber} · {step.stageLabel}
+                        </span>
+                        {step.completed && (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white line-clamp-2">
+                        {step.title}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
+                        {step.subtitle}
+                      </p>
+                    </div>
+                    {!step.isCurrent && (
+                      <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 dark:text-[#27d3f0]">
+                        <span>{step.completed ? 'Review' : 'Continue'}</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {/* Automatic Internal Linking: Matched Career Roadmaps, Guides & Interactive Tools */}
         {autoInternalLinks.length > 0 && (
           <section
@@ -1041,13 +1136,6 @@ export const IssueDetailPage: React.FC = () => {
                 <Compass className="h-4 w-4 text-sky-700 dark:text-[#27d3f0]" />
                 <span>Connected Career Roadmaps, Guides &amp; Interactive Labs</span>
               </h2>
-              <Link
-                to="/profile"
-                rel="nofollow"
-                className="text-xs font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline"
-              >
-                Open Bookmarks &amp; Profile →
-              </Link>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {autoInternalLinks.map((link) => (

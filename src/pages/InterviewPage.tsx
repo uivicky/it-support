@@ -70,15 +70,26 @@ export const InterviewPage: React.FC = () => {
       <BreadcrumbNav items={breadcrumbs} className="mb-4" />
 
       <header className="border-b border-slate-200 dark:border-[#181e31] pb-8">
-        <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
-          Career &amp; Technical Hiring Prep
-        </p>
-        <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-          IT Support &amp; SysAdmin Interview Questions
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
-          Concise technical answers and real production examples across 11 hiring tracks—from L1 Helpdesk to Azure Cloud &amp; Scenario-Based Troubleshooting.
-        </p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-[#27d3f0]">
+              Career &amp; Technical Hiring Prep
+            </p>
+            <h1 className="mt-2 font-['Sora',sans-serif] text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white">
+              IT Support &amp; SysAdmin Interview Questions
+            </h1>
+            <p className="mt-2 max-w-3xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              Concise technical answers and real production examples across 11 hiring tracks—from L1 Helpdesk to Azure Cloud &amp; Scenario-Based Troubleshooting.
+            </p>
+          </div>
+          <Link
+            to="/job-preparation"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#6d4aff] to-[#0284c7] dark:from-[#8b6cff] dark:to-[#27d3f0] px-4 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-[#06070d] hover:opacity-95 whitespace-nowrap shrink-0"
+          >
+            <span>Open Interactive Job Prep Center</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </Link>
+        </div>
       </header>
 
       {/* Track Selector */}
@@ -251,8 +262,12 @@ export const InterviewPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+          <Link to="/job-preparation" className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline">
+            Interactive Interview Practice &amp; STAR Guide →
+          </Link>
+          <span className="text-slate-400">·</span>
           <Link to="/simulator" className="font-semibold text-indigo-700 dark:text-[#8b6cff] hover:underline">
-            Practice 10 Live Support Tickets →
+            Practice Live Support Tickets →
           </Link>
           <span className="text-slate-400">·</span>
           <Link to="/commands" className="font-semibold text-sky-700 dark:text-[#27d3f0] hover:underline">

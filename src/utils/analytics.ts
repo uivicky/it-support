@@ -154,6 +154,8 @@ export function inferContentCategory(pathname: string): string {
   if (path.startsWith('/roadmap')) return 'roadmap';
   if (path.startsWith('/skill-assessment')) return 'skill_assessment';
   if (path.startsWith('/resume-builder')) return 'resume_builder';
+  if (path.startsWith('/job-preparation')) return 'job_preparation';
+  if (path.startsWith('/my-learning')) return 'personal_dashboard';
   if (path.startsWith('/tools')) return 'tools';
   if (path.startsWith('/commands') || path.startsWith('/interview-questions')) return 'reference';
   if (

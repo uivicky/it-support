@@ -26,12 +26,14 @@ import { SIMULATOR_SCENARIOS } from '../data/simulatorData';
 import { CAREER_ROADMAPS } from '../data/careerRoadmapsData';
 import { ROADMAP_13_STAGES } from '../data/networkingLessonsAndRoadmap13';
 import { QUIZ_MODES } from '../data/quizzesData';
-import { useLearningProgress } from '../hooks/useLearningProgress';
+import {
+  useLearningProgress,
+  useSavedSkillAssessment,
+} from '../hooks/useLearningProgress';
 import { BreadcrumbNav } from '../components/BreadcrumbNav';
 import { IssueCard } from '../components/IssueCard';
 import { NewsletterForm } from '../components/NewsletterForm';
 import { usePageSEO } from '../utils/seo';
-import { loadSavedSkillAssessment } from '../utils/skillAssessmentEngine';
 
 export const ProfileDashboardPage: React.FC = () => {
   const {
@@ -98,7 +100,7 @@ export const ProfileDashboardPage: React.FC = () => {
   const targetTrack =
     CAREER_ROADMAPS.find((r) => r.id === progress.targetRoadmapId) ||
     CAREER_ROADMAPS[0];
-  const savedAssessment = useMemo(() => loadSavedSkillAssessment(), []);
+  const savedAssessment = useSavedSkillAssessment();
 
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();

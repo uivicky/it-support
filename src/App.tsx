@@ -13,6 +13,7 @@ import {
   trackPageView,
   trackScrollDepth,
 } from './utils/analytics';
+import { startWebVitalsMonitor } from './utils/webVitalsMonitor';
 import {
   getLastAppliedSeoState,
   SEO_UPDATED_EVENT,
@@ -78,6 +79,11 @@ const ProfileDashboardPage = lazy(() =>
     default: m.ProfileDashboardPage,
   }))
 );
+const MyLearningDashboardPage = lazy(() =>
+  import('./pages/MyLearningDashboardPage').then((m) => ({
+    default: m.MyLearningDashboardPage,
+  }))
+);
 const CareerRoadmapDetailPage = lazy(() =>
   import('./pages/CareerRoadmapDetailPage').then((m) => ({
     default: m.CareerRoadmapDetailPage,
@@ -96,6 +102,16 @@ const SkillAssessmentPage = lazy(() =>
 const ResumeBuilderPage = lazy(() =>
   import('./pages/ResumeBuilderPage').then((m) => ({
     default: m.ResumeBuilderPage,
+  }))
+);
+const GrowthIntelligencePage = lazy(() =>
+  import('./pages/GrowthIntelligencePage').then((m) => ({
+    default: m.GrowthIntelligencePage,
+  }))
+);
+const JobPreparationPage = lazy(() =>
+  import('./pages/JobPreparationPage').then((m) => ({
+    default: m.JobPreparationPage,
   }))
 );
 
@@ -120,6 +136,7 @@ function AnalyticsTracker() {
 
   useEffect(() => {
     initGA();
+    startWebVitalsMonitor();
   }, []);
 
   useEffect(() => {
@@ -273,12 +290,15 @@ export default function App() {
             <Route path="/networking-tools" element={<NetworkingToolsPage />} />
             <Route path="/tools" element={<ToolsHubPage />} />
             <Route path="/interview-questions" element={<InterviewPage />} />
+            <Route path="/job-preparation" element={<JobPreparationPage />} />
             <Route path="/roadmap" element={<RoadmapPage />} />
             <Route path="/roadmap/:slug" element={<CareerRoadmapDetailPage />} />
             <Route path="/skill-assessment" element={<SkillAssessmentPage />} />
             <Route path="/resume-builder" element={<ResumeBuilderPage />} />
             <Route path="/profile" element={<ProfileDashboardPage />} />
+            <Route path="/my-learning" element={<MyLearningDashboardPage />} />
             <Route path="/google-forms" element={<GoogleFormsPage />} />
+            <Route path="/growth-intelligence" element={<GrowthIntelligencePage />} />
 
             {/* Informational & Legal Pages */}
             <Route path="/about" element={<AboutPage />} />

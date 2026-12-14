@@ -17,7 +17,11 @@ import {
   handleNewsletterUnsubscribe,
   isNewsletterConfigured,
 } from './api/newsletter.ts';
+import { handleSearchConsoleRequest } from './api/search-console.ts';
+import { resolveAdsTxtResponse } from './api/ads-txt.ts';
+import { isGoogleSearchConsoleConfigured } from './api/_lib/integrations.ts';
 import { ALL_ISSUES } from './src/data/issuesIndex.ts';
+import { CONTENT_LAST_MODIFIED } from './src/utils/seoSchemas.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,14 +43,21 @@ const STATIC_ROUTES = [
   '/azure-cloud-guide',
   '/commands',
   '/networking-tools',
+  '/tools',
   '/interview-questions',
+  '/job-preparation',
   '/roadmap',
+  '/roadmap/it-support-beginner',
   '/roadmap/help-desk-engineer',
+  '/roadmap/desktop-support-engineer',
   '/roadmap/windows-support',
   '/roadmap/networking',
-  '/roadmap/linux',
+  '/roadmap/microsoft-365-administrator',
   '/roadmap/active-directory',
+  '/roadmap/linux',
   '/roadmap/system-administrator',
+  '/skill-assessment',
+  '/resume-builder',
   '/about',
   '/contact',
   '/privacy-policy',
@@ -66,6 +77,12 @@ async function startServer() {
       contactConfigured: Boolean(process.env.CONTACT_WEBHOOK_URL?.trim()),
       feedbackConfigured: isFeedbackStorageConfigured(),
       newsletterConfigured: isNewsletterConfigured(),
+      searchConsoleConfigured: isGoogleSearchConsoleConfigured(),
+      adsenseConfigured: Boolean(
+        (process.env.ADSENSE_PUBLISHER_ID || process.env.VITE_ADSENSE_PUBLISHER_ID || '').match(
+          /^ca-pub-\d{10,20}$/
+        )
+      ),
       issueCount: ALL_ISSUES.length,
     });
   });
@@ -223,16 +240,16 @@ async function startServer() {
       (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
         ? process.env.APP_URL
         : 'https://it-support-engg.vercel.app').replace(/\/$/, '');
-    const today = new Date().toISOString().split('T')[0];
+    const lastMod = CONTENT_LAST_MODIFIED;
 
     const staticEntries = STATIC_ROUTES.map((route) => {
       const priority = route === '/' ? '1.0' : route.includes('troubleshooting') || route === '/issues' ? '0.9' : '0.8';
-      return `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+      return `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
     });
 
     const issueEntries = ALL_ISSUES.map(
       (issue) =>
-        `  <url>\n    <loc>${baseUrl}/issues/${issue.slug}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`
+        `  <url>\n    <loc>${baseUrl}/issues/${issue.slug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`
     );
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[
@@ -241,6 +258,36 @@ async function startServer() {
     ].join('\n')}\n</urlset>`;
 
     res.type('application/xml').send(xml);
+  });
+
+  app.get('/ads.txt', (_req, res) => {
+    const result = resolveAdsTxtResponse();
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.status).send(result.body);
+  });
+
+  app.all('/api/search-console', async (req, res) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      'anonymous';
+    const rawDays = Number(req.query?.days ?? req.body?.days);
+
+    const result = await handleSearchConsoleRequest({
+      method: req.method,
+      headers: req.headers as Record<string, string | string[] | undefined>,
+      clientIp,
+      days: Number.isFinite(rawDays) ? rawDays : 28,
+    });
+
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
+    }
+    res.status(result.status).json(result.payload);
   });
 
   // Authenticated Server-Side IndexNow API route for Bing & Yandex instant indexing

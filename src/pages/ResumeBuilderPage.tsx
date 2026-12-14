@@ -218,6 +218,12 @@ export const ResumeBuilderPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/job-preparation?module=resume-guide"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 hover:border-sky-600 dark:border-[#27d3f0]/40 dark:bg-[#0e1b2a] dark:text-[#27d3f0] whitespace-nowrap"
+            >
+              <span>ATS Guide &amp; Job Prep</span>
+            </Link>
             <button
               type="button"
               onClick={handleCopyPlainText}

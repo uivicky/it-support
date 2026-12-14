@@ -37,6 +37,7 @@ const PRIMARY_NAV = [
 ];
 
 const SECONDARY_TOOLS = [
+  { label: 'My Learning Dashboard', to: '/my-learning' },
   { label: 'IT Skill Assessment', to: '/skill-assessment' },
   { label: 'IT Resume Builder', to: '/resume-builder' },
   { label: 'Free IT Tools Hub', to: '/tools' },
@@ -46,6 +47,7 @@ const SECONDARY_TOOLS = [
   { label: '3D Quick Desk', to: '/quick-desk' },
   { label: 'Commands Trainer', to: '/commands' },
   { label: 'Networking Tools', to: '/networking-tools' },
+  { label: 'Job Preparation Center', to: '/job-preparation' },
   { label: 'Interview Prep', to: '/interview-questions' },
 ];
 
@@ -154,7 +156,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    rel={tool.to === '/profile' || tool.to === '/google-forms' ? 'nofollow' : undefined}
+                    rel={
+                      tool.to === '/profile' ||
+                      tool.to === '/my-learning' ||
+                      tool.to === '/google-forms'
+                        ? 'nofollow'
+                        : undefined
+                    }
                     className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#14192b]"
                   >
                     {tool.label}
@@ -255,6 +263,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </Link>
                 </li>
                 <li>
+                  <Link to="/job-preparation" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    Job Preparation Center
+                  </Link>
+                </li>
+                <li>
                   <Link to="/interview-questions" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
                     IT Interview Questions
                   </Link>
@@ -286,6 +299,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 Engineer Toolkit
               </h2>
               <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  <Link to="/my-learning" rel="nofollow" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
+                    My Learning Dashboard
+                  </Link>
+                </li>
                 <li>
                   <Link to="/profile" rel="nofollow" className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors">
                     My Profile &amp; Bookmarks
@@ -362,6 +380,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   >
                     Cookie &amp; Privacy Settings
                   </button>
+                </li>
+                <li>
+                  <Link
+                    to="/growth-intelligence"
+                    rel="nofollow"
+                    className="hover:text-sky-700 dark:hover:text-[#27d3f0] transition-colors"
+                  >
+                    Growth &amp; SEO Audit
+                  </Link>
                 </li>
                 <li>
                   <a

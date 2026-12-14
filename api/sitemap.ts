@@ -19,6 +19,7 @@ const STATIC_ROUTES = [
   '/networking-tools',
   '/tools',
   '/interview-questions',
+  '/job-preparation',
   '/roadmap',
   '/roadmap/it-support-beginner',
   '/roadmap/help-desk-engineer',

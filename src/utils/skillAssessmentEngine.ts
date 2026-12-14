@@ -480,11 +480,42 @@ export function loadSavedSkillAssessment(): SkillAssessmentReport | null {
   try {
     const raw = window.localStorage.getItem(SKILL_ASSESSMENT_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as SkillAssessmentReport;
-    if (!parsed || !Array.isArray(parsed.domainScores) || parsed.domainScores.length !== 6) {
+    const parsed = JSON.parse(raw) as Partial<SkillAssessmentReport> | null;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      typeof parsed.completedAt !== 'string' ||
+      typeof parsed.totalCorrect !== 'number' ||
+      !Number.isFinite(parsed.totalCorrect) ||
+      typeof parsed.totalQuestions !== 'number' ||
+      !Number.isFinite(parsed.totalQuestions) ||
+      typeof parsed.overallPercent !== 'number' ||
+      !Number.isFinite(parsed.overallPercent) ||
+      typeof parsed.readinessTier !== 'string' ||
+      typeof parsed.recommendedRoadmapRoute !== 'string' ||
+      typeof parsed.recommendedRoadmapTitle !== 'string' ||
+      !Array.isArray(parsed.domainScores) ||
+      parsed.domainScores.length !== 6 ||
+      !Array.isArray(parsed.weakestDomains)
+    ) {
       return null;
     }
-    return parsed;
+
+    const validDomains = parsed.domainScores.every(
+      (d) =>
+        Boolean(d) &&
+        typeof d === 'object' &&
+        typeof d.domain === 'string' &&
+        typeof d.correct === 'number' &&
+        typeof d.total === 'number' &&
+        typeof d.percent === 'number' &&
+        Boolean(d.recommendation) &&
+        typeof d.recommendation.roadmapRoute === 'string'
+    );
+    if (!validDomains) return null;
+
+    return parsed as SkillAssessmentReport;
   } catch {
     return null;
   }
@@ -497,5 +528,19 @@ export function saveSkillAssessment(report: SkillAssessmentReport): void {
     window.dispatchEvent(new CustomEvent('itsupport-assessment-updated'));
   } catch {
     // Ignore storage quota issues
+  }
+}
+
+export function clearSavedSkillAssessment(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(SKILL_ASSESSMENT_STORAGE_KEY);
+  } catch {
+    // Ignore storage access issues
+  }
+  try {
+    window.dispatchEvent(new CustomEvent('itsupport-assessment-updated'));
+  } catch {
+    // Ignore dispatch errors
   }
 }
